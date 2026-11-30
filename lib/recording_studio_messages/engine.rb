@@ -127,6 +127,8 @@ module RecordingStudioMessages
       end
     end
 
+    initializer("recording_studio_messages.admin") { config.to_prepare { Admin.register! } }
+
     initializer "recording_studio_messages.apply_controller_extensions" do
       config.to_prepare do
         next unless defined?(ActionController::Base)

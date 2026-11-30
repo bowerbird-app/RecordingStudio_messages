@@ -61,6 +61,20 @@ bin/rails generate recording_studio_notifications:migrations
 bin/rails db:migrate
 ```
 
+## Admin
+
+Site admins can open a read-only Message centers section when the host installs Recording Studio Admin (2.20 or newer, including 2.24) and turns the section on. Messages does not depend on Admin. `RecordingStudioMessages::Admin.register!` runs from `config.to_prepare` and does nothing when Admin is not loaded.
+
+```ruby
+class AdminRoot < ApplicationRecord
+  recording_studio_admin_sections do
+    section :message_centers
+  end
+end
+```
+
+The section charts messages sent, conversations started, and contact requests. Three screens list message centers, conversations, and contact requests. They do not show message text or files, and they have no send, rename, delete, or access controls. Open on a conversation is a link to the mounted messages engine. It is omitted when that engine is not mounted.
+
 ### Composer actions and message cards
 
 Other gems can add a + menu item and a card under a line. This gem does not name those gems. Register in a host or gem initializer.
@@ -108,6 +122,14 @@ RecordingStudioMessages.send_message(
 Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.42.0
+
+Messages `0.42.0` adds a read-only Message centers section for site admins. See Admin above.
+
+1. Install Messages `0.42.0`. There is no Messages migration.
+2. Add `section :message_centers` on the admin root. Only site admins see it.
+3. Leave access, public contact, and membership lock on the messages capability. The screens read those options. They do not edit them.
 
 ### Upgrading to 0.41.2
 
