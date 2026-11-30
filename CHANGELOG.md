@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-11-30
+
+Read-only Message centers section for site admins.
+
+### Added
+
+- Admin section `message_centers` lists message centers, conversations, and contact requests. It does not show message text or files, and it has no send, rename, delete, or access controls.
+- Overview charts for messages sent, conversations started, contact requests, and contact request status, from the existing operations metrics.
+
+### Upgrade notes
+
+Bump to **0.42.0**. There is no Messages migration.
+
+Install Recording Studio Admin and add `section :message_centers` on the admin root. The section is site-wide and read-only. A conversation's Open link appears only when the messages engine is mounted.
+
 ## [0.41.2] - 2026-11-26
 
 API start names conversations from `subject` or `title`, or from the people on the thread, and refuses unknown recipients.

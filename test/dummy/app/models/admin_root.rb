@@ -10,5 +10,6 @@ class AdminRoot < ApplicationRecord
     section :root
     section :site_settings
     section :terms
+    section :message_centers
   end
 end

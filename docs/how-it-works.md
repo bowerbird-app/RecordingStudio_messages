@@ -140,6 +140,22 @@ RecordingStudioMetrics::Api.register!(api: :operations)
 
 MCP replaces the identifier's single dot with a hyphen. It does not register a second surface. A grant that fails `can_view?` is denied and the metric stays off `tools/list`.
 
+## Admin
+
+`RecordingStudioMessages::Admin.register!` runs from `config.to_prepare`. It returns immediately when Recording Studio Admin is not loaded. The section key is `message_centers`, titled Message centers, with blast radius `site`. The host turns it on with `section :message_centers` on the admin root. The dummy AdminRoot does that.
+
+Overview widgets chart the operations metrics above through `RecordingStudioMetrics::Admin.chart_series` with site scope. Those four metrics are timeseries or a breakdown, so `scalar_value` is empty and the widgets stay charts. Contact request status maps the breakdown in calculator order: converted, expired, pending.
+
+Three screens are read-only, sorted, and paged 25 at a time.
+
+Message centers lists each mount's parent name and type, key, access, public contact, membership lock, and conversation count. Access is Members or Inherited from the parent type's messages options, not from the mount row. Public contact and membership lock use those same options (`public_contact_enabled?` and `membership_locked?`). Filters are parent type, key, access, and public contact. The key filter's query param is `center_key`, because Admin routes already use `key` for the screen. Conversation counts are a SQL subquery of kept conversation children.
+
+Conversations lists title, message center, last message time, message count, people, and tags. People is the count of kept Access children on that conversation. Tags are a `string_agg` of `recording_studio_message_group_tags`. Filters are a date range on `last_message_at`, message center, and title. Open is a GET to `/message_groups/:id` under the mounted messages engine (`recording_studio_messages_path`). When the engine is not mounted, the row has no action. The screen says message text is not shown here.
+
+Contact requests lists name, email, message center, status (Pending, Expired, or Converted), and the submitted and expiry times. Status comes from `message_group_id` and `expires_at`. The contact body is not a column.
+
+There are no send, rename, delete, or access toggles, and no message or file viewer.
+
 ## Related docs
 
 - Product install and API: `README.md`
