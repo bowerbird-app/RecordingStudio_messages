@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-11-30
+
+A message center picker lists the message centers a person can open.
+
+### Added
+
+- `RecordingStudioMessages.message_centers` returns kept message center mounts the actor can open. The default check is the same one the inbox uses: view on the parent. Pass `root:` to keep one root. Mounts that were never created are left out.
+- `RecordingStudioMessages.unread_count(actor:, mount_recording:)` counts unread conversations on that mount with the same query as the API.
+- `register_message_center` sets the label, hint, icon, link, order, and access check for a mount key. A hint can be a string or a proc that receives the parent. An unregistered mount uses the parent name, or "Messages", the inbox icon, and the gem inbox path.
+- My Messages is the first row for a signed-in person. Its unread count leaves out conversations already counted on the listed mounts.
+- `/message_centers` is the list page. `message_center_picker` renders a Messages button that links there and opens a small modal when JavaScript is available.
+- Title, My Messages label, My Messages hint, the button label, and the empty state are configurable. With no rows, the page and the modal show the empty line.
+
+### Upgrade notes
+
+Bump to **0.43.0**. There is no Messages migration.
+
+Call `message_center_picker` where the button should sit. Register each mount key you want to name. Leave a key unregistered and it still shows, using the parent name and the gem inbox path.
+
+```ruby
+RecordingStudioMessages.configure do |config|
+  config.message_center_title = "Messages"
+  config.message_center_mine_label = "My Messages"
+  config.message_center_mine_hint = "Personal messages"
+  config.message_center_empty = "Nothing here yet."
+end
+
+RecordingStudioMessages.register_message_center(
+  :support,
+  parent_type: "Workspace",
+  label: "Studio help",
+  hint: ->(parent) { parent.recordable.name },
+  icon: "lifebuoy",
+  position: 20
+)
+```
+
+Pass `root:` into `message_center_picker` when the modal should follow the current root. The page at `/message_centers` lists every center the person can open.
+
 ## [0.42.0] - 2026-11-30
 
 Read-only Message centers section for site admins.

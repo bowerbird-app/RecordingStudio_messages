@@ -8,7 +8,10 @@ module RecordingStudioMessages
                   :admin_notification_root,
                   :public_contact_recipient_resolver, :public_contact_sent_icon,
                   :public_contact_sign_in_after_verification,
-                  :public_contact_success_redirect_url, :public_contact_success_redirect_label
+                  :public_contact_success_redirect_url, :public_contact_success_redirect_label,
+                  :message_center_title, :message_center_trigger,
+                  :message_center_mine_label, :message_center_mine_hint,
+                  :message_center_empty
     attr_reader :hooks, :layout, :read_receipts, :time_break_after
 
     def initialize
@@ -61,6 +64,10 @@ module RecordingStudioMessages
 
     def message_embeds
       @message_embeds ||= {}
+    end
+
+    def message_centers
+      @message_centers ||= {}
     end
 
     private

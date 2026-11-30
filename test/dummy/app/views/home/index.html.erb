@@ -1,6 +1,9 @@
 <% content_for :title, t("dummy.home.title") %>
 <% content_for :subtitle, t("dummy.home.subtitle") %>
-<% flat_pack_page_nav(round: true, style: :default) %>
+<% flat_pack_page_nav(round: true, style: :default) do |nav| %>
+  <% nav.with_back %>
+  <% nav.with_item { message_center_picker } %>
+<% end %>
 
 <div class="flex w-full flex-col gap-6">
   <div class="flex flex-wrap gap-3">

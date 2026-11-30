@@ -17,6 +17,39 @@ Any recording that enables :messages
 
 Two message centers are two mounts of this gem, not two gems.
 
+## Message center picker
+
+The picker lists message centers that already exist and that the current person can open. It does not invent a row for a mount that was never created. The default check matches the inbox. The person can view the parent.
+
+`message_center_picker` renders a Messages button and a small modal together. The button is a link to `/message_centers`. With JavaScript, the click opens the modal instead of leaving the page. The page and the modal use the same list.
+
+My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list.
+
+Register a mount key when you want a name, icon, hint, link, order, or access check. `parent_type:` is optional. A more specific parent type wins over a key-only entry. A hint or link can be a string or a proc. The hint proc receives the parent recording. The link proc receives the mount recording. An access proc receives the actor and the mount recording.
+
+An unregistered mount still appears. The label is the parent name or title, or "Messages". The icon is `inbox`. The link is the gem inbox for that mount.
+
+```ruby
+RecordingStudioMessages.register_message_center(
+  :support,
+  parent_type: "Workspace",
+  label: "Studio help",
+  hint: ->(parent) { parent.recordable.name },
+  icon: "lifebuoy",
+  href: ->(mount) { staff_message_center_path(mount_id: mount.id) },
+  position: 20
+)
+
+<%= message_center_picker %>
+<%= message_center_picker(root: current_root_recording, label: "Inbox") %>
+```
+
+`RecordingStudioMessages.message_centers(actor:, root: nil, inbox_path:, mine_path:)` returns the rows. The picker passes the gem inbox and My Messages paths. Pass those when you call the query yourself, so an unregistered mount and My Messages have links. `RecordingStudioMessages.unread_count(actor:, mount_recording:)` counts unread conversations on one mount. `unread_count(actor:)` is still the My Messages total, before the picker removes double counts.
+
+Set `message_center_title`, `message_center_trigger`, `message_center_mine_label`, `message_center_mine_hint`, or `message_center_empty` on the configuration when the default copy should change. A signed-out visit to `/message_centers` redirects away. An empty list renders the empty line and does not raise.
+
+The helper is available in host views. One picker per page keeps the modal id unique.
+
 | Type | Role | Access |
 |---|---|---|
 | `MessageMount` | Keyed child of a messages-enabled recording | Capability-owned |
@@ -122,6 +155,14 @@ RecordingStudioMessages.send_message(
 Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.43.0
+
+Messages `0.43.0` adds the message center picker. See Message center picker above.
+
+1. Install Messages `0.43.0`. There is no Messages migration.
+2. Call `message_center_picker` where the button should sit.
+3. Register mount keys that need a name, icon, hint, link, or access check. Unregistered mounts still show.
 
 ### Upgrading to 0.42.0
 

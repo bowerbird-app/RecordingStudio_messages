@@ -1,0 +1,11 @@
+<% rows = local_assigns.fetch(:rows) %>
+<% title = local_assigns.fetch(:title) %>
+<%= render FlatPack::Modal::Component.new(
+  id: RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
+  title: title,
+  size: :sm
+) do |modal| %>
+  <% modal.body do %>
+    <%= render "recording_studio_messages/message_centers/list", rows: rows %>
+  <% end %>
+<% end %>

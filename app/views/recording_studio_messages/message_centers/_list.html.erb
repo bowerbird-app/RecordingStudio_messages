@@ -1,0 +1,25 @@
+<% rows = local_assigns.fetch(:rows) %>
+<% if rows.blank? %>
+  <%= render FlatPack::Text::Component.new(
+    text: RecordingStudioMessages.message_center_empty,
+    size: :sm,
+    style: :muted,
+    as: :p
+  ) %>
+<% else %>
+  <%= render FlatPack::List::Component.new(spacing: :dense) do %>
+    <% rows.each do |row| %>
+      <% unread = row.unread_count.to_i %>
+      <%= render FlatPack::List::Item.new(
+        href: row.href,
+        leading: render(FlatPack::Shared::IconComponent.new(name: row.icon, size: :lg)),
+        hover: row.href.present?,
+        align: :center,
+        title: row.label,
+        subtitle: row.hint,
+        trailing: (unread.positive? ? render(FlatPack::Badge::Component.new(text: unread.to_s, style: :primary, size: :sm)) : nil),
+        link_arguments: { data: { message_center: row.key } }
+      ) %>
+    <% end %>
+  <% end %>
+<% end %>
