@@ -8,10 +8,6 @@ en:
         email: Email
         body: Message
         verify_title: Verify it's you
-        verify_intro: "We sent a 6-digit code to %{email}."
-        code: Verification code
-        next: Next
-        resend: Resend code
         sent_title: Message sent
         view_conversation: View conversation
         expired_title: Check your email
@@ -39,7 +35,9 @@ en:
         find_people: Find someone
       inbox_card:
         see_all: See all
-        unread: "%{count} unread"
+        unread:
+          one: "%{count} unread"
+          other: "%{count} unread"
       message_centers:
         title: Messages
         trigger: Messages
@@ -49,15 +47,25 @@ en:
         default_label: Messages
       panel:
         someone: Someone
-        seen_by: "Seen by %{names}"
+        seen_by:
+          one: "Seen by %{names}"
+          other: "Seen by %{names}"
         title_label: Conversation name
         title_placeholder: Name this conversation
       notices:
         personal_title: New message
         personal_title_named: "New message in %{conversation}"
+        workspace_title: New message
+        workspace_title_named: "New message in %{conversation}"
+      notifications:
+        message_received:
+          label: Message received
+          description: A new message arrived in a conversation you can see.
+        message_received_personal:
+          label: Your messages
+          description: A new message in a conversation you're in.
       flashes:
         sent: Sent.
-        code_resent: Fresh code on the way.
         cannot_open: You cannot open this conversation
       errors:
         write_message: Write a message.
@@ -67,8 +75,6 @@ en:
         enter_name: Enter your name.
         name_too_long: That name is too long.
         enter_email: Enter an email address.
-        code_mismatch: That code did not match.
-        already_sent: That message was already sent.
         expired: That contact form expired. Send it again.
         confirm_code: Confirm the email code first.
         cannot_send: You cannot send this message.
@@ -88,4 +94,6 @@ en:
         contacts_off: You can't start a message here.
         cannot_start: You can't start a message here.
         pick_recipient: Pick who this goes to.
-        unknown_recipient: "%{names} isn't on this list."
+        unknown_recipient:
+          one: "%{names} isn't on this list."
+          other: "%{names} aren't on this list."

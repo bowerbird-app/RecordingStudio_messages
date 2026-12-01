@@ -3,6 +3,7 @@
 require "test_helper"
 require "yaml"
 require_relative "../app/helpers/recording_studio_messages/copy_helper"
+require_relative "../app/helpers/recording_studio_messages/panel_helper"
 require_relative "../app/helpers/recording_studio_messages/public_contact_helper"
 
 class LocalesTest < Minitest::Test
@@ -18,8 +19,10 @@ class LocalesTest < Minitest::Test
     english = flatten_keys(locale_tree(File.join(engine_locales_dir, "en.yml"), "en"))
     french = flatten_keys(locale_tree(File.join(dummy_locales_dir, "fr.yml"), "fr"))
     missing = english - french
+    extra = french - english
 
     assert_empty missing, "dummy fr.yml is missing keys present in engine en.yml: #{missing.join(', ')}"
+    assert_empty extra, "dummy fr.yml has keys that are not in engine en.yml: #{extra.join(', ')}"
   end
 
   def test_english_default_copy_is_unchanged
@@ -34,13 +37,44 @@ class LocalesTest < Minitest::Test
       assert_equal "Older conversations", Copy.t("inbox.older")
       assert_equal "Show unread only", Copy.t("inbox.filter_unread_only")
       assert_equal "Show all", Copy.t("inbox.filter_show_all")
-      assert_equal "Seen by Ada, Casey", Copy.t("panel.seen_by", names: "Ada, Casey")
+      assert_equal "Seen by Ada and Casey", Copy.t("panel.seen_by", count: 2, names: "Ada and Casey")
       assert_equal "Conversation name", Copy.t("panel.title_label")
       assert_equal "Give this conversation a name.", Copy.t("errors.enter_title")
       assert_equal "Sent.", Copy.t("flashes.sent")
-      assert_equal "Fresh code on the way.", Copy.t("flashes.code_resent")
       assert_equal "Enter your name.", Copy.t("errors.enter_name")
       assert_equal "Powered by Quiet Crop", Copy.t("contact.powered_by", name: "Quiet Crop")
+    end
+  end
+
+  def test_plural_notice_and_preference_copy
+    I18n.with_locale(:en) do
+      assert_equal "1 unread", Copy.t("inbox_card.unread", count: 1)
+      assert_equal "4 unread", Copy.t("inbox_card.unread", count: 4)
+      assert_equal "Ada isn't on this list.", Copy.t("errors.unknown_recipient", count: 1, names: "Ada")
+      assert_equal "Ada and Casey aren't on this list.",
+                   Copy.t("errors.unknown_recipient", count: 2, names: "Ada and Casey")
+      assert_equal "New message", Copy.t("notices.workspace_title")
+      assert_equal "New message in Root filing",
+                   Copy.t("notices.workspace_title_named", conversation: "Root filing")
+      assert_equal "Message received", Copy.t("notifications.message_received.label")
+      assert_equal "A new message arrived in a conversation you can see.",
+                   Copy.t("notifications.message_received.description")
+      assert_equal "Your messages", Copy.t("notifications.message_received_personal.label")
+      assert_equal "A new message in a conversation you're in.",
+                   Copy.t("notifications.message_received_personal.description")
+    end
+  end
+
+  def test_unused_otp_keys_are_gone
+    removed = %w[
+      contact.code contact.next contact.resend contact.verify_intro
+      errors.already_sent errors.code_mismatch flashes.code_resent
+    ]
+    english = flatten_keys(locale_tree(File.join(engine_locales_dir, "en.yml"), "en"))
+
+    removed.each do |key|
+      refute_includes english, key
+      refute I18n.exists?("recording_studio.messages.#{key}")
     end
   end
 
@@ -67,6 +101,100 @@ class LocalesTest < Minitest::Test
     assert_equal "Write to us", Copy.t("contact.title")
   ensure
     I18n.backend.store_translations(:en, default_title)
+  end
+
+  def test_names_use_locale_connectors_and_plural_keys
+    seen = SeenLabelHost.new
+    people = [named("Ada"), named("Casey"), named("Drew")]
+
+    assert_equal "Seen by Ada", seen.message_seen_label([named("Ada")])
+    assert_equal "Seen by Ada, Casey, and Drew", seen.message_seen_label(people)
+
+    one = assert_raises(RecordingStudioMessages::Error) do
+      RecordingStudioMessages::Contacts.unknown_recipient!(%w[Ada Ada])
+    end
+    many = assert_raises(RecordingStudioMessages::Error) do
+      RecordingStudioMessages::Contacts.unknown_recipient!(%w[Ada Casey Drew])
+    end
+
+    assert_equal "Ada isn't on this list.", one.message
+    assert_equal "Ada, Casey, and Drew aren't on this list.", many.message
+  end
+
+  def test_french_names_use_french_connectors_and_plural_copy
+    load_dummy_french
+    seen = SeenLabelHost.new
+
+    I18n.with_locale(:fr) do
+      assert_equal "Vu par Ada et Casey", seen.message_seen_label([named("Ada"), named("Casey")])
+      assert_equal "Vu par Ada, Casey et Drew", seen.message_seen_label(
+        [named("Ada"), named("Casey"), named("Drew")]
+      )
+      assert_equal "1 non lue", Copy.t("inbox_card.unread", count: 1)
+      assert_equal "3 non lues", Copy.t("inbox_card.unread", count: 3)
+
+      error = assert_raises(RecordingStudioMessages::Error) do
+        RecordingStudioMessages::Contacts.unknown_recipient!(%w[Ada Casey])
+      end
+      assert_equal "Ada et Casey ne sont pas sur la liste.", error.message
+      assert_equal "Message reçu", RecordingStudioMessages.message_received_type_options[:label]
+      assert_equal "Vos messages", RecordingStudioMessages.personal_type_options[:label]
+    end
+  end
+
+  def test_workspace_notice_titles_follow_the_locale
+    titled = Struct.new(:recordable).new(Struct.new(:title).new("Root filing"))
+    blank = Struct.new(:recordable).new(Struct.new(:title).new("  "))
+
+    assert_equal "New message in Root filing", workspace_title(titled)
+    assert_equal "New message", workspace_title(blank)
+
+    load_dummy_french
+    I18n.with_locale(:fr) do
+      assert_equal "Nouveau message dans Root filing", workspace_title(titled)
+      assert_equal "Nouveau message", workspace_title(blank)
+    end
+  end
+
+  def test_message_center_config_strings_ignore_locale
+    load_dummy_french
+    configuration = RecordingStudioMessages.configuration
+    previous = configuration.message_center_title
+    french_title = { recording_studio: { messages: { message_centers: { title: "Centre" } } } }
+    I18n.backend.store_translations(:fr, french_title)
+    configuration.message_center_title = "Notes"
+
+    I18n.with_locale(:fr) do
+      assert_equal "Notes", RecordingStudioMessages.message_center_title
+    end
+
+    configuration.message_center_title = nil
+    I18n.with_locale(:fr) do
+      assert_equal "Centre", RecordingStudioMessages.message_center_title
+    end
+    I18n.with_locale(:en) do
+      assert_equal "Messages", RecordingStudioMessages.message_center_title
+    end
+  ensure
+    configuration.message_center_title = previous if configuration
+    restored = { recording_studio: { messages: { message_centers: { title: "Messages" } } } }
+    I18n.backend.store_translations(:fr, restored)
+  end
+
+  def test_default_submit_matches_only_the_locale_string
+    helper = PublicContactHelperHost.new
+
+    assert helper.default_contact_submit?(nil)
+    assert helper.default_contact_submit?("Send message")
+    refute helper.default_contact_submit?("Ship it")
+    refute RecordingStudioMessages::PublicContactHelper.const_defined?(:DEFAULT_TITLE)
+    refute RecordingStudioMessages::PublicContactHelper.const_defined?(:DEFAULT_SUBMIT)
+
+    load_dummy_french
+    I18n.with_locale(:fr) do
+      assert helper.default_contact_submit?("Envoyer")
+      refute helper.default_contact_submit?("Send message")
+    end
   end
 
   def test_gemspec_does_not_depend_on_internationalization
@@ -105,6 +233,27 @@ class LocalesTest < Minitest::Test
   def default_title
     { recording_studio: { messages: { contact: { title: "Contact" } } } }
   end
+
+  def load_dummy_french
+    return if defined?(@french_loaded) && @french_loaded
+
+    I18n.available_locales = Array(I18n.available_locales) | [:fr]
+    data = YAML.safe_load_file(File.join(dummy_locales_dir, "fr.yml"), aliases: true)
+    I18n.backend.store_translations(:fr, data.fetch("fr"))
+    @french_loaded = true
+  end
+
+  def named(name)
+    Struct.new(:name).new(name)
+  end
+
+  def workspace_title(group)
+    RecordingStudioMessages::Services::MessageNotice.send(:workspace_title, group)
+  end
+end
+
+class SeenLabelHost
+  include RecordingStudioMessages::PanelHelper
 end
 
 class PublicContactHelperHost

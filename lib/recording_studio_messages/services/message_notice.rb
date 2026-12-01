@@ -98,9 +98,9 @@ module RecordingStudioMessages
 
       def self.workspace_title(group_recording)
         title = conversation_title(group_recording)
-        return "New message" if title.blank?
+        return Copy.t("notices.workspace_title") if title.blank?
 
-        "New message in #{title}"
+        Copy.t("notices.workspace_title_named", conversation: title)
       end
       private_class_method :workspace_title
 

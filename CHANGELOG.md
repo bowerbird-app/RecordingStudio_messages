@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-01
+
+Customer-facing strings that were still hard-coded now come from `config/locales/en.yml`.
+
+### Changed
+
+- `:message_received` and `:message_received_personal` preference labels and descriptions come from `recording_studio.messages.notifications.*`.
+- Workspace notice titles come from `notices.workspace_title` and `notices.workspace_title_named`, the same shape as the personal titles.
+- The inbox card unread label has `one` and `other`.
+- Seen-by and unknown-recipient copy join names with `to_sentence` and pick `one` or `other`. Two unknown people read "aren't" in English.
+- Public contact treats a submit label as the default only when it equals `contact.submit` in the current locale.
+- Removed unused OTP strings: `contact.code`, `contact.next`, `contact.resend`, `contact.verify_intro`, `errors.already_sent`, `errors.code_mismatch`, and `flashes.code_resent`.
+
+### Upgrade notes
+
+Bump to **0.44.0**. There is no Messages migration.
+
+Copy the new keys into each host locale, including the plural forms. Drop the seven removed keys if you copied them. `config.message_center_*` strings stay the same in every language. Leave them unset to translate the picker in YAML.
+
+Seen-by and unknown recipients use `to_sentence`. Translate `support.array` connectors in the host locale. The gem ships English only and does not include those connectors.
+
 ## [0.43.0] - 2026-11-30
 
 A message center picker lists the message centers a person can open.

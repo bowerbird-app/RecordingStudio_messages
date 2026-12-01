@@ -114,7 +114,12 @@ module RecordingStudioMessages
     end
 
     def unknown_recipient!(names)
-      raise RecordingStudioMessages::Error, Copy.t("errors.unknown_recipient", names: names.uniq.join(", "))
+      listed = names.uniq
+      raise RecordingStudioMessages::Error, Copy.t(
+        "errors.unknown_recipient",
+        count: listed.size,
+        names: listed.to_sentence
+      )
     end
   end
 end
