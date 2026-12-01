@@ -103,8 +103,8 @@ class MessageCentersAdminTest < ActionDispatch::IntegrationTest
     assert_row "Launch notes"
     refute_row "Studio help"
 
-    today = Date.current.iso8601
-    table_body("conversations", start_date: today, end_date: today)
+    active_on = DummyCatalog.support_group_recording.recordable.last_message_at.to_date.iso8601
+    table_body("conversations", start_date: active_on, end_date: active_on)
 
     assert_row "Studio help"
     refute_row "Open conversation"
