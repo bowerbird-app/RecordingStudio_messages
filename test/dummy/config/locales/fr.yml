@@ -31,6 +31,11 @@ fr:
       - octobre
       - novembre
       - décembre
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " et "
+      last_word_connector: " et "
   recording_studio:
     internationalization:
       selector:
@@ -44,10 +49,6 @@ fr:
         email: E-mail
         body: Message
         verify_title: Vérifiez que c’est vous
-        verify_intro: "Nous avons envoyé un code à 6 chiffres à %{email}."
-        code: Code de vérification
-        next: Suivant
-        resend: Renvoyer le code
         sent_title: Message envoyé
         view_conversation: Voir la conversation
         expired_title: Consultez vos e-mails
@@ -75,7 +76,9 @@ fr:
         find_people: Trouver quelqu’un
       inbox_card:
         see_all: Tout voir
-        unread: "%{count} non lues"
+        unread:
+          one: "%{count} non lue"
+          other: "%{count} non lues"
       message_centers:
         title: Messages
         trigger: Messages
@@ -85,15 +88,25 @@ fr:
         default_label: Messages
       panel:
         someone: Quelqu’un
-        seen_by: "Vu par %{names}"
+        seen_by:
+          one: "Vu par %{names}"
+          other: "Vu par %{names}"
         title_label: Nom de la conversation
         title_placeholder: Nommer cette conversation
       notices:
         personal_title: Nouveau message
         personal_title_named: "Nouveau message dans %{conversation}"
+        workspace_title: Nouveau message
+        workspace_title_named: "Nouveau message dans %{conversation}"
+      notifications:
+        message_received:
+          label: Message reçu
+          description: Un nouveau message est arrivé dans une conversation que vous pouvez voir.
+        message_received_personal:
+          label: Vos messages
+          description: Un nouveau message dans une conversation où vous êtes.
       flashes:
         sent: Envoyé.
-        code_resent: Nouveau code en route.
         cannot_open: Vous ne pouvez pas ouvrir cette conversation
       errors:
         write_message: Écrivez un message.
@@ -103,8 +116,6 @@ fr:
         enter_name: Entrez votre nom.
         name_too_long: Ce nom est trop long.
         enter_email: Entrez une adresse e-mail.
-        code_mismatch: Ce code ne correspond pas.
-        already_sent: Ce message a déjà été envoyé.
         expired: Ce formulaire a expiré. Envoyez-le à nouveau.
         confirm_code: Confirmez d’abord le code e-mail.
         cannot_send: Vous ne pouvez pas envoyer ce message.
@@ -124,7 +135,9 @@ fr:
         contacts_off: Vous ne pouvez pas commencer un message ici.
         cannot_start: Vous ne pouvez pas commencer un message ici.
         pick_recipient: Choisissez à qui l’envoyer.
-        unknown_recipient: "%{names} n’est pas sur la liste."
+        unknown_recipient:
+          one: "%{names} n’est pas sur la liste."
+          other: "%{names} ne sont pas sur la liste."
   dummy:
     home:
       title: Hôte dummy

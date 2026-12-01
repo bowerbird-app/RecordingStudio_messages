@@ -121,7 +121,9 @@ class StartConversationTest < ActiveSupport::TestCase
       )
     end
 
-    assert_equal RecordingStudioMessages::Copy.t("errors.unknown_recipient", names: "User:#{missing}"), error.message
+    assert_equal RecordingStudioMessages::Copy.t(
+      "errors.unknown_recipient", count: 1, names: "User:#{missing}"
+    ), error.message
     assert_equal 0, groups_under(@members_mount)
   end
 

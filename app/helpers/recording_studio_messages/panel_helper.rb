@@ -223,8 +223,9 @@ module RecordingStudioMessages
     end
 
     def message_seen_label(actors)
-      names = Array(actors).map { |actor| message_sender_name(actor) }.join(", ")
-      Copy.t("panel.seen_by", names: names)
+      people = Array(actors)
+      names = people.map { |actor| message_sender_name(actor) }.to_sentence
+      Copy.t("panel.seen_by", count: people.size, names: names)
     end
 
     def message_day_label(date)

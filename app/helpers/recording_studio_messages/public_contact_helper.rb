@@ -11,8 +11,6 @@ module RecordingStudioMessages
 
     FRAME_ID = "public_contact"
     MODAL = "modal"
-    DEFAULT_TITLE = "Contact"
-    DEFAULT_SUBMIT = "Send message"
 
     def public_contact_form(mount, title: nil, introduction: nil, submit_label: nil, heading: nil, tags: nil,
                             source: nil)
@@ -91,7 +89,7 @@ module RecordingStudioMessages
     end
 
     def default_contact_submit?(label)
-      label.blank? || label == DEFAULT_SUBMIT || label == Copy.t("contact.submit")
+      label.blank? || label == Copy.t("contact.submit")
     end
 
     def modal_display_params(introduction, submit_label)

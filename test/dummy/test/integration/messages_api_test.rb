@@ -189,8 +189,10 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
       )
       assert_response :unprocessable_entity, refused.to_s
       assert_equal "invalid_input", refused.dig("error", "code")
-      assert_includes refused.dig("error", "message"), "User:#{missing}"
-      assert_includes refused.dig("error", "message"), "isn't on this list."
+      listed = ["User:#{missing}", ":"]
+      assert_equal RecordingStudioMessages::Copy.t(
+        "errors.unknown_recipient", count: listed.size, names: listed.to_sentence
+      ), refused.dig("error", "message")
       refute_includes refused.dig("error", "message"), @viewer.id.to_s
     end
   end

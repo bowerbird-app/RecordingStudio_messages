@@ -133,7 +133,9 @@ class NewConversationTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to recording_studio_messages.message_groups_path(mount_id: @members_mount.id)
-    assert_equal RecordingStudioMessages::Copy.t("errors.unknown_recipient", names: "User:#{missing}"), flash[:alert]
+    assert_equal RecordingStudioMessages::Copy.t(
+      "errors.unknown_recipient", count: 1, names: "User:#{missing}"
+    ), flash[:alert]
   end
 
   test "create rejects a blank first message" do

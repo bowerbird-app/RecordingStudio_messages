@@ -46,7 +46,7 @@ RecordingStudioMessages.register_message_center(
 
 `RecordingStudioMessages.message_centers(actor:, root: nil, inbox_path:, mine_path:)` returns the rows. The picker passes the gem inbox and My Messages paths. Pass those when you call the query yourself, so an unregistered mount and My Messages have links. `RecordingStudioMessages.unread_count(actor:, mount_recording:)` counts unread conversations on one mount. `unread_count(actor:)` is still the My Messages total, before the picker removes double counts.
 
-Set `message_center_title`, `message_center_trigger`, `message_center_mine_label`, `message_center_mine_hint`, or `message_center_empty` on the configuration when the default copy should change. A signed-out visit to `/message_centers` redirects away. An empty list renders the empty line and does not raise.
+Set `message_center_title`, `message_center_trigger`, `message_center_mine_label`, `message_center_mine_hint`, or `message_center_empty` on the configuration when the default copy should change. Those `config.message_center_*` strings are locale-insensitive. The same text is used in every language. Leave them unset and translate `recording_studio.messages.message_centers.*` in YAML. A signed-out visit to `/message_centers` redirects away. An empty list renders the empty line and does not raise.
 
 The helper is available in host views. One picker per page keeps the modal id unique.
 
@@ -155,6 +155,16 @@ RecordingStudioMessages.send_message(
 Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.44.0
+
+Messages `0.44.0` reads the remaining customer-facing strings from `config/locales/en.yml`.
+
+1. Install Messages `0.44.0`. There is no Messages migration.
+2. Copy the new `recording_studio.messages` keys into each host locale: `notifications.*`, `notices.workspace_title`, `notices.workspace_title_named`, and the `one` / `other` forms of `inbox_card.unread`, `panel.seen_by`, and `errors.unknown_recipient`.
+3. Delete these keys if a host locale copied them. Nothing in the gem reads them: `contact.code`, `contact.next`, `contact.resend`, `contact.verify_intro`, `errors.already_sent`, `errors.code_mismatch`, `flashes.code_resent`.
+4. Leave `config.message_center_*` unset when that copy should follow the locale. A configured string is the same in every language. YAML is how you translate the picker.
+5. Seen-by and unknown-recipient names are joined with `to_sentence`. Two unknown people now read "aren't" in English. Translate `support.array` connectors in the host locale. The gem does not ship those connectors.
 
 ### Upgrading to 0.43.0
 
@@ -1033,7 +1043,7 @@ The gem page is `recording_studio_messages.public_contact_path(mount_id: mount.i
 
 One dialog per page. A normal visit to `public_contact_path`, including `presentation=modal` without the frame header, still uses the centered page. The page posts are full document posts. Coming back to the host page does not restore an open dialog.
 
-Include `RecordingStudioMessages::PublicContactHelper` on the host controller that embeds either helper. The defaults are title "Contact", no introduction, and submit label "Send message". Those strings follow I18n (`recording_studio.messages.contact.*`). Passing `title`, `introduction`, or `submit_label` still overrides the locale. The dialog needs Turbo on that page.
+Include `RecordingStudioMessages::PublicContactHelper` on the host controller that embeds either helper. The defaults are title "Contact", no introduction, and submit label "Send message". Those strings follow I18n (`recording_studio.messages.contact.*`). A submit label counts as that default only when it equals `contact.submit` in the current locale. Passing `title`, `introduction`, or `submit_label` still overrides the locale. The dialog needs Turbo on that page.
 
 Signed-in `begin_public_contact` skips OTP, ignores the submitted email and name, and returns the conversation. The title is `actor.name` when present, otherwise the titleized email local-part, otherwise "Message".
 
@@ -1274,11 +1284,16 @@ The gem ships **English only** in `config/locales/en.yml`. Keys nest under `reco
 t("recording_studio.messages.contact.submit")
 t("recording_studio.messages.composer.placeholder")
 t("recording_studio.messages.flashes.sent")
+t("recording_studio.messages.notices.workspace_title_named", conversation: title)
 ```
 
 Hosts own other languages. Copy `recording_studio.messages.*` into `config/locales/<locale>.yml` and list that locale in `config.i18n.available_locales`. Do not add `RecordingStudio_Internationalization` as a dependency of this gem — it is optional on the host (the dummy uses it to switch English/French).
 
-Conversation titles, message bodies, attachment names, and notification titles written to the database are data and stay in the language they were stored. OTP mail is owned by Recording Studio Users.
+`inbox_card.unread`, `panel.seen_by`, and `errors.unknown_recipient` have `one` and `other`. Seen-by and unknown recipients join names with `to_sentence`, which reads `support.array` connectors for the current locale. Rails supplies the English connectors. A host locale supplies its own. Notification preference labels (`notifications.message_received` and `notifications.message_received_personal`) and notice titles (`notices.personal_*`, `notices.workspace_*`) use the same files.
+
+`config.message_center_*` strings are locale-insensitive. A value set there replaces the YAML for every language. Leave those settings unset and translate `recording_studio.messages.message_centers.*` in YAML.
+
+Conversation titles, message bodies, attachment names, and notification titles written to the database are data and stay in the language they were stored. OTP mail is owned by Recording Studio Users. The contact code screen is Recording Studio Users copy, not keys in this gem.
 
 ## Out of this version
 

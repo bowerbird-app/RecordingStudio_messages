@@ -344,8 +344,8 @@ module RecordingStudioMessages
 
     def message_received_type_options
       {
-        label: "Message received",
-        description: "A new message arrived in a conversation you can see.",
+        label: Copy.t("notifications.message_received.label"),
+        description: Copy.t("notifications.message_received.description"),
         icon: :chat_bubble_left,
         category: :general,
         default_channels: [:in_app],
@@ -356,8 +356,8 @@ module RecordingStudioMessages
 
     def personal_type_options
       {
-        label: "Your messages",
-        description: "A new message in a conversation you're in.",
+        label: Copy.t("notifications.message_received_personal.label"),
+        description: Copy.t("notifications.message_received_personal.description"),
         icon: :chat_bubble_left,
         category: :general,
         default_channels: personal_default_channels,
