@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-01
+
+The messages inbox card stays hidden until a conversation in that source has a message.
+
+### Fixed
+
+- `:messages_inbox` is shown only when `mine` or the mounted message center has a conversation with `last_message_at` set. Preview rows and the unread badge skip groups that have no messages. Those placeholder groups stay on the message center.
+
+### Upgrade notes
+
+Bump to **0.42.1**. There is no Messages migration.
+
+A dashboard widget or `messages_inbox_card` whose conversations have no messages now renders nothing. The card appears once a message is sent, and that conversation is the row.
+
 ## [0.42.0] - 2026-11-30
 
 Read-only Message centers section for site admins.
