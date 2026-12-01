@@ -55,6 +55,12 @@ module RecordingStudioMessages
       end
     end
 
+    initializer "recording_studio_messages.message_center_helper" do
+      ActiveSupport.on_load(:action_controller_base) do
+        helper RecordingStudioMessages::MessageCenterHelper
+      end
+    end
+
     initializer "recording_studio_messages.before_initialize", before: "recording_studio_messages.load_config" do |_app|
       RecordingStudioMessages.configuration.hooks.run(:before_initialize, self)
     end

@@ -1,0 +1,7 @@
+<% content_for :title, RecordingStudioMessages.message_center_title %>
+<% flat_pack_page_nav(round: true, style: :default, anchor_href: root_path) %>
+
+<%= render "recording_studio_messages/message_centers/list", rows: [] %>
+<%= render "recording_studio_messages/message_centers/modal",
+           rows: [],
+           title: RecordingStudioMessages.message_center_title %>

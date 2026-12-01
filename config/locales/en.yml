@@ -40,6 +40,13 @@ en:
       inbox_card:
         see_all: See all
         unread: "%{count} unread"
+      message_centers:
+        title: Messages
+        trigger: Messages
+        mine_label: My Messages
+        mine_hint: Personal messages
+        empty: Nothing here yet.
+        default_label: Messages
       panel:
         someone: Someone
         seen_by: "Seen by %{names}"

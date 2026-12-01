@@ -28,6 +28,25 @@ Rails.application.config.to_prepare do
     preset: :my_messages
   )
 
+  RecordingStudioMessages.register_message_center(
+    :support,
+    parent_type: "Workspace",
+    label: "Studio help",
+    hint: ->(parent) { parent.recordable&.name },
+    icon: "lifebuoy",
+    href: ->(_mount) { Rails.application.routes.url_helpers.staff_message_center_path },
+    position: 20
+  )
+  RecordingStudioMessages.register_message_center(
+    :inbox,
+    parent_type: "Mailbox",
+    label: "Site mailbox",
+    hint: "Notes for this site",
+    icon: "inbox",
+    href: ->(_mount) { Rails.application.routes.url_helpers.inbox_path },
+    position: 10
+  )
+
   RecordingStudioMessages.register_composer_action(
     :attach_page,
     label: "Attach a page",

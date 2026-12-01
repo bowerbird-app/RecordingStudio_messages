@@ -76,6 +76,13 @@ fr:
       inbox_card:
         see_all: Tout voir
         unread: "%{count} non lues"
+      message_centers:
+        title: Messages
+        trigger: Messages
+        mine_label: Mes messages
+        mine_hint: Messages personnels
+        empty: Rien ici pour l’instant.
+        default_label: Messages
       panel:
         someone: Quelqu’un
         seen_by: "Vu par %{names}"

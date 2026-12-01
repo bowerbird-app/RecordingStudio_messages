@@ -36,6 +36,7 @@ require "recording_studio_messages/services/message_group_tags"
 require "recording_studio_messages/services/uploaded_file"
 require "recording_studio_messages/services/message_notice"
 require "recording_studio_messages/services/viewable_roots"
+require "recording_studio_messages/services/message_centers"
 require "recording_studio_messages/services/notify_granted_actors"
 require "recording_studio_messages/services/inbound_reply"
 require "recording_studio_messages/composer_action"
@@ -162,8 +163,41 @@ module RecordingStudioMessages
       Services::MessageReads.unread?(...)
     end
 
-    def unread_count(...)
-      Services::MessageReads.unread_count(...)
+    def unread_count(actor:, mount_recording: nil)
+      if mount_recording
+        Services::MessageCenters.unread_count(actor:, mount_recording:)
+      else
+        Services::MessageReads.unread_count(actor:)
+      end
+    end
+
+    def message_centers(...)
+      Services::MessageCenters.call(...)
+    end
+
+    def register_message_center(key, parent_type: nil, **attrs)
+      configuration.message_centers[[key.to_s, parent_type.to_s.presence]] =
+        Services::MessageCenters.entry(**attrs)
+    end
+
+    def message_center_title
+      message_center_copy(:message_center_title, "message_centers.title")
+    end
+
+    def message_center_trigger
+      message_center_copy(:message_center_trigger, "message_centers.trigger")
+    end
+
+    def message_center_mine_label
+      message_center_copy(:message_center_mine_label, "message_centers.mine_label")
+    end
+
+    def message_center_mine_hint
+      message_center_copy(:message_center_mine_hint, "message_centers.mine_hint")
+    end
+
+    def message_center_empty
+      message_center_copy(:message_center_empty, "message_centers.empty")
     end
 
     def seen_by(...)
@@ -296,6 +330,10 @@ module RecordingStudioMessages
       parameters.any? { |_, name| name == keyword }
     rescue NameError
       false
+    end
+
+    def message_center_copy(setting, key)
+      configuration.public_send(setting).presence || Copy.t(key)
     end
 
     def embed_type_name(recordable_type)

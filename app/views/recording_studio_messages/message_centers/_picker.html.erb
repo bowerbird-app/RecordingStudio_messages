@@ -1,0 +1,28 @@
+<% label = local_assigns.fetch(:label) %>
+<% title = local_assigns.fetch(:title) %>
+<% rows = local_assigns.fetch(:rows) %>
+<%= render FlatPack::Button::Component.new(
+  text: label,
+  href: message_center_routes.message_centers_path,
+  icon: "chat-bubble-left-right",
+  style: :secondary,
+  size: :sm,
+  data: { modal_id: RecordingStudioMessages::MessageCenterHelper::MODAL_ID, message_center_picker: "true" }
+) %>
+<%= render "recording_studio_messages/message_centers/modal", rows: rows, title: title %>
+<%= javascript_tag nonce: true do %>
+  var messageCenterModal = document.getElementById("<%= RecordingStudioMessages::MessageCenterHelper::MODAL_ID %>")
+  if (messageCenterModal && messageCenterModal.parentElement !== document.body) {
+    document.body.appendChild(messageCenterModal)
+  }
+  if (!document.documentElement.dataset.recordingStudioMessagesMessageCenters) {
+    document.documentElement.dataset.recordingStudioMessagesMessageCenters = "true"
+    document.addEventListener("click", function (event) {
+      var trigger = event.target.closest("[data-message-center-picker]")
+      if (!trigger) return
+      var modalId = trigger.getAttribute("data-modal-id")
+      if (!modalId || !document.getElementById(modalId)) return
+      event.preventDefault()
+    }, true)
+  }
+<% end %>
