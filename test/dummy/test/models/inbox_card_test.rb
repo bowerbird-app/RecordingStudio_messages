@@ -63,6 +63,62 @@ class InboxCardTest < ActiveSupport::TestCase
     refute_includes html, "Kept"
   end
 
+  test "a message center with only an empty placeholder stays hidden" do
+    install_dashboard_stub
+    placeholder = placeholder_group(@mount, "Press draft")
+    context = Struct.new(:actor, :team_mount).new(@viewer, @mount)
+    prepared = RecordingStudioMessages::InboxCard.prepare(
+      context,
+      { title: "Team inbox", mount: ->(ctx) { ctx.team_mount } }
+    )
+
+    assert_equal :empty, prepared.state
+    assert_equal "", render_card(actor: @viewer, title: "Team inbox", mount: @mount).strip
+    assert_nil placeholder.recordable.reload.last_message_at
+    assert RecordingStudio::Recording.unscoped.kept.exists?(placeholder.id)
+  end
+
+  test "mine stays hidden when every conversation is empty" do
+    install_dashboard_stub
+    placeholder_group(@mount, "Empty one")
+    placeholder_group(@mount, "Empty two")
+    prepared = RecordingStudioMessages::InboxCard.prepare(@viewer, { title: "My messages", mine: true })
+
+    assert_equal :empty, prepared.state
+    assert_equal "", render_card(actor: @viewer, title: "My messages", mine: true).strip
+  end
+
+  test "a message shows that row and skips empty placeholders" do
+    install_dashboard_stub
+    open_conversation(@mount, "Ready", "The stills are in.")
+    placeholder_group(@mount, "Press draft")
+    placeholder_group(@mount, "Another draft")
+    context = Struct.new(:actor, :team_mount).new(@viewer, @mount)
+
+    mount_card = RecordingStudioMessages::InboxCard.prepare(
+      context,
+      { title: "Team inbox", mount: ->(ctx) { ctx.team_mount } }
+    )
+    mine = RecordingStudioMessages::InboxCard.prepare(@viewer, { title: "My messages", mine: true })
+
+    assert_equal :content, mount_card.state
+    assert_equal ["Ready"], titles_for(mount_card.data)
+    assert_equal 1, mount_card.data.unread_count
+    assert_equal :content, mine.state
+    assert_equal ["Ready"], titles_for(mine.data)
+    assert_equal 1, mine.data.unread_count
+
+    html = render_card(actor: @viewer, title: "Team inbox", mount: @mount, limit: 1)
+    assert_includes html, "Ready"
+    assert_includes html, "The stills are in."
+    refute_includes html, "Press draft"
+    refute_includes html, "Another draft"
+
+    mine_html = render_card(actor: @viewer, title: "My messages", mine: true)
+    assert_includes mine_html, "Ready"
+    refute_includes mine_html, "Press draft"
+  end
+
   test "an actor without access sees no card and no conversation text" do
     open_conversation(@mount, "Private desk", "Do not leak this line.")
 
@@ -179,6 +235,17 @@ class InboxCardTest < ActiveSupport::TestCase
       manager_actor: @owner
     )
     raise result.error if result.failure?
+  end
+
+  def titles_for(card)
+    card.groups.map { |group| group.recordable.title }
+  end
+
+  def placeholder_group(mount, title)
+    Current.actor = @owner
+    group = RecordingStudioMessages.create_group(mount, title: title, actor: @owner)
+    grant_view!(group, @viewer)
+    group
   end
 
   def open_conversation(mount, title, body)

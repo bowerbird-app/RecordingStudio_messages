@@ -164,6 +164,14 @@ Messages `0.43.0` adds the message center picker. See Message center picker abov
 2. Call `message_center_picker` where the button should sit.
 3. Register mount keys that need a name, icon, hint, link, or access check. Unregistered mounts still show.
 
+### Upgrading to 0.42.1
+
+Messages `0.42.1` hides the inbox card until a conversation has a message.
+
+1. Install Messages `0.42.1`. There is no Messages migration.
+2. Placeholder groups with no messages stay on the message center. They no longer show the dashboard card or an empty row.
+3. The card appears again when one of those conversations has a message.
+
 ### Upgrading to 0.42.0
 
 Messages `0.42.0` adds a read-only Message centers section for site admins. See Admin above.
@@ -955,7 +963,7 @@ Notifications requires `root_recording` to match the attached `recording` when b
 
 ## Inbox cards
 
-Render one card per source. A person with several kinds of conversation gets several cards. There is no toggle. A source with no conversations that actor can view renders nothing. The hide check is `exists?` on that source, so a large empty inbox does not count every row.
+Render one card per source. A person with several kinds of conversation gets several cards. There is no toggle. A source renders nothing until that actor can view a conversation that has a message. The hide check is `exists?` for `last_message_at` on that source, so placeholder groups and a large message center do not open an empty card.
 
 ```ruby
 messages_inbox_card(title: "My messages", actor: current_actor, mine: true)
@@ -964,11 +972,11 @@ messages_inbox_card(title: "Team inbox", actor: current_actor, mount: mount)
 
 `RecordingStudioMessages::InboxCard.new` takes the same keywords. Pass `title:` and either `mine: true` or `mount:`. `limit:` defaults to 3.
 
-`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads `viewable_group_recordings` for that message center. The card is a Flatpack card: the title, an unread badge when the count is above zero, the latest rows from `messages_inbox_rows` and `InboxPage`, and a link to the full inbox. `mine: true` links to My messages. `mount:` links to that mount's conversation index.
+`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: the title, an unread badge when the count is above zero, those rows from `messages_inbox_rows` and `InboxPage`, and a link to the full inbox. `mine: true` links to My messages. `mount:` links to that mount's conversation index. The unread badge uses `unread_count` for `mine: true` and the unread list for a mount. A group with no messages is not a row and is not part of that count.
 
 `mine: true` means direct grants. On a mount using `access: :members`, team members also hold direct grants, so the same thread can appear in both a `mine` card and that mount's card. Hosts that want a clean split use `access: :inherited` on the shared inbox mount.
 
-Messages loads without Recording Studio Dashboard. When that gem is loaded, Messages registers a `:messages_inbox` widget (`empty: :hide`, spans 6 and 12). The widget renders this card. `prepare` returns `Preparation.empty` when the actor cannot view any conversation in that source, and Dashboard removes the placement. A first row with `empty: :hide` stays first while any card has conversations, and the row drops when every card is empty. Registration runs once per process. Restart the app after Dashboard is added so the widget is registered.
+Messages loads without Recording Studio Dashboard. When that gem is loaded, Messages registers a `:messages_inbox` widget (`empty: :hide`, spans 6 and 12). The widget renders this card. `prepare` returns `Preparation.empty` when the actor cannot view any conversation that has a message, and Dashboard removes the placement. A first row with `empty: :hide` stays first while any card has conversations, and the row drops when every card is empty. Registration runs once per process. Restart the app after Dashboard is added so the widget is registered.
 
 The dashboard context is the actor, or an object that responds to `actor`. Widget `title` is a string, or a Proc that receives the context. Widget `mount` is a message center recording, or a Proc that receives the context.
 

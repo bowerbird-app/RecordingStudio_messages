@@ -4,6 +4,8 @@ module RecordingStudioMessages
   module Services
     class InboxCard
       PREVIEW_LIMIT = 3
+      MOUNT_PREVIEW_ORDER = "recording_studio_message_groups.last_message_at DESC, " \
+                            "recording_studio_recordings.id DESC"
 
       def self.build(actor:, title:, mine: false, mount: nil, limit: PREVIEW_LIMIT)
         new(actor:, title:, mine:, mount:, limit:)
@@ -49,31 +51,46 @@ module RecordingStudioMessages
 
       def any_conversations?
         return false if @actor.blank?
-        return mine_scope.exists? if mine?
 
-        mount_scope.exists?
+        conversations_with_messages.except(:includes).exists?
       end
 
       def preview_groups
-        if mine?
-          RecordingStudioMessages.my_group_recordings(actor: @actor, limit: @limit).to_a
-        else
-          RecordingStudioMessages.viewable_group_recordings(
-            actor: @actor,
-            mount_recording: @mount,
-            limit: @limit
-          )
-        end
+        scope = conversations_with_messages
+        scope = scope.preload(:recordable) unless mine?
+        scope.limit(@limit).to_a
       end
 
       def count_unread
         return RecordingStudioMessages.unread_count(actor: @actor) if mine?
 
+        mount_unread_groups.count { |group| group.recordable&.last_message_at.present? }
+      end
+
+      def conversations_with_messages
+        scope = mine? ? mine_scope : ordered_mount_scope
+        scope.where("recording_studio_message_groups.last_message_at IS NOT NULL")
+      end
+
+      def ordered_mount_scope
+        mount_scope.joins(message_group_join).order(Arel.sql(MOUNT_PREVIEW_ORDER))
+      end
+
+      def message_group_join
+        quoted_type = RecordingStudio::Recording.connection.quote(RecordingStudioMessages::MESSAGE_GROUP_TYPE)
+        <<~SQL.squish
+          INNER JOIN recording_studio_message_groups
+            ON recording_studio_message_groups.id = recording_studio_recordings.recordable_id
+            AND recording_studio_recordings.recordable_type = #{quoted_type}
+        SQL
+      end
+
+      def mount_unread_groups
         RecordingStudioMessages.viewable_group_recordings(
           actor: @actor,
           mount_recording: @mount,
           unread: true
-        ).size
+        )
       end
 
       def mine_scope
