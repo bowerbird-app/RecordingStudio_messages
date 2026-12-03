@@ -69,7 +69,7 @@ module RecordingStudioMessages
           list_conversations: "List conversations",
           create_group: "Start conversation",
           read_thread: "Read messages",
-          send_message: "Send message",
+          send_message: "Reply",
           rename_group: "Rename conversation",
           mark_read: "Mark conversation read",
           unread_count: "Count unread conversations"

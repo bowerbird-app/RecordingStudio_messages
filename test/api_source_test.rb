@@ -76,6 +76,7 @@ class ApiSourceTest < Minitest::Test
 
     listed = RecordingStudioApi.registered_endpoint(:"#{at}_list_conversations")
     started = RecordingStudioApi.registered_endpoint(:"#{at}_start_conversation")
+    sent = RecordingStudioApi.registered_endpoint(:"#{at}_send_message")
     read = RecordingStudioApi.registered_endpoint(:"#{at}_read_messages")
     renamed = RecordingStudioApi.registered_endpoint(:"#{at}_rename_conversation")
 
@@ -94,6 +95,9 @@ class ApiSourceTest < Minitest::Test
     assert_equal "Count unread conversations", counted.openapi.fetch(:title)
     assert_equal :post, started.http_verb
     assert_equal "#{at}/:id/conversations", started.path
+    assert sent, "press center still registers send_message"
+    assert_equal "Reply", sent.openapi.fetch(:title)
+    refute RecordingStudioApi.registered_endpoint(:"#{at}_reply")
     assert_equal "#{at}/:id/messages", read.path
     assert_equal ["conversation_id"], read.input_contract.as_json.fetch(:fields).keys.map(&:to_s)
     assert_equal "#{at}/:id/rename_group", renamed.path
