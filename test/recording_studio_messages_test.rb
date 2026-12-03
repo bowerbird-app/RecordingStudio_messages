@@ -78,10 +78,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     gemfile = File.read(File.expand_path("../Gemfile", __dir__))
 
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
-    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.58.0", "~> 0.58")
+    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.65.2", "~> 0.65")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
     assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.23.0", "~> 0.23")
-    assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.39.0", ">= 0.39.0")
+    assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.46.0", ">= 0.39.0")
     assert_github_pin(gemfile, "recording_studio_cache", "RecordingStudio_cache", "v0.8.0", "~> 0.8")
     assert_equal "~> 0.8", gemfile_constraint(gemfile, "recording_studio_cache")
     assert Gem::Requirement.new("~> 0.8").satisfied_by?(Gem::Version.new("0.8.0"))
@@ -99,7 +99,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     assert_equal "~> 7.8", gemfile_constraint(gemfile, "recording_studio")
     assert_equal "~> 0.2", gemfile_constraint(gemfile, "flat_pack")
-    assert_equal "~> 0.58", gemfile_constraint(gemfile, "recording_studio_accessible")
+    assert_equal "~> 0.65", gemfile_constraint(gemfile, "recording_studio_accessible")
     refute_includes gemfile, "widen_recording_studio_requirement"
     refute_includes gemfile, 'branch: "main"'
     refute_includes gemfile, 'tag: "v0.3.4"'
@@ -111,13 +111,13 @@ class RecordingStudioMessagesTest < Minitest::Test
     gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
 
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
-    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.58.0", "~> 0.58")
+    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.65.2", "~> 0.65")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
     assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.23.0", "~> 0.23")
     assert_github_pin(
       gemfile, "recording_studio_root_switchable", "RecordingStudio_root_switchable", "v0.17.0", "~> 0.17"
     )
-    assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.39.0")
+    assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.46.0")
     assert_github_pin(gemfile, "recording_studio_cache", "RecordingStudio_cache", "v0.8.0", "~> 0.8")
     assert_github_pin(gemfile, "recording_studio_publishable", "RecordingStudio_publishable", "v1.5.0", "~> 1.5")
     assert_github_pin(gemfile, "recording_studio_site_settings", "RecordingStudio_site_settings", "v0.6.0")

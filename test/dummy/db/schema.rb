@@ -650,6 +650,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_010000) do
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
     t.string "name"
+    t.jsonb "pending_profile_attributes"
     t.string "registered_with", default: "password", null: false
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"

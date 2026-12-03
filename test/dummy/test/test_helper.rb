@@ -26,3 +26,20 @@ module RenderedHeroiconAssertions
 end
 
 ActiveSupport::TestCase.include RenderedHeroiconAssertions
+
+# Users 0.46 grants access only to a confirmed user. Actors created in these
+# tests omit that timestamp, so they are confirmed here. Pass confirmed_at: nil
+# to keep an unconfirmed account.
+module ConfirmAccessActors
+  def create!(attributes = nil, &block)
+    super(confirm_access_actor(attributes), &block)
+  end
+
+  def confirm_access_actor(attributes)
+    return attributes unless attributes.is_a?(Hash)
+    return attributes if attributes.key?(:confirmed_at) || attributes.key?("confirmed_at")
+
+    attributes.merge(confirmed_at: Time.current)
+  end
+end
+User.singleton_class.prepend(ConfirmAccessActors)
