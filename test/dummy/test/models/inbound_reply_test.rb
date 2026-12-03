@@ -181,8 +181,8 @@ class InboundReplyTest < ActiveSupport::TestCase
   test "a host that registers the type keeps its channels and the reply handler" do
     RecordingStudioNotifications.register_notification_type(
       :message_received,
-      label: "Host message",
-      description: "Host copy",
+      label_key: "host.messages.message_received.label",
+      description_key: "host.messages.message_received.description",
       default_channels: [:in_app],
       available_channels: [:in_app],
       scope: :root
@@ -191,7 +191,8 @@ class InboundReplyTest < ActiveSupport::TestCase
     RecordingStudioMessages.register_message_received_reply_handler!
 
     type = RecordingStudioNotifications.notification_types[:message_received]
-    assert_equal "Host message", type.label
+    assert_equal "host.messages.message_received.label", type.label_key
+    assert_equal "host.messages.message_received.description", type.description_key
     assert_equal [:in_app], type.available_channels
     assert RecordingStudioNotifications.replyable?(:message_received)
     personal = RecordingStudioNotifications.notification_types[:message_received_personal]

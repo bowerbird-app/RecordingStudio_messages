@@ -52,6 +52,11 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @ticket_root.id, staff_note.root_recording_id
     assert_equal @staff, staff_note.recipient
     assert_equal @group.id, staff_note.recording_id
+    assert_equal "recording_studio.messages.notices.workspace_title_named", staff_note.title_key
+    assert_equal "recording_studio.messages.notices.body", staff_note.body_key
+    assert_equal "Root filing", staff_note.params["conversation"]
+    assert_equal "Default filing stays on the ticket.", staff_note.params["body"]
+    assert_equal "New message in Root filing", staff_note.title
     assert_equal "Default filing stays on the ticket.", staff_note.body
   end
 
@@ -115,9 +120,14 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     staff_note = last_message_received_for(@staff)
     assert_equal @admin_root.id, staff_note.root_recording_id
     assert_nil staff_note.recording_id
+    assert_nil staff_note.body_key
+    assert_nil staff_note.params["body"]
     assert staff_note.body.blank?
     refute_includes staff_note.body.to_s, secret
+    refute_includes staff_note.params.values.map(&:to_s).join, secret
     refute_includes staff_note.title.to_s, secret
+    assert_equal "recording_studio.messages.notices.workspace_title_named", staff_note.title_key
+    assert_equal "Root filing", staff_note.params["conversation"]
     assert_equal "New message in Root filing", staff_note.title
   end
 
@@ -205,6 +215,10 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal 0, message_received_count(@customer)
     assert_nil guest_note.root_recording_id
     assert_equal @group.id.to_s, guest_note.thread_key
+    assert_equal "recording_studio.messages.notices.personal_title_named", guest_note.title_key
+    assert_equal "recording_studio.messages.notices.body", guest_note.body_key
+    assert_equal "Root filing", guest_note.params["conversation"]
+    assert_equal "The proof is ready.", guest_note.params["body"]
     assert_equal "New message in Root filing", guest_note.title
     assert_equal "The proof is ready.", guest_note.body
     assert_equal guest_path, guest_note.url
@@ -242,6 +256,68 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @group.id, note.recording_id
     assert_equal "/staff/message_center", note.url
     assert_equal 0, personal_count(@customer)
+  end
+
+  test "ticket and personal notices store a truncated preview" do
+    long_line = "a" * 200
+    expected = "#{'a' * 117}..."
+
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: long_line,
+      actor: @customer,
+      url: "/inbox"
+    )
+
+    staff_note = last_message_received_for(@staff)
+    assert_equal "recording_studio.messages.notices.body", staff_note.body_key
+    assert_equal expected, staff_note.params["body"]
+    assert_equal expected, staff_note.body
+    assert_equal long_line, RecordingStudioMessages.message_recordings(@group).last.recordable.body
+
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: long_line,
+      actor: @staff,
+      url: "/inbox"
+    )
+
+    personal = last_personal_for(@customer)
+    assert_equal "recording_studio.messages.notices.body", personal.body_key
+    assert_equal expected, personal.params["body"]
+    assert_equal expected, personal.body
+  end
+
+  test "a blank conversation name uses the untitled title key" do
+    RecordingStudioMessages::MessageGroup.where(id: @group.recordable_id).update_all(title: "   ")
+    @group.reload
+
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: "No name on this one.",
+      actor: @customer
+    )
+
+    staff_note = last_message_received_for(@staff)
+    assert_equal "recording_studio.messages.notices.workspace_title", staff_note.title_key
+    assert_nil staff_note.params["conversation"]
+    assert_equal "New message", staff_note.title
+    assert_equal "No name on this one.", staff_note.params["body"]
+  end
+
+  test "french render uses the dummy title and the passthrough body" do
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: "The proof is ready.",
+      actor: @customer
+    )
+
+    staff_note = last_message_received_for(@staff)
+    I18n.with_locale(:fr) do
+      assert_equal "Nouveau message dans Root filing", staff_note.title
+      assert_equal "The proof is ready.", staff_note.body
+    end
+    assert_equal "recording_studio.messages.notices.body", staff_note.body_key
   end
 
   test "personal email default follows whether that channel is registered" do

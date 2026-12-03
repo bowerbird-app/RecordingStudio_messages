@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-03
+
+Message notices and preference labels store translation keys. Notifications 0.23.0 rejects `label:`, `description:`, `title:`, and `body:`.
+
+### Changed
+
+- `:message_received` and `:message_received_personal` register `label_key` and `description_key`. The strings stay in `recording_studio.messages.notifications.*` and are not resolved at boot.
+- A notice stores `title_key`, optional `body_key`, and `params`. Named conversations use `notices.workspace_title_named` or `notices.personal_title_named` with `conversation`. A blank name uses the untitled key. The preview is truncated to 120 characters and stored as `params` `body` under `notices.body` (`%{body}`). Ticket-root and personal notices include that preview. An admin-root notice omits `body_key`.
+- The gemspec requires `recording_studio_notifications` `>= 0.23.0, < 1`. Development and the dummy pin `~> 0.23` at tag `v0.23.0`.
+
+### Upgrade notes
+
+Bump Messages and Notifications together. There is no Messages migration.
+
+1. Install Messages **0.45.0** and Notifications **0.23.0**.
+2. Run `bin/rails generate recording_studio_notifications:migrations`, then `bin/rails db:migrate`. Migration `20261203010000` deletes every notification, delivery, and reply. Preference rows stay. `down` is irreversible. This is a pre-launch cutover. Saved sentences cannot become keys.
+3. Add `notices.body: "%{body}"` under `recording_studio.messages` in every host locale that translates this gem. The four title keys stay.
+
 ## [0.44.0] - 2026-12-01
 
 Customer-facing strings that were still hard-coded now come from `config/locales/en.yml`.

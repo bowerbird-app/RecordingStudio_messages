@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.44.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.45.0", ::RecordingStudioMessages::VERSION
   end
 
   def test_facade_creates_and_lists_groups_by_tag_without_an_actor
@@ -59,10 +59,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert metrics_requirement.satisfied_by?(Gem::Version.new("0.9.0"))
     refute metrics_requirement.satisfied_by?(Gem::Version.new("0.8.9"))
     refute metrics_requirement.satisfied_by?(Gem::Version.new("1.0.0"))
-    assert_includes gemspec, 'spec.add_dependency "recording_studio_notifications", ">= 0.18.0", "< 1"'
-    requirement = Gem::Requirement.new(">= 0.18.0", "< 1")
-    assert requirement.satisfied_by?(Gem::Version.new("0.18.0"))
-    refute requirement.satisfied_by?(Gem::Version.new("0.17.9"))
+    assert_includes gemspec, 'spec.add_dependency "recording_studio_notifications", ">= 0.23.0", "< 1"'
+    requirement = Gem::Requirement.new(">= 0.23.0", "< 1")
+    assert requirement.satisfied_by?(Gem::Version.new("0.23.0"))
+    refute requirement.satisfied_by?(Gem::Version.new("0.22.9"))
     refute requirement.satisfied_by?(Gem::Version.new("1.0.0"))
     assert_equal ">= 0.1.349", gemspec_constraint(gemspec, "flat_pack")
     assert_equal "~> 8.1.0", gemspec_constraint(gemspec, "rails")
@@ -80,7 +80,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
     assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.58.0", "~> 0.58")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
-    assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.21.1", "~> 0.21")
+    assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.23.0", "~> 0.23")
     assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.39.0", ">= 0.39.0")
     assert_github_pin(gemfile, "recording_studio_cache", "RecordingStudio_cache", "v0.8.0", "~> 0.8")
     assert_equal "~> 0.8", gemfile_constraint(gemfile, "recording_studio_cache")
@@ -113,7 +113,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
     assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.58.0", "~> 0.58")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
-    assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.21.1", "~> 0.21")
+    assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.23.0", "~> 0.23")
     assert_github_pin(
       gemfile, "recording_studio_root_switchable", "RecordingStudio_root_switchable", "v0.17.0", "~> 0.17"
     )
@@ -159,15 +159,17 @@ class RecordingStudioMessagesTest < Minitest::Test
     root_lock = File.read(File.expand_path("../Gemfile.lock", __dir__))
     dummy_lock = File.read(File.expand_path("dummy/Gemfile.lock", __dir__))
 
-    assert_includes root_lock, "tag: v0.21.1"
-    assert_includes root_lock, "recording_studio_notifications (0.21.1)"
-    assert_includes root_lock, "recording_studio_notifications (~> 0.21)"
-    assert_includes root_lock, "recording_studio_notifications (>= 0.18.0, < 1)"
+    assert_includes root_lock, "tag: v0.23.0"
+    assert_includes root_lock, "recording_studio_notifications (0.23.0)"
+    assert_includes root_lock, "recording_studio_notifications (~> 0.23)"
+    assert_includes root_lock, "recording_studio_notifications (>= 0.23.0, < 1)"
+    refute_includes root_lock, "recording_studio_notifications (0.21.1)"
     refute_includes root_lock, "recording_studio_notifications (0.18.0)"
     refute_includes root_lock, "recording_studio_notifications (0.15.0)"
-    assert_includes dummy_lock, "tag: v0.21.1"
-    assert_includes dummy_lock, "recording_studio_notifications (0.21.1)"
-    assert_includes dummy_lock, "recording_studio_notifications (~> 0.21)"
+    assert_includes dummy_lock, "tag: v0.23.0"
+    assert_includes dummy_lock, "recording_studio_notifications (0.23.0)"
+    assert_includes dummy_lock, "recording_studio_notifications (~> 0.23)"
+    refute_includes dummy_lock, "recording_studio_notifications (0.21.1)"
     refute_includes dummy_lock, "recording_studio_notifications (0.19.1)"
     refute_includes dummy_lock, "recording_studio_notifications (0.15.0)"
     assert_includes root_lock, "tag: v7.8.0"

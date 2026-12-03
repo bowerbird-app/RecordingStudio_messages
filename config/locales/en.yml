@@ -53,6 +53,7 @@ en:
         title_label: Conversation name
         title_placeholder: Name this conversation
       notices:
+        body: "%{body}"
         personal_title: New message
         personal_title_named: "New message in %{conversation}"
         workspace_title: New message

@@ -2,6 +2,16 @@
 
 module RecordingStudioMessages
   module Services
+    NOTICE_BODY_KEY = "#{Copy::PREFIX}.notices.body".freeze
+    NOTICE_PREVIEW_LENGTH = 120
+    NOTICE_TITLE_KEYS = {
+      personal: "#{Copy::PREFIX}.notices.personal_title",
+      personal_named: "#{Copy::PREFIX}.notices.personal_title_named",
+      workspace: "#{Copy::PREFIX}.notices.workspace_title",
+      workspace_named: "#{Copy::PREFIX}.notices.workspace_title_named"
+    }.freeze
+    private_constant :NOTICE_BODY_KEY, :NOTICE_PREVIEW_LENGTH, :NOTICE_TITLE_KEYS
+
     class MessageNotice
       def self.partition(recipients, root:)
         return [[], []] if recipients.empty?
@@ -33,11 +43,11 @@ module RecordingStudioMessages
       end
 
       def self.workspace_fields(notice, recipients, root_recording, on_ticket)
+        preview = on_ticket ? truncated_preview(notice[:body]) : nil
         notice.merge(
+          copy_for(notice, :workspace, preview),
           recipients: recipients,
           type: :message_received,
-          title: workspace_title(notice[:group_recording]),
-          body: (notice[:body].to_s.truncate(120) if on_ticket),
           root_recording: root_recording,
           recording: on_ticket
         )
@@ -46,10 +56,9 @@ module RecordingStudioMessages
 
       def self.personal_fields(notice, recipients)
         notice.merge(
+          copy_for(notice, :personal, truncated_preview(notice[:body])),
           recipients: recipients,
           type: RecordingStudioMessages::MESSAGE_RECEIVED_PERSONAL_TYPE,
-          title: personal_title(notice[:group_recording]),
-          body: notice[:body].to_s.truncate(120),
           url: conversation_url(notice[:group_recording]),
           recording: true
         )
@@ -70,11 +79,12 @@ module RecordingStudioMessages
           recipients: notice[:recipients],
           notification_type: notice[:type],
           actor: notice[:actor],
-          title: notice[:title],
-          body: notice[:body],
+          title_key: notice[:title_key],
+          body_key: notice[:body_key],
+          params: notice[:params] || {},
           url: notice[:url],
           metadata: metadata(notice[:group_recording], notice[:message_recording])
-        }
+        }.compact
       end
       private_class_method :core
 
@@ -96,21 +106,20 @@ module RecordingStudioMessages
       end
       private_class_method :same_root?
 
-      def self.workspace_title(group_recording)
-        title = conversation_title(group_recording)
-        return Copy.t("notices.workspace_title") if title.blank?
-
-        Copy.t("notices.workspace_title_named", conversation: title)
+      def self.copy_for(notice, scope, preview)
+        title = conversation_title(notice[:group_recording])
+        {
+          title_key: NOTICE_TITLE_KEYS.fetch(title ? :"#{scope}_named" : scope),
+          body_key: (NOTICE_BODY_KEY unless preview.nil?),
+          params: { conversation: title, body: preview }.compact
+        }
       end
-      private_class_method :workspace_title
+      private_class_method :copy_for
 
-      def self.personal_title(group_recording)
-        title = conversation_title(group_recording)
-        return Copy.t("notices.personal_title") if title.blank?
-
-        Copy.t("notices.personal_title_named", conversation: title)
+      def self.truncated_preview(body)
+        body.to_s.truncate(NOTICE_PREVIEW_LENGTH)
       end
-      private_class_method :personal_title
+      private_class_method :truncated_preview
 
       def self.conversation_title(group_recording)
         group_recording.recordable&.title.to_s.strip.presence
