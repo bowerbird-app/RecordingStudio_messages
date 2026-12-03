@@ -156,6 +156,12 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.44.1
+
+Messages `0.44.1` titles the My Messages `send_my_message` tool "Reply to message". The tool name is still `send_my_message`.
+
+1. Install Messages `0.44.1`. There is no Messages migration.
+
 ### Upgrading to 0.44.0
 
 Messages `0.44.0` reads the remaining customer-facing strings from `config/locales/en.yml`.

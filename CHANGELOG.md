@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-03
+
+The My Messages `send_my_message` tool title is "Reply to message".
+
+### Changed
+
+- `preset: :my_messages` still places `send_my_message`. The visible title is "Reply to message".
+
+### Upgrade notes
+
+Bump to **0.44.1**. There is no Messages migration. The tool name is still `send_my_message`.
+
 ## [0.44.0] - 2026-12-01
 
 Customer-facing strings that were still hard-coded now come from `config/locales/en.yml`.

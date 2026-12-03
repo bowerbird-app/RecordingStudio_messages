@@ -272,6 +272,7 @@ class ApiSourceTest < Minitest::Test
     assert_equal :view, read.required_role
     assert_equal "my_messages/conversations/:id/send_message", sent.path
     assert_equal :edit, sent.required_role
+    assert_equal "Reply to message", sent.openapi.fetch(:title)
     assert_equal "my_messages/conversations/:id/mark_read", marked.path
     assert_equal :view, marked.required_role
     assert_equal "my_messages/unread_count", counted.path
