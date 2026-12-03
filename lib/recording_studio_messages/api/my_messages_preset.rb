@@ -19,7 +19,7 @@ module RecordingStudioMessages
         titles: {
           list_my_messages: "List my messages",
           read_my_messages: "Read my messages",
-          send_my_message: "Send my message",
+          send_my_message: "Reply to message",
           mark_my_message_read: "Mark my message read",
           count_unread_my_messages: "Count unread messages"
         },
