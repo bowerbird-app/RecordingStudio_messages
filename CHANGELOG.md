@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-03
+
+Press Center `send_message` uses the same visible title as Support.
+
+### Changed
+
+- The `:press_center` title for `send_message` is **Reply**. The tool name stays `send_message`. `start_conversation` is unchanged.
+
+### Upgrade notes
+
+Bump to **0.45.1**. There is no Messages migration.
+
+OpenAPI and MCP copy for that Press Center action now say Reply. Hosts that overrode the title keep their override.
+
 ## [0.45.0] - 2026-12-03
 
 Message notices and preference labels store translation keys. Notifications 0.23.0 rejects `label:`, `description:`, `title:`, and `body:`.

@@ -73,6 +73,17 @@ class ApiToolDescriptionsTest < Minitest::Test
     assert_includes mcp_mine, "every message center"
   end
 
+  def test_press_center_send_message_title_matches_support_reply
+    press = RecordingStudioMessages::Api::Presets::PRESS_CENTER
+    support = RecordingStudioMessages::Api::Presets::SUPPORT
+
+    assert_equal :send_message, press.names.fetch(:send_message)
+    assert_equal :start_conversation, press.names.fetch(:create_group)
+    assert_includes press.actions, :create_group
+    assert_equal "Reply", press.titles.fetch(:send_message)
+    assert_equal support.titles.fetch(:send_message), press.titles.fetch(:send_message)
+  end
+
   def test_press_center_api_descriptions_match_main
     copy = RecordingStudioMessages::Api::ToolDescriptions
 
