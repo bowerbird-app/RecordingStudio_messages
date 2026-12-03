@@ -94,6 +94,7 @@ fr:
         title_label: Nom de la conversation
         title_placeholder: Nommer cette conversation
       notices:
+        body: "%{body}"
         personal_title: Nouveau message
         personal_title_named: "Nouveau message dans %{conversation}"
         workspace_title: Nouveau message

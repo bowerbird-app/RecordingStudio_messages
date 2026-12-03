@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-03
+
+Message notices and preference labels store translation keys. Notifications 0.23.0 rejects `label:`, `description:`, `title:`, and `body:`.
+
+### Changed
+
+- `:message_received` and `:message_received_personal` register `label_key` and `description_key`. The strings stay in `recording_studio.messages.notifications.*` and are not resolved at boot.
+- A notice stores `title_key`, optional `body_key`, and `params`. Named conversations use `notices.workspace_title_named` or `notices.personal_title_named` with `conversation`. A blank name uses the untitled key. The preview is truncated to 120 characters and stored as `params` `body` under `notices.body` (`%{body}`). Ticket-root and personal notices include that preview. An admin-root notice omits `body_key`.
+- The gemspec requires `recording_studio_notifications` `>= 0.23.0, < 1`. Development and the dummy pin `~> 0.23` at tag `v0.23.0`.
+- Development and the dummy pin Accessible `~> 0.65` at tag `v0.65.2`, and Users at tag `v0.46.0`. The gemspec floor for Accessible stays `>= 0.44.0, < 1.0`. The development Users floor stays `>= 0.39.0`. Users stays out of the gemspec. The dummy copies Users migration `20261202040000`, which adds nullable `users.pending_profile_attributes`.
+
+### Upgrade notes
+
+Bump Messages and Notifications together. There is no Messages migration.
+
+1. Install Messages **0.45.0** and Notifications **0.23.0**.
+2. Run `bin/rails generate recording_studio_notifications:migrations`, then `bin/rails db:migrate`. Migration `20261203010000` deletes every notification, delivery, and reply. Preference rows stay. `down` is irreversible. This is a pre-launch cutover. Saved sentences cannot become keys.
+3. Add `notices.body: "%{body}"` under `recording_studio.messages` in every host locale that translates this gem. The four title keys stay.
+
+The gemspec still allows Accessible `0.44.0`. A host that also installs Users `0.46.0` needs Accessible `0.64.0` or newer, because that is Users' floor. Users `0.46.0` adds nullable `users.pending_profile_attributes`. Run `bin/rails generate recording_studio_user:migrations` for that column. Messages does not ship it. Users `0.46.0` also refuses a grant to an unconfirmed user. Confirm the person before granting access.
+
 ## [0.44.0] - 2026-12-01
 
 Customer-facing strings that were still hard-coded now come from `config/locales/en.yml`.

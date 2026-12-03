@@ -56,6 +56,7 @@ class LocalesTest < Minitest::Test
       assert_equal "New message", Copy.t("notices.workspace_title")
       assert_equal "New message in Root filing",
                    Copy.t("notices.workspace_title_named", conversation: "Root filing")
+      assert_equal "Hello there", Copy.t("notices.body", body: "Hello there")
       assert_equal "Message received", Copy.t("notifications.message_received.label")
       assert_equal "A new message arrived in a conversation you can see.",
                    Copy.t("notifications.message_received.description")
@@ -137,22 +138,37 @@ class LocalesTest < Minitest::Test
         RecordingStudioMessages::Contacts.unknown_recipient!(%w[Ada Casey])
       end
       assert_equal "Ada et Casey ne sont pas sur la liste.", error.message
-      assert_equal "Message reçu", RecordingStudioMessages.message_received_type_options[:label]
-      assert_equal "Vos messages", RecordingStudioMessages.personal_type_options[:label]
+      received = RecordingStudioMessages.message_received_type_options
+      personal = RecordingStudioMessages.personal_type_options
+      assert_equal "recording_studio.messages.notifications.message_received.label", received[:label_key]
+      assert_equal "recording_studio.messages.notifications.message_received.description", received[:description_key]
+      assert_equal "recording_studio.messages.notifications.message_received_personal.label", personal[:label_key]
+      assert_equal "recording_studio.messages.notifications.message_received_personal.description",
+                   personal[:description_key]
+      refute received.key?(:label)
+      refute personal.key?(:description)
+      assert_equal "Message reçu", I18n.t(received[:label_key])
+      assert_equal "Vos messages", I18n.t(personal[:label_key])
     end
   end
 
-  def test_workspace_notice_titles_follow_the_locale
+  def test_workspace_notice_title_keys_follow_the_conversation_name
     titled = Struct.new(:recordable).new(Struct.new(:title).new("Root filing"))
     blank = Struct.new(:recordable).new(Struct.new(:title).new("  "))
 
-    assert_equal "New message in Root filing", workspace_title(titled)
-    assert_equal "New message", workspace_title(blank)
+    assert_equal "recording_studio.messages.notices.workspace_title_named", title_key(titled, :workspace)
+    assert_equal "recording_studio.messages.notices.workspace_title", title_key(blank, :workspace)
+    assert_equal "recording_studio.messages.notices.personal_title_named", title_key(titled, :personal)
+    assert_equal "recording_studio.messages.notices.personal_title", title_key(blank, :personal)
 
     load_dummy_french
     I18n.with_locale(:fr) do
-      assert_equal "Nouveau message dans Root filing", workspace_title(titled)
-      assert_equal "Nouveau message", workspace_title(blank)
+      assert_equal "recording_studio.messages.notices.workspace_title", title_key(blank, :workspace)
+      assert_equal "Nouveau message dans Root filing",
+                   I18n.t(title_key(titled, :workspace), conversation: "Root filing")
+      assert_equal "Nouveau message", I18n.t(title_key(blank, :personal))
+      assert_equal "The proof is ready.",
+                   I18n.t("recording_studio.messages.notices.body", body: "The proof is ready.")
     end
   end
 
@@ -247,8 +263,8 @@ class LocalesTest < Minitest::Test
     Struct.new(:name).new(name)
   end
 
-  def workspace_title(group)
-    RecordingStudioMessages::Services::MessageNotice.send(:workspace_title, group)
+  def title_key(group, scope)
+    RecordingStudioMessages::Services::MessageNotice.send(:copy_for, { group_recording: group }, scope, nil)[:title_key]
   end
 end
 

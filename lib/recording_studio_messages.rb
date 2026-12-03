@@ -344,8 +344,8 @@ module RecordingStudioMessages
 
     def message_received_type_options
       {
-        label: Copy.t("notifications.message_received.label"),
-        description: Copy.t("notifications.message_received.description"),
+        label_key: "#{Copy::PREFIX}.notifications.message_received.label",
+        description_key: "#{Copy::PREFIX}.notifications.message_received.description",
         icon: :chat_bubble_left,
         category: :general,
         default_channels: [:in_app],
@@ -356,8 +356,8 @@ module RecordingStudioMessages
 
     def personal_type_options
       {
-        label: Copy.t("notifications.message_received_personal.label"),
-        description: Copy.t("notifications.message_received_personal.description"),
+        label_key: "#{Copy::PREFIX}.notifications.message_received_personal.label",
+        description_key: "#{Copy::PREFIX}.notifications.message_received_personal.description",
         icon: :chat_bubble_left,
         category: :general,
         default_channels: personal_default_channels,
