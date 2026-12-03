@@ -153,6 +153,7 @@ class McpCopyTest < Minitest::Test
     assert_equal "List my messages", listed[:title]
     assert_equal RecordingStudioMessages::MESSAGE_GROUP_TYPE, listed[:type]
     assert_includes listed[:description], "after_id"
+    assert_equal "Reply to message", fake.tools.fetch("send_my_message").fetch(:title)
     assert_equal "Count unread messages", fake.tools.fetch("count_unread_my_messages").fetch(:title)
     refute_includes names, "my_messages_list_my_messages"
   end

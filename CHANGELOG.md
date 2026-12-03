@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.2] - 2026-12-03
+
+The My Messages `send_my_message` tool title is "Reply to message".
+
+### Changed
+
+- `preset: :my_messages` still places `send_my_message`. The visible title is "Reply to message".
+
+### Upgrade notes
+
+Bump to **0.45.2**. There is no Messages migration. The tool name is still `send_my_message`.
+
 ## [0.45.1] - 2026-12-03
 
 Press Center `send_message` uses the same visible title as Support.
