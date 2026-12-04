@@ -58,6 +58,7 @@ RecordingStudioUser.configure do |config|
   config.otp_enabled = true
   config.otp_registration_enabled = true
   config.otp_login_enabled = true
+  config.mail_from = "messages@example.com"
 end
 
 # Host Devise must skip sessions/registrations/passwords and mount Users auth.

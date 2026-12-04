@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-04
+
+Notice copy is registered on the notification type. Notifications 0.25.0 is required.
+
+### Changed
+
+- `:message_received` and `:message_received_personal` each register one title, `notices.title` ("New message"), and `notices.body` for the line truncated to 120 characters. Params are `conversation` and `body`. `sample_params` covers both. Each type has a `trigger` sentence.
+- `:message_received_staff` is the notice filed on `admin_notification_root` when that root is not the conversation root. Its body is the conversation name. It does not store the line. The old missing `body_key` is gone, because registration now requires a body key.
+- `send_message` and `create_group` take optional `notification_type:`. The key must already be registered and must declare `conversation` and `body`. Messages notifies with those params and does not pass `title_key:` or `body_key:`. The staff type is unchanged by this argument.
+- The gemspec requires `recording_studio_notifications` `>= 0.25.0, < 1`. Development and the dummy pin Notifications `v0.25.0` and Users `v0.47.0`. The Users floor in the root Gemfile stays `>= 0.39.0`.
+- Opening a conversation marks every unread notice for that conversation read, including a caller-supplied type.
+
+### Upgrade notes
+
+Bump Messages, Notifications, and Users together when Users is loaded. There is no Messages migration and no data migration.
+
+1. Drain queued notify and fan-out jobs first. A queued job that still includes `title_key:` raises.
+2. Install Messages **0.47.0** and Notifications **0.25.0**. If the host loads Users, install Users **0.47.0** in the same deploy. Set `config.mail_from` or the host mailer default. Update the host `rack` gem to **3.2.9** or newer.
+3. Add trigger keys, `notices.title`, `notices.staff_body`, and `notifications.message_received_staff` to each translated locale. Delete the four old title keys. The title is now the fixed sentence "New message".
+4. A host that registers `:message_received` itself must pass `title_key:`, `body_key:`, `trigger_key:`, `params:`, and `sample_params:`.
+
 ## [0.46.0] - 2026-12-04
 
 The advertised Press Center send tool is `<at>_reply_message`.

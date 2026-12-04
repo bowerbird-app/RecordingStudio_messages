@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The dummy has no mailer. Public contact still needs a channel so Users can
-# hand the code to Notifications. Tests replace these adapters.
+# Stand-in channels so a notice can list email. Users sends sign-in codes
+# through its own mailer. Tests replace these adapters.
 adapter = Class.new do
   def deliver(notification:, delivery:)
     delivery.mark_delivered! if delivery.respond_to?(:mark_delivered!)

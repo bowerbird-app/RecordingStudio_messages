@@ -7,7 +7,8 @@ module RecordingStudioMessages
         new(...).call
       end
 
-      def initialize(group_recording:, body:, actor:, files: [], url: nil, notify: true, references: [])
+      def initialize(group_recording:, body:, actor:, files: [], url: nil, notify: true, references: [],
+                     notification_type: nil)
         @group_recording = group_recording
         @body = body.to_s
         @actor = actor
@@ -15,6 +16,7 @@ module RecordingStudioMessages
         @url = url
         @notify = notify
         @reference_items = Array(references)
+        @notification_type = notification_type
       end
 
       def call
@@ -36,7 +38,8 @@ module RecordingStudioMessages
           url: @url,
           notify: @notify,
           references: @checked_references,
-          preview: MessageReferences.fallback_body(@body, @reference_items)
+          preview: MessageReferences.fallback_body(@body, @reference_items),
+          notification_type: @notification_type
         ).call
       end
 
@@ -44,6 +47,8 @@ module RecordingStudioMessages
         raise ArgumentError, "group recording is required" if @group_recording.blank?
         raise ArgumentError, "actor is required" if @actor.blank?
         raise RecordingStudioMessages::Error, Copy.t("errors.not_a_conversation") unless group_recordable?
+
+        @notification_type = RecordingStudioMessages.checked_notification_type(@notification_type)
       end
 
       def validate_content!

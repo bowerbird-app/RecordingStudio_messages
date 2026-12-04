@@ -120,10 +120,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_notifications.git
-  revision: 285fa7897ff5552c4debd01645a54ca6ede5be85
-  tag: v0.23.0
+  revision: be1bf1a4b6e2929b3ba8133004b2e5eef5bb926d
+  tag: v0.25.0
   specs:
-    recording_studio_notifications (0.23.0)
+    recording_studio_notifications (0.25.0)
       flat_pack (>= 0.1.353)
       rails (~> 8.1.0)
       recording_studio (>= 7.1, < 8.0)
@@ -200,10 +200,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_users.git
-  revision: a56bf94d643f7225b6a0116447343257426ad825
-  tag: v0.46.0
+  revision: 6ba23b1bb1610743587d8c7f5f815cc2120810f5
+  tag: v0.47.0
   specs:
-    recording_studio_user (0.46.0)
+    recording_studio_user (0.47.0)
       devise (~> 5.0)
       flat_pack (>= 0.1.328)
       omniauth (~> 2.1)
@@ -237,14 +237,14 @@ GIT
 PATH
   remote: ../..
   specs:
-    recording_studio_messages (0.46.0)
+    recording_studio_messages (0.47.0)
       flat_pack (>= 0.1.349)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
       recording_studio_accessible (>= 0.44.0, < 1.0)
       recording_studio_attachable (>= 0.28.0, < 1.0)
       recording_studio_metrics (>= 0.9.0, < 1.0)
-      recording_studio_notifications (>= 0.23.0, < 1)
+      recording_studio_notifications (>= 0.25.0, < 1)
 
 GEM
   remote: https://rubygems.org/
@@ -763,7 +763,7 @@ DEPENDENCIES
   recording_studio_messages!
   recording_studio_metrics (~> 0.10)!
   recording_studio_moveable (~> 6.1)!
-  recording_studio_notifications (~> 0.23)!
+  recording_studio_notifications (~> 0.25)!
   recording_studio_publishable (~> 1.5)!
   recording_studio_root_switchable (~> 0.17)!
   recording_studio_site_settings!
@@ -928,16 +928,16 @@ CHECKSUMS
   recording_studio_icons (0.5.0)
   recording_studio_internationalization (0.3.0)
   recording_studio_logs (0.9.0)
-  recording_studio_messages (0.46.0)
+  recording_studio_messages (0.47.0)
   recording_studio_metrics (0.10.0)
   recording_studio_moveable (6.1.0)
-  recording_studio_notifications (0.23.0)
+  recording_studio_notifications (0.25.0)
   recording_studio_publishable (1.5.0)
   recording_studio_root_switchable (0.17.0)
   recording_studio_site_settings (0.6.0)
   recording_studio_terms_and_conditions (0.22.0)
   recording_studio_trashable (1.3.0)
-  recording_studio_user (0.46.0)
+  recording_studio_user (0.47.0)
   redis (5.4.1) sha256=b5e675b57ad22b15c9bcc765d5ac26f60b675408af916d31527af9bd5a81faae
   redis-client (0.31.0) sha256=6820cb2a21e6795a823141f50fd25e655de2b8dc8ff833b43509a27b0263fd75
   regexp_parser (2.12.0) sha256=35a916a1d63190ab5c9009457136ae5f3c0c7512d60291d0d1378ba18ce08ebb

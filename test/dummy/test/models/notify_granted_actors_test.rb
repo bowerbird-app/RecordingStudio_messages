@@ -52,11 +52,11 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @ticket_root.id, staff_note.root_recording_id
     assert_equal @staff, staff_note.recipient
     assert_equal @group.id, staff_note.recording_id
-    assert_equal "recording_studio.messages.notices.workspace_title_named", staff_note.title_key
+    assert_equal "recording_studio.messages.notices.title", staff_note.title_key
     assert_equal "recording_studio.messages.notices.body", staff_note.body_key
     assert_equal "Root filing", staff_note.params["conversation"]
     assert_equal "Default filing stays on the ticket.", staff_note.params["body"]
-    assert_equal "New message in Root filing", staff_note.title
+    assert_equal "New message", staff_note.title
     assert_equal "Default filing stays on the ticket.", staff_note.body
   end
 
@@ -70,11 +70,11 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       url: "/admin/support/messages?group_id=#{@group.id}"
     )
 
-    staff_note = last_message_received_for(@staff)
+    staff_note = last_staff_for(@staff)
     assert_equal @admin_root.id, staff_note.root_recording_id
     assert_nil staff_note.recording_id
-    assert staff_note.body.blank?
-    refute_includes staff_note.title.to_s, "Staff should see this in Admin."
+    assert_equal "Root filing", staff_note.body
+    refute_includes staff_note.body.to_s, "Staff should see this in Admin."
     assert_equal @group.id, staff_note.metadata["message_group_id"]
     assert_equal @ticket_root, @group.root_recording
   end
@@ -117,18 +117,21 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       url: "/admin/support/messages?group_id=#{@group.id}"
     )
 
-    staff_note = last_message_received_for(@staff)
+    staff_note = last_staff_for(@staff)
     assert_equal @admin_root.id, staff_note.root_recording_id
     assert_nil staff_note.recording_id
-    assert_nil staff_note.body_key
+    assert_equal "recording_studio.messages.notices.staff_body", staff_note.body_key
     assert_nil staff_note.params["body"]
-    assert staff_note.body.blank?
+    assert_equal "Root filing", staff_note.body
     refute_includes staff_note.body.to_s, secret
     refute_includes staff_note.params.values.map(&:to_s).join, secret
     refute_includes staff_note.title.to_s, secret
-    assert_equal "recording_studio.messages.notices.workspace_title_named", staff_note.title_key
+    assert_equal "recording_studio.messages.notices.title", staff_note.title_key
     assert_equal "Root filing", staff_note.params["conversation"]
-    assert_equal "New message in Root filing", staff_note.title
+    assert_equal "New message", staff_note.title
+
+    RecordingStudioMessages.mark_read(group_recording: @group, actor: @staff)
+    assert staff_note.reload.read_at
   end
 
   test "blank body notify copy uses the reference title" do
@@ -163,10 +166,10 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       actor: @customer
     )
 
-    staff_note = last_message_received_for(@staff)
+    staff_note = last_staff_for(@staff)
     assert_equal @admin_root.id, staff_note.root_recording_id
-    assert staff_note.body.blank?
-    refute_includes staff_note.title.to_s, "Resolver points at Admin."
+    assert_equal "Root filing", staff_note.body
+    refute_includes staff_note.body.to_s, "Resolver points at Admin."
   end
 
   test "a guest gets one personal notice and a member keeps the workspace notice" do
@@ -215,11 +218,11 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal 0, message_received_count(@customer)
     assert_nil guest_note.root_recording_id
     assert_equal @group.id.to_s, guest_note.thread_key
-    assert_equal "recording_studio.messages.notices.personal_title_named", guest_note.title_key
+    assert_equal "recording_studio.messages.notices.title", guest_note.title_key
     assert_equal "recording_studio.messages.notices.body", guest_note.body_key
     assert_equal "Root filing", guest_note.params["conversation"]
     assert_equal "The proof is ready.", guest_note.params["body"]
-    assert_equal "New message in Root filing", guest_note.title
+    assert_equal "New message", guest_note.title
     assert_equal "The proof is ready.", guest_note.body
     assert_equal guest_path, guest_note.url
     refute_includes guest_note.title.to_s, @workspace.name
@@ -299,8 +302,8 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     )
 
     staff_note = last_message_received_for(@staff)
-    assert_equal "recording_studio.messages.notices.workspace_title", staff_note.title_key
-    assert_nil staff_note.params["conversation"]
+    assert_equal "recording_studio.messages.notices.title", staff_note.title_key
+    assert_equal "", staff_note.params["conversation"]
     assert_equal "New message", staff_note.title
     assert_equal "No name on this one.", staff_note.params["body"]
   end
@@ -314,10 +317,117 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
     staff_note = last_message_received_for(@staff)
     I18n.with_locale(:fr) do
-      assert_equal "Nouveau message dans Root filing", staff_note.title
+      assert_equal "Nouveau message", staff_note.title
       assert_equal "The proof is ready.", staff_note.body
     end
     assert_equal "recording_studio.messages.notices.body", staff_note.body_key
+  end
+
+  test "registered notification types resolve in english" do
+    assert_notification_types_valid(locales: [:en])
+  end
+
+  test "create_group rejects an unregistered notification type before it writes" do
+    assert_no_difference -> { RecordingStudio::Recording.count } do
+      error = assert_raises(ArgumentError) do
+        RecordingStudioMessages.create_group(
+          @mount,
+          actor: @customer,
+          title: "Nope",
+          notification_type: :not_a_real_type
+        )
+      end
+
+      assert_equal "notification type :not_a_real_type is not registered", error.message
+    end
+  end
+
+  test "send_message rejects an unregistered notification type before it writes" do
+    assert_no_difference -> { RecordingStudioMessages.message_recordings(@group).count } do
+      error = assert_raises(ArgumentError) do
+        RecordingStudioMessages.send_message(
+          group_recording: @group,
+          body: "Should not land",
+          actor: @customer,
+          notification_type: :not_a_real_type
+        )
+      end
+
+      assert_equal "notification type :not_a_real_type is not registered", error.message
+    end
+  end
+
+  test "send_message rejects a notification type that does not declare the notice params" do
+    register_host_type(:host_message, params: [:body])
+
+    error = assert_raises(ArgumentError) do
+      RecordingStudioMessages.send_message(
+        group_recording: @group,
+        body: "Should not land",
+        actor: @customer,
+        notification_type: :host_message
+      )
+    end
+
+    assert_equal "notification type :host_message must declare params conversation and body", error.message
+    assert_equal 0, RecordingStudioMessages.message_recordings(@group).count
+  end
+
+  test "a caller notification type replaces the audience default and keeps the same params" do
+    register_host_type(:host_message)
+
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: "Use the caller type.",
+      actor: @customer,
+      notification_type: :host_message
+    )
+
+    staff_note = assert_notified(
+      :host_message,
+      recipient: @staff,
+      params: { conversation: "Root filing", body: "Use the caller type." }
+    )
+    assert_equal @ticket_root.id, staff_note.root_recording_id
+    assert_equal "New message", staff_note.title
+    assert_equal "Use the caller type.", staff_note.body
+    assert_equal 0, message_received_count(@staff)
+
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: "Guest copy too.",
+      actor: @staff,
+      notification_type: :host_message
+    )
+
+    guest_note = assert_notified(
+      :host_message,
+      recipient: @customer,
+      params: { conversation: "Root filing", body: "Guest copy too." }
+    )
+    assert_nil guest_note.root_recording_id
+    assert_equal 0, personal_count(@customer)
+  end
+
+  test "a caller notification type still leaves the team inbox copy without the line" do
+    RecordingStudioMessages.configuration.admin_notification_root = @admin_root
+    register_host_type(:host_message)
+    secret = "Quiet line #{SecureRandom.hex(4)} stays off the team copy."
+
+    RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: secret,
+      actor: @customer,
+      notification_type: :host_message
+    )
+
+    staff_note = last_staff_for(@staff)
+    assert_equal "message_received_staff", staff_note.notification_type
+    refute_includes staff_note.params.values.map(&:to_s).join, secret
+    assert_equal 0, RecordingStudioNotifications::Notification.where(
+      notification_type: "host_message",
+      recipient: @staff
+    ).count
   end
 
   test "personal email default follows whether that channel is registered" do
@@ -403,5 +513,28 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       notification_type: "message_received",
       recipient: recipient
     ).order(:created_at).last
+  end
+
+  def last_staff_for(recipient)
+    RecordingStudioNotifications::Notification.where(
+      notification_type: "message_received_staff",
+      recipient: recipient
+    ).order(:created_at).last
+  end
+
+  def register_host_type(key, params: RecordingStudioMessages::NOTICE_PARAMS)
+    RecordingStudioNotifications.register_notification_type(
+      key,
+      label_key: "recording_studio.messages.notifications.message_received.label",
+      description_key: "recording_studio.messages.notifications.message_received.description",
+      title_key: "recording_studio.messages.notices.title",
+      body_key: "recording_studio.messages.notices.body",
+      trigger_key: "recording_studio.messages.notifications.message_received.trigger",
+      params: params,
+      sample_params: { conversation: "Brand notes", body: "The proof is ready." },
+      scope: :optional_root,
+      default_channels: [:in_app],
+      available_channels: %i[in_app email]
+    )
   end
 end

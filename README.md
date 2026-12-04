@@ -67,7 +67,7 @@ Add the gem next to Recording Studio 7, Accessible, Attachable, Notifications, a
 gem "recording_studio", "~> 7.8", github: "bowerbird-app/RecordingStudio", tag: "v7.8.0"
 gem "recording_studio_accessible", "~> 0.65", github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.65.2"
 gem "recording_studio_attachable", "~> 0.34", github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.34.0"
-gem "recording_studio_notifications", "~> 0.23", github: "bowerbird-app/RecordingStudio_notifications", tag: "v0.23.0"
+gem "recording_studio_notifications", "~> 0.25", github: "bowerbird-app/RecordingStudio_notifications", tag: "v0.25.0"
 gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"
 gem "view_component", "4.19.0"
 gem "recording_studio_messages", github: "bowerbird-app/RecordingStudio_messages"
@@ -78,7 +78,7 @@ gem "recording_studio_messages", github: "bowerbird-app/RecordingStudio_messages
 gem "recording_studio", ">= 7.0", "< 8.0"
 gem "recording_studio_accessible", ">= 0.44.0", "< 1.0"
 gem "recording_studio_attachable", ">= 0.28.0", "< 1.0"
-gem "recording_studio_notifications", ">= 0.23.0", "< 1"
+gem "recording_studio_notifications", ">= 0.25.0", "< 1"
 gem "flat_pack", ">= 0.1.349"
 ```
 
@@ -155,6 +155,17 @@ RecordingStudioMessages.send_message(
 Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.47.0
+
+Messages `0.47.0` registers notice copy on the notification type. Notifications `0.25.0` rejects `title_key:` and `body_key:` on `notify`, `notify_each`, and `notify_fan_out`.
+
+1. Drain queued notify and fan-out jobs before you deploy. A queued job that still sends `title_key:` raises.
+2. Install Messages `0.47.0` and Notifications `0.25.0` together. If the host loads Users, install Users `0.47.0` in the same deploy. Users `0.47.0` needs Notifications `0.25.0` for lockout notices. Set `config.mail_from` or the host mailer default. Move the host `rack` pin to `3.2.9` or newer. There is no Messages migration and no data migration.
+3. In every translated locale, add `notices.title`, `notices.staff_body`, and `notifications.message_received.trigger`, `notifications.message_received_personal.trigger`, and `notifications.message_received_staff.*`. Delete `notices.personal_title`, `notices.personal_title_named`, `notices.workspace_title`, and `notices.workspace_title_named`. The title is now the fixed sentence "New message".
+4. A host that registers `:message_received` itself must pass `title_key:`, `body_key:`, `trigger_key:`, `params:`, and `sample_params:`.
+
+`send_message` and `create_group` take an optional `notification_type:`. Register that type with Notifications first. Declare `params: [:conversation, :body]` and a covering `sample_params`. Messages notifies with those params and does not pass `title_key:` or `body_key:`. Omit the argument and each audience keeps the Messages type. A type filed on `admin_notification_root` stays `:message_received_staff` and still omits the line. Use `scope: :optional_root` when the same type must cover people who can open the workspace and people who only have the conversation. A `:global` type drops the workspace root for both. A `:root` type raises for people who are not filed on the conversation root.
 
 ### Upgrading to 0.46.0
 
@@ -978,7 +989,7 @@ Pass `recipients:` and `body:` to start a conversation with people. The actor ne
 
 Sending checks Accessible `:edit` on the conversation, writes a Message, stores files through Attachable, stamps `last_message_at`, upserts the sender's read cursor, and notifies the other people in the conversation. On a `:members` mount that is every other direct grant. On an `:inherited` mount that is everyone with effective access of at least `:view`, including access inherited from the mount or root. The sender is left out. Inherited people still get no grant. An explicit `recipients:` list passed to the notifier replaces that set. Notices are filed after the send commits, so a rolled-back send does not notify anyone.
 
-When Notifications can accept a reply from someone who can view the conversation and not the workspace (`NotificationAuthorization.visible_for_reply?`), one batched Accessible check splits those recipients. People who can `:view` the workspace root get `:message_received` on that root. The URL is the one the sender passed, so it should open the workspace panel. Everyone else gets `:message_received_personal`. That notice has no root, so it shows in their inbox everywhere. Its link is `my_message_path` for that conversation. If that method is missing, every recipient still gets `:message_received` on the workspace root. This gem requires Notifications `0.23.0`, which has the method.
+When Notifications can accept a reply from someone who can view the conversation and not the workspace (`NotificationAuthorization.visible_for_reply?`), one batched Accessible check splits those recipients. People who can `:view` the workspace root get `:message_received` on that root. The URL is the one the sender passed, so it should open the workspace panel. Everyone else gets `:message_received_personal`. That notice has no root, so it shows in their inbox everywhere. Its link is `my_message_path` for that conversation. If that method is missing, every recipient still gets `:message_received` on the workspace root. This gem requires Notifications `0.25.0`, which has the method. Title and body come from the registered type. Both audience types use `notices.title` ("New message") and `notices.body` for the line, truncated to 120 characters. Params are `conversation` and `body`.
 
 A reply to either notice is another message. When Notifications provides `register_reply_handler`, Messages registers the same handler for both types. It reads `metadata["message_group_id"]` (a string key), requires the conversation to still be kept, and calls `send_message` as the recipient. `send_message` checks `:edit` again. Files on the reply are `ActiveStorage::Blob` records. A missing or trashed conversation is `rejected(:group_missing)`. A recipient without `:edit` is `rejected(:not_authorized)`. A blank body with no files is `rejected(:empty)`. The reply's own notices use `message_group_path` for that conversation, which does not need a request. Fan-out then points a guest's copy at My Messages. Each notice stores `thread_key` as the conversation id when Notifications accepts it. A workspace notice filed on the conversation root also stores that conversation as `recording` when Notifications accepts `recording:`. The personal notice passes the same conversation. Notifications stores a global notice without a root, and the guest can still reply because they can view the conversation. `:message_received` keeps email available and in-app as the default. A host that registers that type first keeps its channel list. The personal type always offers in-app and email, and includes email in the default only when an email channel is registered. Messages does not read mail.
 
@@ -992,9 +1003,20 @@ RecordingStudioMessages.configure do |config|
 end
 ```
 
-Set `admin_notification_root` to an Admin root `Recording`, or a callable that returns one. Recipients with Accessible `:view` on that recording (the same staff check as operations metrics) get the notice filed there. Everyone else, including the ticket owner, stays on the conversation root. Tickets, mounts, and groups do not move. Leave it `nil` to keep today's filing. This gem does not add an Admin dependency. Hosts that already resolve an Admin root pass that recording in.
+Set `admin_notification_root` to an Admin root `Recording`, or a callable that returns one. Recipients with Accessible `:view` on that recording (the same staff check as operations metrics) get `:message_received_staff` filed there when that root is not the conversation root. Everyone else, including the ticket owner, stays on the conversation root. Tickets, mounts, and groups do not move. Leave it `nil` to keep filing on the conversation root. This gem does not add an Admin dependency. Hosts that already resolve an Admin root pass that recording in.
 
-Notifications requires `root_recording` to match the attached `recording` when both are set. Staff copies that file under Admin omit `recording` and `body_key`. They keep the URL plus `message_group_id` and `message_id` in metadata. The title key is `notices.workspace_title_named` when the conversation has a name, with that name in `params`. Ticket-root and personal copies store the line, truncated to 120 characters, as `params` `body` under `notices.body`. A blank conversation name uses the untitled title key.
+Notifications requires `root_recording` to match the attached `recording` when both are set. Staff copies that file under another root omit `recording` and the line. They keep the URL plus `message_group_id` and `message_id` in metadata. The title is `notices.title`. The body is the conversation name under `notices.staff_body`. That is a separate registered type because the line must not be stored on a notice filed outside the conversation root. `send_message(..., notification_type:)` does not replace it.
+
+```ruby
+RecordingStudioMessages.send_message(
+  group_recording: group,
+  body: "The proof is ready.",
+  actor: current_actor,
+  notification_type: :host_message
+)
+```
+
+Register `:host_message` with Notifications before you pass it. `params` must be `[:conversation, :body]`. Messages does not name the caller's product. An unregistered key raises `ArgumentError` and does not write the line.
 
 ## Inbox cards
 
@@ -1280,7 +1302,7 @@ The dummy proves two mounts at once:
 - `inbox` on the Site mailbox → Inbox (`/inbox`) lands on the conversation list (one row)
 
 The dummy mounts Recording Studio API at `/recording_studio_api`.
-Home also has a Contact button to that inbox's public form, and an Admin button. Admin is on `v2.20.0` and mounts Site Settings (`v0.6.0`) and Terms and Conditions (`v0.22.0`). Publishable is on `v1.5.0` and serves public `/terms/:uuid/:slug` and `/privacy/:uuid/:slug`. Root Switchable is on `v0.17.0` and uses the Recording Studio default layout. The switch page needs Accessible `:view` on the current root. Users is on `v0.46.0` so public contact can use its code screen. Cache is `v0.8.0`. Recording Studio is on `v7.8.0`. The dummy sets `config.authorize_write` so a present actor may write, including a new root. Accessible is on `v0.65.2`. The dummy `admin_root_resolver` returns the Studio Workspace root so Accessible's page authorizer can allow an admin grant there. Attachable is on `v0.34.0` and needs Moveable `v6.1.0`. Recording Studio API is on `v1.21.2`. The dummy registers `RecordingStudioApi::AdminApi` only when `admin_root_recordable_type_names` is present, which is what core 7.3 requires before that class declares. Notifications through `0.19` and Users through `0.31` still register `:id` endpoints without a recordable type, so the dummy opts those callers out and leaves the Messages endpoints scoped. Notifications is on `v0.23.0`. Metrics is on `v0.10.0`. Logs is on `v0.9.0` because Admin loads it. Icons is on `v0.5.0`. Trashable is on `v1.3.0` and registers the kept filter. The dummy schema has `purge_at` and `recording_studio_events.root_recording_id`. Kept queries use `Recording.kept` and `RecordingStudio.kept_sql`. Internationalization is on `v0.3.0` and is dummy-only. Flatpack is on `v0.2.0`. `view_component` is `4.19.0`. The messages gemspec requires `recording_studio >= 7.0, < 8.0`, `flat_pack >= 0.1.349`, `recording_studio_accessible >= 0.44.0, < 1.0`, `recording_studio_attachable >= 0.28.0, < 1.0`, `recording_studio_metrics >= 0.9.0, < 1.0`, and `recording_studio_notifications >= 0.23.0, < 1`. Terms registers `Section` and `Clause`, and Terms documents live under the shared `Library` root. Seeds create roots with `create_root_recording!`. The table is the dummy lock. The root Gemfile pins the same family tags.
+Home also has a Contact button to that inbox's public form, and an Admin button. Admin is on `v2.20.0` and mounts Site Settings (`v0.6.0`) and Terms and Conditions (`v0.22.0`). Publishable is on `v1.5.0` and serves public `/terms/:uuid/:slug` and `/privacy/:uuid/:slug`. Root Switchable is on `v0.17.0` and uses the Recording Studio default layout. The switch page needs Accessible `:view` on the current root. Users is on `v0.47.0` so public contact can use its code screen. `config.mail_from` is `messages@example.com`. Cache is `v0.8.0`. Recording Studio is on `v7.8.0`. The dummy sets `config.authorize_write` so a present actor may write, including a new root. Accessible is on `v0.65.2`. The dummy `admin_root_resolver` returns the Studio Workspace root so Accessible's page authorizer can allow an admin grant there. Attachable is on `v0.34.0` and needs Moveable `v6.1.0`. Recording Studio API is on `v1.21.2`. The dummy registers `RecordingStudioApi::AdminApi` only when `admin_root_recordable_type_names` is present, which is what core 7.3 requires before that class declares. Notifications through `0.19` and Users through `0.31` still register `:id` endpoints without a recordable type, so the dummy opts those callers out and leaves the Messages endpoints scoped. Notifications is on `v0.25.0`. Metrics is on `v0.10.0`. Logs is on `v0.9.0` because Admin loads it. Icons is on `v0.5.0`. Trashable is on `v1.3.0` and registers the kept filter. The dummy schema has `purge_at` and `recording_studio_events.root_recording_id`. Kept queries use `Recording.kept` and `RecordingStudio.kept_sql`. Internationalization is on `v0.3.0` and is dummy-only. Flatpack is on `v0.2.0`. `view_component` is `4.19.0`. The messages gemspec requires `recording_studio >= 7.0, < 8.0`, `flat_pack >= 0.1.349`, `recording_studio_accessible >= 0.44.0, < 1.0`, `recording_studio_attachable >= 0.28.0, < 1.0`, `recording_studio_metrics >= 0.9.0, < 1.0`, and `recording_studio_notifications >= 0.25.0, < 1`. Terms registers `Section` and `Clause`, and Terms documents live under the shared `Library` root. Seeds create roots with `create_root_recording!`. The table is the dummy lock. The root Gemfile pins the same family tags.
 
 Seeds add **Studio help** and **Launch notes** on support, **Site inbox** on the mailbox, Ada Staff, Casey Patron, the Relay agent, lines in each message center, and a hero-still attachment on the inbox. An empty conversation stays on the support mount so `+ Access` can be shown when opened by URL.
 
@@ -1289,11 +1311,11 @@ Seeds add **Studio help** and **Launch notes** on support, **Site inbox** on the
 | `recording_studio` | `~> 7.8` | `v7.8.0` | `7.8.0` |
 | `recording_studio_accessible` | `~> 0.65` | `v0.65.2` | `0.65.2` |
 | `recording_studio_attachable` | `~> 0.34` | `v0.34.0` | `0.34.0` |
-| `recording_studio_notifications` | `~> 0.23` | `v0.23.0` | `0.23.0` |
+| `recording_studio_notifications` | `~> 0.25` | `v0.25.0` | `0.25.0` |
 | `recording_studio_metrics` | `~> 0.10` | `v0.10.0` | `0.10.0` |
 | `flat_pack` (repo `bowerbird-app/flatpack`) | `~> 0.2` | `v0.2.0` | `0.2.0` |
 | `view_component` | `4.19.0` | | `4.19.0` |
-| `recording_studio_user` (dummy host only) | `>= 0.39.0` | `v0.46.0` | `0.46.0` |
+| `recording_studio_user` (dummy host only) | `>= 0.39.0` | `v0.47.0` | `0.47.0` |
 | `recording_studio_cache` (host pin for Users / Root Switchable) | `~> 0.8` | `v0.8.0` | `0.8.0` |
 | `recording_studio_admin` (dummy host only) | `~> 2.20` | `v2.20.0` | `2.20.0` |
 | `recording_studio_logs` (Admin loads it) | `~> 0.9` | `v0.9.0` | `0.9.0` |
@@ -1309,13 +1331,13 @@ The gem ships **English only** in `config/locales/en.yml`. Keys nest under `reco
 t("recording_studio.messages.contact.submit")
 t("recording_studio.messages.composer.placeholder")
 t("recording_studio.messages.flashes.sent")
-t("recording_studio.messages.notices.workspace_title_named", conversation: title)
+t("recording_studio.messages.notices.title")
 t("recording_studio.messages.notices.body", body: text)
 ```
 
 Hosts own other languages. Copy `recording_studio.messages.*` into `config/locales/<locale>.yml` and list that locale in `config.i18n.available_locales`. Do not add `RecordingStudio_Internationalization` as a dependency of this gem — it is optional on the host (the dummy uses it to switch English/French).
 
-`inbox_card.unread`, `panel.seen_by`, and `errors.unknown_recipient` have `one` and `other`. Seen-by and unknown recipients join names with `to_sentence`, which reads `support.array` connectors for the current locale. Rails supplies the English connectors. A host locale supplies its own. Notification preference labels (`notifications.message_received` and `notifications.message_received_personal`) and notice titles (`notices.personal_*`, `notices.workspace_*`) use the same files.
+`inbox_card.unread`, `panel.seen_by`, and `errors.unknown_recipient` have `one` and `other`. Seen-by and unknown recipients join names with `to_sentence`, which reads `support.array` connectors for the current locale. Rails supplies the English connectors. A host locale supplies its own. Notification preference labels (`notifications.message_received`, `notifications.message_received_personal`, and `notifications.message_received_staff`) and the notice title (`notices.title`) use the same files. Each type also has a `trigger` sentence.
 
 `config.message_center_*` strings are locale-insensitive. A value set there replaces the YAML for every language. Leave those settings unset and translate `recording_studio.messages.message_centers.*` in YAML.
 
