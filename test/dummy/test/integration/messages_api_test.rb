@@ -374,7 +374,7 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
     assert_equal({ group: "Press Center" }, listed.openapi[:tag])
     assert_equal "Mark conversation read", marked.openapi.fetch(:title)
     assert_equal "Count unread conversations", counted.openapi.fetch(:title)
-    assert_equal "Reply", sent.openapi.fetch(:title)
+    assert_equal "Reply to message", sent.openapi.fetch(:title)
     assert_nil RecordingStudioApi.registered_endpoint(:press_centers_send_message)
     assert_nil RecordingStudioApi.registered_endpoint(:press_centers_reply)
     assert RecordingStudioApi.registered_endpoint(:press_centers_start_conversation)

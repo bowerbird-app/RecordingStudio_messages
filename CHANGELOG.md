@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-04
+
+The Press Center `send_message` tool title is "Reply to message".
+
+### Changed
+
+- `preset: :press_center` still names `send_message` as `reply_message`. The visible title is "Reply to message". Support stays "Reply". My Messages stays "Reply to message".
+
+### Upgrade notes
+
+Bump to **0.47.1**. There is no Messages migration. The advertised tool is still `<at>_reply_message`.
+
 ## [0.47.0] - 2026-12-04
 
 Notice copy is registered on the notification type. Notifications 0.25.0 is required.
