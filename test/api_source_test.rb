@@ -96,7 +96,7 @@ class ApiSourceTest < Minitest::Test
     assert_equal :post, started.http_verb
     assert_equal "#{at}/:id/conversations", started.path
     assert sent, "press center still registers send_message"
-    assert_equal "Reply", sent.openapi.fetch(:title)
+    assert_equal "Reply to message", sent.openapi.fetch(:title)
     refute RecordingStudioApi.registered_endpoint(:"#{at}_send_message")
     refute RecordingStudioApi.registered_endpoint(:"#{at}_reply")
     assert_equal "#{at}/:id/messages", read.path
