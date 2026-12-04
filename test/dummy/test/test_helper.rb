@@ -4,6 +4,7 @@ ENV["RAILS_ENV"] ||= "test"
 
 require_relative "../config/environment"
 require "rails/test_help"
+require "recording_studio_notifications/test_helpers"
 
 module RenderedHeroiconAssertions
   def assert_rendered_heroicon(name, variant: "outline", selector: "svg")
@@ -26,6 +27,7 @@ module RenderedHeroiconAssertions
 end
 
 ActiveSupport::TestCase.include RenderedHeroiconAssertions
+ActiveSupport::TestCase.include RecordingStudioNotifications::TestHelpers
 
 # Users 0.46 grants access only to a confirmed user. Actors created in these
 # tests omit that timestamp, so they are confirmed here. Pass confirmed_at: nil

@@ -2,15 +2,8 @@
 
 module RecordingStudioMessages
   module Services
-    NOTICE_BODY_KEY = "#{Copy::PREFIX}.notices.body".freeze
     NOTICE_PREVIEW_LENGTH = 120
-    NOTICE_TITLE_KEYS = {
-      personal: "#{Copy::PREFIX}.notices.personal_title",
-      personal_named: "#{Copy::PREFIX}.notices.personal_title_named",
-      workspace: "#{Copy::PREFIX}.notices.workspace_title",
-      workspace_named: "#{Copy::PREFIX}.notices.workspace_title_named"
-    }.freeze
-    private_constant :NOTICE_BODY_KEY, :NOTICE_PREVIEW_LENGTH, :NOTICE_TITLE_KEYS
+    private_constant :NOTICE_PREVIEW_LENGTH
 
     class MessageNotice
       def self.partition(recipients, root:)
@@ -24,46 +17,66 @@ module RecordingStudioMessages
         recipients.partition { |recipient| viewers.any? { |viewer| same?(viewer, recipient) } }
       end
 
-      def self.workspace(recipients:, root_recording:, ticket_root:, **notice)
+      def self.workspace(recipients:, root_recording:, ticket_root:, notification_type: nil, **notice)
         return if recipients.empty? || root_recording.blank?
 
         on_ticket = same_root?(root_recording, ticket_root)
-        fields = workspace_fields(notice, recipients, root_recording, on_ticket)
-        RecordingStudioNotifications.notify_each(**deliverable(fields))
+        notify(workspace_fields(notice, recipients, root_recording, on_ticket, notification_type))
       end
 
-      def self.personal(recipients:, **notice)
+      def self.personal(recipients:, notification_type: nil, **notice)
         return if recipients.empty?
 
-        RecordingStudioNotifications.notify_each(**deliverable(personal_fields(notice, recipients)))
+        notify(personal_fields(notice, recipients, notification_type))
       end
 
       def self.same?(left, right)
         left.instance_of?(right.class) && left.id.to_s == right.id.to_s
       end
 
-      def self.workspace_fields(notice, recipients, root_recording, on_ticket)
+      def self.workspace_fields(notice, recipients, root_recording, on_ticket, notification_type)
         preview = on_ticket ? truncated_preview(notice[:body]) : nil
         notice.merge(
-          copy_for(notice, :workspace, preview),
+          params: params_for(notice, preview),
           recipients: recipients,
-          type: :message_received,
+          type: type_for(notification_type, on_ticket),
           root_recording: root_recording,
           recording: on_ticket
         )
       end
       private_class_method :workspace_fields
 
-      def self.personal_fields(notice, recipients)
+      def self.personal_fields(notice, recipients, notification_type)
         notice.merge(
-          copy_for(notice, :personal, truncated_preview(notice[:body])),
+          params: params_for(notice, truncated_preview(notice[:body])),
           recipients: recipients,
-          type: RecordingStudioMessages::MESSAGE_RECEIVED_PERSONAL_TYPE,
-          url: conversation_url(notice[:group_recording]),
-          recording: true
+          type: notification_type || RecordingStudioMessages::MESSAGE_RECEIVED_PERSONAL_TYPE,
+          url: RecordingStudioMessages::Engine.routes.url_helpers.my_message_path(notice[:group_recording]),
+          recording: notification_type.nil? ||
+            RecordingStudioNotifications.notification_types[notification_type]&.scope == :global
         )
       end
       private_class_method :personal_fields
+
+      def self.type_for(notification_type, on_ticket)
+        return RecordingStudioMessages::MESSAGE_RECEIVED_STAFF_TYPE unless on_ticket
+
+        notification_type || RecordingStudioMessages::MESSAGE_RECEIVED_TYPE
+      end
+      private_class_method :type_for
+
+      def self.params_for(notice, preview)
+        conversation = conversation_title(notice[:group_recording]).to_s
+        return { conversation: conversation } if preview.nil?
+
+        { conversation: conversation, body: preview }
+      end
+      private_class_method :params_for
+
+      def self.notify(notice)
+        RecordingStudioNotifications.notify_each(**deliverable(notice))
+      end
+      private_class_method :notify
 
       def self.deliverable(notice)
         attributes = core(notice)
@@ -79,12 +92,10 @@ module RecordingStudioMessages
           recipients: notice[:recipients],
           notification_type: notice[:type],
           actor: notice[:actor],
-          title_key: notice[:title_key],
-          body_key: notice[:body_key],
-          params: notice[:params] || {},
+          params: notice[:params],
           url: notice[:url],
           metadata: metadata(notice[:group_recording], notice[:message_recording])
-        }.compact
+        }
       end
       private_class_method :core
 
@@ -106,16 +117,6 @@ module RecordingStudioMessages
       end
       private_class_method :same_root?
 
-      def self.copy_for(notice, scope, preview)
-        title = conversation_title(notice[:group_recording])
-        {
-          title_key: NOTICE_TITLE_KEYS.fetch(title ? :"#{scope}_named" : scope),
-          body_key: (NOTICE_BODY_KEY unless preview.nil?),
-          params: { conversation: title, body: preview }.compact
-        }
-      end
-      private_class_method :copy_for
-
       def self.truncated_preview(body)
         body.to_s.truncate(NOTICE_PREVIEW_LENGTH)
       end
@@ -125,11 +126,6 @@ module RecordingStudioMessages
         group_recording.recordable&.title.to_s.strip.presence
       end
       private_class_method :conversation_title
-
-      def self.conversation_url(group_recording)
-        RecordingStudioMessages::Engine.routes.url_helpers.my_message_path(group_recording)
-      end
-      private_class_method :conversation_url
     end
   end
 end

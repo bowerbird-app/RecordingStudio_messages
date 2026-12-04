@@ -57,6 +57,9 @@ module RecordingStudioMessages
   MESSAGE_TYPE = "RecordingStudioMessages::Message"
   MESSAGE_RECEIVED_TYPE = :message_received
   MESSAGE_RECEIVED_PERSONAL_TYPE = :message_received_personal
+  MESSAGE_RECEIVED_STAFF_TYPE = :message_received_staff
+  NOTICE_PARAMS = %i[conversation body].freeze
+  NOTICE_SAMPLE = { conversation: "Brand notes", body: "The proof is ready." }.freeze
 
   class << self
     def configuration
@@ -71,7 +74,8 @@ module RecordingStudioMessages
       Services::EnsureMount.call(parent_recording, key: key, actor: actor)
     end
 
-    def create_group(mount_recording, actor:, title: nil, tags: nil, admin: nil, recipients: nil, body: nil)
+    def create_group(mount_recording, actor:, title: nil, tags: nil, admin: nil, recipients: nil, body: nil,
+                     notification_type: nil)
       Services::CreateGroup.call(
         mount_recording,
         title: title,
@@ -79,8 +83,22 @@ module RecordingStudioMessages
         tags: tags,
         admin: admin,
         recipients: recipients,
-        body: body
+        body: body,
+        notification_type: notification_type
       )
+    end
+
+    def checked_notification_type(key)
+      return if key.nil?
+
+      normalized = key.to_sym
+      type = RecordingStudioNotifications.notification_types[normalized]
+      raise ArgumentError, "notification type #{normalized.inspect} is not registered" unless type
+
+      declared = Array(type.params).map(&:to_sym)
+      return normalized if declared.sort == NOTICE_PARAMS.sort
+
+      raise ArgumentError, "notification type #{normalized.inspect} must declare params conversation and body"
     end
 
     def rename_group(group_recording:, title:, actor:)
@@ -216,6 +234,7 @@ module RecordingStudioMessages
     def register_integration!
       register_messages_capability!
       register_message_received_type!
+      register_message_received_staff_type!
       register_message_received_personal_type!
       register_message_received_reply_handler!
       MembershipLock.install_authorizer_wrap!
@@ -274,6 +293,13 @@ module RecordingStudioMessages
       )
     end
 
+    def register_message_received_staff_type!
+      RecordingStudioNotifications.register_notification_type(
+        MESSAGE_RECEIVED_STAFF_TYPE,
+        **staff_type_options
+      )
+    end
+
     def register_message_received_personal_type!
       return unless personal_notices_supported?
 
@@ -284,6 +310,7 @@ module RecordingStudioMessages
     end
 
     def register_message_received_reply_handler!
+      register_message_received_staff_type!
       register_message_received_personal_type!
       return unless RecordingStudioNotifications.respond_to?(:register_reply_handler)
 
@@ -291,6 +318,7 @@ module RecordingStudioMessages
         Services::InboundReply.call(notification:, recipient:, body:, attachments:)
       }
       RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_TYPE, &handler)
+      RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_STAFF_TYPE, &handler)
       return unless personal_notices_supported?
 
       RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_PERSONAL_TYPE, &handler)
@@ -343,28 +371,49 @@ module RecordingStudioMessages
     end
 
     def message_received_type_options
-      {
-        label_key: "#{Copy::PREFIX}.notifications.message_received.label",
-        description_key: "#{Copy::PREFIX}.notifications.message_received.description",
-        icon: :chat_bubble_left,
-        category: :general,
+      audience_type_options("message_received").merge(
         default_channels: [:in_app],
-        available_channels: %i[in_app email],
         scope: :root
-      }
+      )
     end
 
     def personal_type_options
+      audience_type_options("message_received_personal").merge(
+        default_channels: personal_default_channels,
+        scope: :global
+      )
+    end
+
+    def staff_type_options
+      catalog("message_received_staff").merge(
+        body_key: "#{Copy::PREFIX}.notices.staff_body",
+        params: %i[conversation],
+        sample_params: { conversation: "Brand notes" },
+        default_channels: [:in_app],
+        scope: :root
+      )
+    end
+
+    def audience_type_options(name)
+      catalog(name).merge(
+        body_key: "#{Copy::PREFIX}.notices.body",
+        params: NOTICE_PARAMS,
+        sample_params: NOTICE_SAMPLE
+      )
+    end
+
+    def catalog(name)
       {
-        label_key: "#{Copy::PREFIX}.notifications.message_received_personal.label",
-        description_key: "#{Copy::PREFIX}.notifications.message_received_personal.description",
+        label_key: "#{Copy::PREFIX}.notifications.#{name}.label",
+        description_key: "#{Copy::PREFIX}.notifications.#{name}.description",
+        title_key: "#{Copy::PREFIX}.notices.title",
+        trigger_key: "#{Copy::PREFIX}.notifications.#{name}.trigger",
         icon: :chat_bubble_left,
         category: :general,
-        default_channels: personal_default_channels,
-        available_channels: %i[in_app email],
-        scope: :global
+        available_channels: %i[in_app email]
       }
     end
+    private :audience_type_options, :catalog
   end
 end
 

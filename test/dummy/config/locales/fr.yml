@@ -94,18 +94,22 @@ fr:
         title_label: Nom de la conversation
         title_placeholder: Nommer cette conversation
       notices:
+        title: Nouveau message
         body: "%{body}"
-        personal_title: Nouveau message
-        personal_title_named: "Nouveau message dans %{conversation}"
-        workspace_title: Nouveau message
-        workspace_title_named: "Nouveau message dans %{conversation}"
+        staff_body: "%{conversation}"
       notifications:
         message_received:
           label: Message reçu
           description: Un nouveau message est arrivé dans une conversation que vous pouvez voir.
+          trigger: Envoyé quand quelqu’un envoie un message dans une conversation que vous pouvez ouvrir.
         message_received_personal:
           label: Vos messages
           description: Un nouveau message dans une conversation où vous êtes.
+          trigger: Envoyé quand quelqu’un envoie un message dans une conversation où vous êtes.
+        message_received_staff:
+          label: Boîte d’équipe
+          description: Un nouveau message pour l’équipe. La ligne reste dans la conversation.
+          trigger: Envoyé quand un message arrive pour la boîte d’équipe. La ligne reste dans la conversation.
       flashes:
         sent: Envoyé.
         cannot_open: Vous ne pouvez pas ouvrir cette conversation

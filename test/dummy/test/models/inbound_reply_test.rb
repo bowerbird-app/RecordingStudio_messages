@@ -176,6 +176,7 @@ class InboundReplyTest < ActiveSupport::TestCase
     assert_equal %i[in_app email], type.available_channels
     assert RecordingStudioNotifications.replyable?(:message_received)
     assert RecordingStudioNotifications.replyable?(:message_received_personal)
+    assert RecordingStudioNotifications.replyable?(:message_received_staff)
   end
 
   test "a host that registers the type keeps its channels and the reply handler" do
@@ -183,6 +184,11 @@ class InboundReplyTest < ActiveSupport::TestCase
       :message_received,
       label_key: "host.messages.message_received.label",
       description_key: "host.messages.message_received.description",
+      title_key: "host.messages.message_received.title",
+      body_key: "host.messages.message_received.body",
+      trigger_key: "host.messages.message_received.trigger",
+      params: %i[conversation body],
+      sample_params: { conversation: "Brand notes", body: "Hello" },
       default_channels: [:in_app],
       available_channels: [:in_app],
       scope: :root

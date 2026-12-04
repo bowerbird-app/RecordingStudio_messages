@@ -7,13 +7,15 @@ module RecordingStudioMessages
         new(...).call
       end
 
-      def initialize(group_recording:, message_recording:, actor:, body:, url:, recipients: nil)
+      def initialize(group_recording:, message_recording:, actor:, body:, url:, recipients: nil,
+                     notification_type: nil)
         @group_recording = group_recording
         @message_recording = message_recording
         @actor = actor
         @body = body
         @url = url
         @recipients = recipients
+        @notification_type = notification_type
       end
 
       def call
@@ -73,12 +75,17 @@ module RecordingStudioMessages
           url: @url,
           recipients: recipients,
           root_recording: root_recording,
-          ticket_root: ticket_root
+          ticket_root: ticket_root,
+          notification_type: @notification_type
         )
       end
 
       def file_personal(recipients)
-        MessageNotice.personal(**notice_context, recipients: recipients)
+        MessageNotice.personal(
+          **notice_context,
+          recipients: recipients,
+          notification_type: @notification_type
+        )
       end
 
       def notice_context

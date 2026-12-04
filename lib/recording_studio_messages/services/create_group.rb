@@ -7,7 +7,8 @@ module RecordingStudioMessages
         new(...).call
       end
 
-      def initialize(mount_recording, actor:, title: nil, tags: nil, admin: nil, recipients: nil, body: nil)
+      def initialize(mount_recording, actor:, title: nil, tags: nil, admin: nil, recipients: nil, body: nil,
+                     notification_type: nil)
         @mount_recording = mount_recording
         @title = title.to_s.strip
         @actor = actor
@@ -15,6 +16,7 @@ module RecordingStudioMessages
         @admin = admin
         @recipients = recipients.nil? ? nil : Array(recipients)
         @body = body.to_s
+        @notification_type = notification_type
       end
 
       def call
@@ -58,6 +60,8 @@ module RecordingStudioMessages
         raise ArgumentError, "mount recording is required" if @mount_recording.blank?
         raise ArgumentError, "actor is required" if @actor.blank?
         raise ArgumentError, "title is required" if title_missing?
+
+        @notification_type = RecordingStudioMessages.checked_notification_type(@notification_type)
 
         validate_start! if @recipients
         return if mount_recordable?
@@ -111,7 +115,8 @@ module RecordingStudioMessages
           actor: @actor,
           files: [],
           notify: true,
-          url: RecordingStudioMessages::Engine.routes.url_helpers.message_group_path(group_recording)
+          url: RecordingStudioMessages::Engine.routes.url_helpers.message_group_path(group_recording),
+          notification_type: @notification_type
         )
       end
     end

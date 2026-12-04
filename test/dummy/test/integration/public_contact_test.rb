@@ -541,7 +541,7 @@ class PublicContactTest < ActionDispatch::IntegrationTest
       assert_not_equal first_challenge_id, session[:otp_challenge_id]
       assert_equal 0, RecordingStudioMessages::MessageGroup.count
 
-      fresh_code = RecordingStudioUser.otp_message(session[:otp_challenge_id]).fetch(:body)[/\d{6}/]
+      fresh_code = otp_code_from_message(session[:otp_challenge_id])
       post otp_resend_path
       assert_redirected_to otp_challenge_path
       follow_redirect!
@@ -601,7 +601,7 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     post otp_resend_path, headers: inline_otp_headers
     assert_response :success
     assert_includes response.body, "If an eligible account exists, we sent a code."
-    fresh_code = RecordingStudioUser.otp_message(session[:otp_challenge_id]).fetch(:body)[/\d{6}/]
+    fresh_code = otp_code_from_message(session[:otp_challenge_id])
 
     deliver_modal_code!(intent, code: fresh_code)
     assert_redirected_to recording_studio_messages.public_contact_sent_path(presentation: "modal")
@@ -1903,7 +1903,12 @@ class PublicContactTest < ActionDispatch::IntegrationTest
   end
 
   def otp_code_for(intent)
-    RecordingStudioUser.otp_message(intent.otp_challenge_id).fetch(:body)[/\d{6}/]
+    otp_code_from_message(intent.otp_challenge_id)
+  end
+
+  def otp_code_from_message(challenge_id)
+    body = RecordingStudioUser.otp_message(challenge_id).fetch(:body)
+    (body[/\d{3}-\d{3}/] || body[/\d{6}/]).delete("-")
   end
 
   def otp_notification_count
