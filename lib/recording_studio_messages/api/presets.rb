@@ -60,7 +60,7 @@ module RecordingStudioMessages
           list_conversations: :list_conversations,
           create_group: :start_conversation,
           read_thread: :read_messages,
-          send_message: :send_message,
+          send_message: :reply_message,
           rename_group: :rename_conversation,
           mark_read: :mark_read,
           unread_count: :unread_count

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.2] - 2026-12-04
+
+The advertised Press Center send tool is `<at>_reply_message`.
+
+### Changed
+
+- `preset: :press_center` names `send_message` as `reply_message`. The advertised tool is `<at>_reply_message`. `<at>_send_message` is gone. The internal action stays `send_message`. The HTTP path stays. The visible title stays "Send message".
+
+### Upgrade notes
+
+Bump to **0.44.2**. There is no Messages migration.
+
+Call `<at>_reply_message` instead of `<at>_send_message`. Support stays `reply`. My Messages stays `send_my_message`.
+
 ## [0.44.1] - 2026-12-03
 
 The My Messages `send_my_message` tool title is "Reply to message".

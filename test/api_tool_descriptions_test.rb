@@ -18,7 +18,7 @@ class ApiToolDescriptionsTest < Minitest::Test
       "Use this press center's list, not list_my_messages. " \
       "Needs view access. Returns records.",
     send_message:
-      "Send a message in a conversation on this press center. Pass the conversation id and " \
+      "Reply in a conversation on this press center. Pass the conversation id and " \
       "body, or references. The id comes from this press center's list, not from list_my_messages. " \
       "Needs edit access. Returns the new message.",
     rename_group:
