@@ -369,12 +369,13 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
     assert_equal "support/conversations/:id/send_message", reply.path
     marked = RecordingStudioApi.registered_endpoint(:press_centers_mark_read)
     counted = RecordingStudioApi.registered_endpoint(:press_centers_unread_count)
-    sent = RecordingStudioApi.registered_endpoint(:press_centers_send_message)
+    sent = RecordingStudioApi.registered_endpoint(:press_centers_reply_message)
     assert_equal ["Press Center Messages"], listed.openapi_tags
     assert_equal({ group: "Press Center" }, listed.openapi[:tag])
     assert_equal "Mark conversation read", marked.openapi.fetch(:title)
     assert_equal "Count unread conversations", counted.openapi.fetch(:title)
     assert_equal "Reply", sent.openapi.fetch(:title)
+    assert_nil RecordingStudioApi.registered_endpoint(:press_centers_send_message)
     assert_nil RecordingStudioApi.registered_endpoint(:press_centers_reply)
     assert RecordingStudioApi.registered_endpoint(:press_centers_start_conversation)
     assert_equal "press_centers/:id/conversations", listed.path

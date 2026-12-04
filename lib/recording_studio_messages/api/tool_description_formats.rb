@@ -19,7 +19,7 @@ module RecordingStudioMessages
         "%<missing_mount>s%<view_access>sReturns records."
 
       SEND_FORMAT =
-        "Send a message in a conversation on this press center. %<id>sPass %<send_pass>s. " \
+        "Reply in a conversation on this press center. %<id>sPass %<send_pass>s. " \
         "The id comes from this press center's list, not from list_my_messages. " \
         "%<no_start>s%<missing_mount>s%<edit_access>sReturns the new message."
 

@@ -18,7 +18,7 @@ class ApiToolDescriptionsTest < Minitest::Test
       "Use this press center's list, not list_my_messages. " \
       "Needs view access. Returns records.",
     send_message:
-      "Send a message in a conversation on this press center. Pass the conversation id and " \
+      "Reply in a conversation on this press center. Pass the conversation id and " \
       "body, or references. The id comes from this press center's list, not from list_my_messages. " \
       "Needs edit access. Returns the new message.",
     rename_group:
@@ -77,7 +77,7 @@ class ApiToolDescriptionsTest < Minitest::Test
     press = RecordingStudioMessages::Api::Presets::PRESS_CENTER
     support = RecordingStudioMessages::Api::Presets::SUPPORT
 
-    assert_equal :send_message, press.names.fetch(:send_message)
+    assert_equal :reply_message, press.names.fetch(:send_message)
     assert_equal :start_conversation, press.names.fetch(:create_group)
     assert_includes press.actions, :create_group
     assert_equal "Reply", press.titles.fetch(:send_message)

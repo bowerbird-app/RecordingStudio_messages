@@ -59,7 +59,7 @@ class McpCopyTest < Minitest::Test
       #{at}_list_conversations
       #{at}_start_conversation
       #{at}_read_messages
-      #{at}_send_message
+      #{at}_reply_message
       #{at}_rename_conversation
       #{at}_mark_read
       #{at}_unread_count
@@ -101,7 +101,7 @@ class McpCopyTest < Minitest::Test
       read_thread: "#{at}_read_messages"
     }
     listed = RecordingStudioApi.registered_endpoint(:"#{at}_list_conversations")
-    sent = RecordingStudioApi.registered_endpoint(:"#{at}_send_message")
+    sent = RecordingStudioApi.registered_endpoint(:"#{at}_reply_message")
     copy = RecordingStudioMessages::McpCopy::ActionDescriptions.copy_for(:list_conversations, names)
     send_copy = RecordingStudioMessages::McpCopy::ActionDescriptions.copy_for(:send_message, names)
 
