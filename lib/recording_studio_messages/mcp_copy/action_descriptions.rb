@@ -56,9 +56,11 @@ module RecordingStudioMessages
 
       def fill(names)
         list = names[:list_conversations] || Api::ToolDescriptions::LIST_REF
-        start = names[:create_group] || Api::ToolDescriptions::START_REF
+        start = names[:create_group]
         blanks.merge(ids(list)).merge(verbs(list, start)).merge(
-          read: names[:read_thread] || Api::ToolDescriptions::READ_REF
+          read: names[:read_thread] || Api::ToolDescriptions::READ_REF,
+          start: start.to_s,
+          start_clause: start ? ", or start one with #{start}" : ""
         )
       end
 
@@ -79,9 +81,16 @@ module RecordingStudioMessages
       def verbs(list, start)
         {
           send_pass: "conversation_id from #{list}. Pass body, or references to attach a recording",
-          no_start: "This does not start a new conversation. Use #{start} to start one. ",
+          no_start: no_start(start),
           rename_pass: "conversation_id from #{list} and title"
         }
+      end
+
+      def no_start(start)
+        sentence = "This does not start a new conversation. "
+        return sentence unless start
+
+        "#{sentence}Use #{start} to start one. "
       end
     end
   end

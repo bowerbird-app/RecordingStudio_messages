@@ -28,6 +28,7 @@ module RecordingStudioMessages
         no_start: "",
         rename_pass: "the conversation id and title",
         start: START_REF,
+        start_clause: ", or start one with #{START_REF}",
         read: READ_REF
       }.freeze
 

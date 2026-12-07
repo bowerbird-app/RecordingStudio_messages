@@ -4,6 +4,15 @@ require "test_helper"
 require "recording_studio_api"
 
 class McpCopyTest < Minitest::Test
+  PRESS_CENTER_WITHOUT_START = %i[
+    list_conversations read_thread send_message rename_group mark_read unread_count
+  ].freeze
+
+  MESSAGE_GROUP_WITHOUT_START =
+    "A MessageGroup is one conversation. People and agents join it as members. " \
+    "Lines sit under the conversation. Use the list to get a conversation id. " \
+    "Send a reply into an existing conversation."
+
   ACCESS_PHRASES = [
     "Accessible",
     "Needs view",
@@ -110,8 +119,71 @@ class McpCopyTest < Minitest::Test
     assert_equal RecordingStudioMessages::Api::ToolDescriptions::SEND, sent.openapi.fetch(:description)
     assert_includes send_copy.fetch(:description), "#{at}_list_conversations"
     assert_includes send_copy.fetch(:description), "#{at}_start_conversation"
+    assert_equal send_with_start("#{at}_list_conversations", "#{at}_start_conversation"),
+                 send_copy.fetch(:description)
+    assert_equal RecordingStudioMessages::McpCopy::TypeDescriptions::MESSAGE_GROUP,
+                 RecordingStudioMessages::McpCopy::TypeDescriptions.message_group(names)
     refute_access_wording copy.fetch(:description)
     refute_access_wording send_copy.fetch(:description)
+  end
+
+  def test_mcp_copy_omits_start_wording_when_create_group_is_not_placed
+    at = unique_at
+    place_press_center(at, actions: PRESS_CENTER_WITHOUT_START)
+    names = {
+      list_conversations: "#{at}_list_conversations",
+      read_thread: "#{at}_read_messages"
+    }
+    send_copy = RecordingStudioMessages::McpCopy::ActionDescriptions.copy_for(:send_message, names)
+    group = RecordingStudioMessages::McpCopy::TypeDescriptions.message_group(names)
+
+    assert_equal send_without_start("#{at}_list_conversations"), send_copy.fetch(:description)
+    refute_includes send_copy.fetch(:description), "Use "
+    refute_includes send_copy.fetch(:description), "start_conversation"
+    refute_includes send_copy.fetch(:description), RecordingStudioMessages::Api::ToolDescriptions::START_REF
+    assert_equal MESSAGE_GROUP_WITHOUT_START, group
+    refute_includes group, "or start one with"
+    refute_includes group, RecordingStudioMessages::Api::ToolDescriptions::START_REF
+    refute_access_wording send_copy.fetch(:description)
+    refute_access_wording group
+  end
+
+  def test_register_omits_start_wording_when_create_group_is_not_placed
+    fake = FakeMcp.new
+    at = unique_at
+    place_press_center(at, actions: PRESS_CENTER_WITHOUT_START)
+
+    RecordingStudioMessages::McpCopy.stub(:mcp, fake) do
+      RecordingStudioMessages::McpCopy.register!
+    end
+
+    send_tool = fake.tools.fetch("#{at}_reply_message")
+
+    refute fake.tools.key?("#{at}_start_conversation")
+    assert_equal send_without_start("#{at}_list_conversations"), send_tool.fetch(:description)
+  end
+
+  def test_register_types_follow_create_group_in_press_center_names
+    fake = FakeMcp.new
+    without_start = { list_conversations: "desk_list_conversations" }
+    with_start = without_start.merge(create_group: "desk_start_conversation")
+
+    RecordingStudioMessages::McpCopy.stub(:mcp, fake) do
+      RecordingStudioMessages::McpCopy.stub(:press_center_names, without_start) do
+        RecordingStudioMessages::McpCopy.register_types
+      end
+    end
+    group = fake.types.find { |entry| entry[:type] == RecordingStudioMessages::MESSAGE_GROUP_TYPE }
+    assert_equal MESSAGE_GROUP_WITHOUT_START, group.fetch(:description)
+
+    fake.types.clear
+    RecordingStudioMessages::McpCopy.stub(:mcp, fake) do
+      RecordingStudioMessages::McpCopy.stub(:press_center_names, with_start) do
+        RecordingStudioMessages::McpCopy.register_types
+      end
+    end
+    group = fake.types.find { |entry| entry[:type] == RecordingStudioMessages::MESSAGE_GROUP_TYPE }
+    assert_equal RecordingStudioMessages::McpCopy::TypeDescriptions::MESSAGE_GROUP, group.fetch(:description)
   end
 
   def test_register_does_not_place_support_tools
@@ -193,13 +265,33 @@ class McpCopyTest < Minitest::Test
     RecordingStudioApi.configuration.api_names.map(&:to_s).include?(name.to_s)
   end
 
-  def place_press_center(at, api: :public)
-    RecordingStudioMessages::Api.place(
+  def place_press_center(at, api: :public, actions: nil)
+    kwargs = {
       api:,
       at:,
       mount: { recordable_type: "Mailbox", key: :inbox },
       preset: :press_center
-    )
+    }
+    kwargs[:actions] = actions if actions
+    RecordingStudioMessages::Api.place(**kwargs)
+  end
+
+  def send_with_start(list, start)
+    "Reply in a conversation on this press center. Pass the press center id. " \
+      "Pass conversation_id from #{list}. Pass body, or references to attach a recording. " \
+      "The id comes from this press center's list, not from list_my_messages. " \
+      "This does not start a new conversation. Use #{start} to start one. " \
+      "#{RecordingStudioMessages::Api::ToolDescriptions::MISSING_MOUNT}" \
+      "Returns the new message."
+  end
+
+  def send_without_start(list)
+    "Reply in a conversation on this press center. Pass the press center id. " \
+      "Pass conversation_id from #{list}. Pass body, or references to attach a recording. " \
+      "The id comes from this press center's list, not from list_my_messages. " \
+      "This does not start a new conversation. " \
+      "#{RecordingStudioMessages::Api::ToolDescriptions::MISSING_MOUNT}" \
+      "Returns the new message."
   end
 
   def place_support(at)

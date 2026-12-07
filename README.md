@@ -156,6 +156,14 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.47.2
+
+Messages `0.47.2` drops start-tool wording from Press Center MCP copy when `create_group` is not placed. Tool names are unchanged. Support stays the same.
+
+1. Install Messages `0.47.2`. There is no Messages migration.
+2. Place `:press_center` without `create_group` when that server should not start conversations. MCP send copy then omits "Use X to start one." MessageGroup type copy omits "or start one with Start conversation."
+3. Leaving `create_group` placed and omitting the tool from MCP `include_tools` still advertises that start wording. Messages does not see that list.
+
 ### Upgrading to 0.47.1
 
 Messages `0.47.1` titles the Press Center `reply_message` tool "Reply to message". The advertised tool name is still `reply_message`. Support stays "Reply".

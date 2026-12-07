@@ -94,6 +94,15 @@ class ApiToolDescriptionsTest < Minitest::Test
       assert_equal expected, filled, action
       assert_equal expected, constant, action
     end
+
+    expected_group =
+      "A MessageGroup is one conversation. People and agents join it as members. " \
+      "Lines sit under the conversation. Use the list to get a conversation id. " \
+      "Send a reply into an existing conversation, or start one with Start conversation."
+    filled_group = format(copy::MESSAGE_GROUP_FORMAT, **copy::API_FILL)
+
+    assert_equal expected_group, filled_group
+    assert_equal expected_group, copy::MESSAGE_GROUP
   end
 
   def test_placed_press_center_endpoints_keep_main_openapi_descriptions
