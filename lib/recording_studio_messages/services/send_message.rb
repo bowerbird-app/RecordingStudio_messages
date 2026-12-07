@@ -8,7 +8,7 @@ module RecordingStudioMessages
       end
 
       def initialize(group_recording:, body:, actor:, files: [], url: nil, notify: true, references: [],
-                     notification_type: nil)
+                     notification_type: nil, recipients: nil)
         @group_recording = group_recording
         @body = body.to_s
         @actor = actor
@@ -17,6 +17,7 @@ module RecordingStudioMessages
         @notify = notify
         @reference_items = Array(references)
         @notification_type = notification_type
+        @recipients = recipients
       end
 
       def call
@@ -39,7 +40,8 @@ module RecordingStudioMessages
           notify: @notify,
           references: @checked_references,
           preview: MessageReferences.fallback_body(@body, @reference_items),
-          notification_type: @notification_type
+          notification_type: @notification_type,
+          recipients: @recipients
         ).call
       end
 

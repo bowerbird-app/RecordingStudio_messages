@@ -31,6 +31,8 @@ Metrics/ClassLength:
     - 'lib/recording_studio_messages/engine.rb'
     - 'lib/recording_studio_messages/services/my_group_recordings.rb'
     - 'lib/recording_studio_messages/services/message_reads.rb'
+    - 'lib/recording_studio_messages/services/notify_granted_actors.rb'
+    - 'lib/recording_studio_messages/services/send_message_persist.rb'
     - 'app/controllers/recording_studio_messages/message_groups_controller.rb'
 
 Metrics/MethodLength:

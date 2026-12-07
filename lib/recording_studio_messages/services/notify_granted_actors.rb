@@ -37,8 +37,15 @@ module RecordingStudioMessages
       end
 
       def notify_candidates
-        return Array(@recipients).compact if @recipients
-        return actors_with_effective_access if inherited_group?
+        viewers = actors_with_effective_access
+        selected_recipients(viewers).select do |recipient|
+          viewers.any? { |viewer| MessageNotice.same?(viewer, recipient) }
+        end
+      end
+
+      def selected_recipients(viewers)
+        return Array(@recipients).compact unless @recipients.nil?
+        return viewers if inherited_group?
 
         RecordingStudioMessages.granted_actors(@group_recording)
       end

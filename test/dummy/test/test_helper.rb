@@ -29,6 +29,24 @@ end
 ActiveSupport::TestCase.include RenderedHeroiconAssertions
 ActiveSupport::TestCase.include RecordingStudioNotifications::TestHelpers
 
+# Keep notice assertions working without running every Active Job (variant
+# preprocessing in seeds needs to stay queued on the test adapter).
+module PerformMessagesNotifyJobs
+  def after_setup
+    super
+    adapter = ActiveJob::Base.queue_adapter
+    return unless adapter.respond_to?(:perform_enqueued_jobs=)
+    return if @leave_notify_jobs_queued
+
+    adapter.filter = lambda { |job|
+      job.is_a?(RecordingStudioMessages::NotifyGrantedActorsJob)
+    }
+    adapter.perform_enqueued_jobs = true
+    adapter.perform_later_jobs = true if adapter.respond_to?(:perform_later_jobs=)
+  end
+end
+ActiveSupport::TestCase.prepend(PerformMessagesNotifyJobs)
+
 # Users 0.46 grants access only to a confirmed user. Actors created in these
 # tests omit that timestamp, so they are confirmed here. Pass confirmed_at: nil
 # to keep an unconfirmed account.

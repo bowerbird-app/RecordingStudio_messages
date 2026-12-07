@@ -56,7 +56,7 @@ The helper is available in host views. One picker per page keeps the modal id un
 | `MessageGroup` | A conversation | Accessible |
 | `Message` | A line in that conversation | Attachable |
 
-Notifications stay on their own tables. This gem calls `RecordingStudioNotifications.notify_each` when someone sends. Do not add a Notifications → Messages dependency. Message group tags are a join table next to this tree, not children. Hosts choose the keys. Message references are the same kind of fact table. They point a line at another recording. They are not children.
+Notifications stay on their own tables. After a send commits, `NotifyGrantedActorsJob` calls `RecordingStudioNotifications.notify_each`. Do not add a Notifications → Messages dependency. Message group tags are a join table next to this tree, not children. Hosts choose the keys. Message references are the same kind of fact table. They point a line at another recording. They are not children.
 
 ## Install
 
@@ -155,6 +155,15 @@ RecordingStudioMessages.send_message(
 Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.48.0
+
+Messages `0.48.0` lets `send_message` name who is notified, moves that fan-out into an ActiveJob, and adds optional send hooks on `Messages.to`.
+
+1. Install Messages `0.48.0`. There is no Messages migration.
+2. Pass `recipients:` as a list of actors when the caller already knows who should hear the line. Each person is kept only when they still have Accessible `:view`. The sender is never notified. Omit `recipients:` (or pass `nil`) for the previous behavior. Pass `[]` to notify nobody. An empty list does not fall back to everyone with view and does not enqueue the notify job.
+3. Run an ActiveJob backend and a worker. The request enqueues `NotifyGrantedActorsJob` after commit unless the resolved list is empty. If enqueueing fails, the line still saves and the failure is logged.
+4. Optional `recipients:` and `after_send:` on `Messages.to` run on every send (composer `MessagesController#create`, API, MCP). The chat partial posts to that action, which calls `RecordingStudioMessages.send_message`. Omit the callables to keep previous send behavior.
 
 ### Upgrading to 0.47.2
 
@@ -840,6 +849,35 @@ locked, the panel hides **+ Access** / avatars, and Accessible manage/grant/
 update/revoke for conversations under that mount is denied (including direct
 manage-access URLs). Conversation view and send auth are unchanged.
 
+Pass `recipients:` and `after_send:` on the same `Messages.to` call when a send
+should choose who is notified or run host work after the line is saved. Messages
+reads those callables from the mount's parent type, the same way it reads
+`contacts:` and `membership_locked:`.
+
+```ruby
+include RecordingStudio::Capabilities::Messages.to(
+  keys: [:support],
+  membership_locked: [:support],
+  recipients: ->(message:, actor:, group:, mount:) {
+    people_who_should_hear(message: message, actor: actor, group: group, mount: mount)
+  },
+  after_send: ->(message:, actor:, group:) {
+    add_replier_if_needed(message: message, actor: actor, group: group)
+  }
+)
+```
+
+The resolver runs on every send. It receives the saved message, the sender, the
+conversation, and the mount. Return `nil` for the default set (everyone with
+`:view`). Return `[]` to notify nobody and skip `NotifyGrantedActorsJob`. Return
+an array to notify those people, intersected with Accessible `:view`, minus the
+sender. An explicit `recipients:` argument on `send_message` wins over the
+resolver. `after_send` runs after the line is saved, inside the same
+`Message.transaction` `SendMessagePersist` already opens. There is no group row
+lock on send. Use `after_send` to grant the sender on the conversation in that
+same commit. Both hooks run for the chat composer (`MessagesController#create` →
+`RecordingStudioMessages.send_message`) and for API / MCP send.
+
 Trusted paths that must still grant under a locked mount wrap the call:
 
 ```ruby
@@ -914,7 +952,7 @@ Pass `contacts:` when people on that message center should start a conversation 
 | `:members` (default) | A shared message center whose people are the conversation members | Grants `:admin` to `admin:` when passed, otherwise to the creating actor | Needs an opener. The first resolver recipient who is already an admin on the mount path opens the conversation. Other resolver recipients and the sender get `:edit`. An empty list, or a list with no admin, raises "Nobody can receive this message." |
 | `:inherited` | A message center under an owner root (a workspace or similar) | Writes the conversation under the mount and grants nobody. `recipients:` grants `:edit` to the creator and each recipient | No opener. The sender gets a direct `:edit` grant on that conversation only. The resolver is notification-only and may return nothing. That error never appears. |
 
-Team members on an `:inherited` mount see and reply through Accessible inheritance (`:view` reads, `:edit` or stronger creates and replies). `send_message` notifies everyone with effective access of at least `:view`, including people granted only on the mount or root. The sender is left out. Their notification settings decide delivery. Those people still get no direct grant, so a quiet thread does not appear in `/my_messages`. `recipients:` is the exception for grants. It grants `:edit` to the creator and each recipient. An explicit `recipients:` list passed to the notifier is who gets `:message_received` instead. Explicit **+ Access** grants still do. Tags never grant access. Send and view still go through Accessible. Accessible does not learn about Messages.
+Team members on an `:inherited` mount see and reply through Accessible inheritance (`:view` reads, `:edit` or stronger creates and replies). `send_message` notifies everyone with effective access of at least `:view`, including people granted only on the mount or root. The sender is left out. Their notification settings decide delivery. Those people still get no direct grant, so a quiet thread does not appear in `/my_messages`. `recipients:` on `create_group` is the exception for grants. It grants `:edit` to the creator and each recipient. `recipients:` on `send_message` names who is notified, intersected with Accessible `:view`. `nil` keeps the default set. `[]` notifies nobody. Explicit **+ Access** grants still do. Tags never grant access. Send and view still go through Accessible. Accessible does not learn about Messages.
 
 Existing direct grants stay as they are. There is no migration. Hosts that already mint staff grants on every new conversation under an owner root should add `access: :inherited` so new conversations stop doing that.
 
@@ -955,6 +993,13 @@ RecordingStudioMessages.send_message(
   actor: current_actor,
   files: uploaded_files,
   url: staff_message_center_path
+)
+
+RecordingStudioMessages.send_message(
+  group_recording: group,
+  body: "Only these two.",
+  actor: current_actor,
+  recipients: [assigned_staff, customer]
 )
 
 RecordingStudioAccessible.authorized?(actor: current_actor, recording: group, role: :view)
@@ -1001,7 +1046,7 @@ Pass `recipients:` and `body:` to start a conversation with people. The actor ne
 
 `tagged_group_recordings(mount_recording:, tags:)` returns an unsorted relation of kept conversations on that mount. Every pair in the hash must match. `nil` and `{}` leave the tag filter off, so the relation is every kept conversation on the mount. The relation does not call Accessible. It is not an ACL. Pass a mount. A blank mount raises `ArgumentError`. A recording that is not a message mount raises `RecordingStudioMessages::Error`. Use this for counts, migrations, and the check before create. Use `viewable_group_recordings` for the message center. Call `.count`, `.exists?`, or `.to_a`. Trashed conversations are left out. Two processes can both read zero and both create. That race stays in the host.
 
-Sending checks Accessible `:edit` on the conversation, writes a Message, stores files through Attachable, stamps `last_message_at`, upserts the sender's read cursor, and notifies the other people in the conversation. On a `:members` mount that is every other direct grant. On an `:inherited` mount that is everyone with effective access of at least `:view`, including access inherited from the mount or root. The sender is left out. Inherited people still get no grant. An explicit `recipients:` list passed to the notifier replaces that set. Notices are filed after the send commits, so a rolled-back send does not notify anyone.
+Sending checks Accessible `:edit` on the conversation, writes a Message, stores files through Attachable, stamps `last_message_at`, upserts the sender's read cursor, and notifies the other people in the conversation. On a `:members` mount that is every other direct grant. On an `:inherited` mount that is everyone with effective access of at least `:view`, including access inherited from the mount or root. The sender is left out. Inherited people still get no grant. Pass `recipients:` on `send_message` to name the people who should be notified. That list is intersected with Accessible `:view` on the conversation. `nil` (omitted) uses the mount `recipients:` resolver when one is configured, otherwise the default set. `[]` notifies nobody and does not enqueue the job. After the send commits, `NotifyGrantedActorsJob` runs that fan-out. The request does not wait on notices. A rolled-back send does not enqueue. The job re-checks `:view` before filing. Enqueue failures are logged and do not fail the send. The composer posts to `MessagesController#create`, which calls this same `send_message` path.
 
 When Notifications can accept a reply from someone who can view the conversation and not the workspace (`NotificationAuthorization.visible_for_reply?`), one batched Accessible check splits those recipients. People who can `:view` the workspace root get `:message_received` on that root. The URL is the one the sender passed, so it should open the workspace panel. Everyone else gets `:message_received_personal`. That notice has no root, so it shows in their inbox everywhere. Its link is `my_message_path` for that conversation. If that method is missing, every recipient still gets `:message_received` on the workspace root. This gem requires Notifications `0.25.0`, which has the method. Title and body come from the registered type. Both audience types use `notices.title` ("New message") and `notices.body` for the line, truncated to 120 characters. Params are `conversation` and `body`.
 
