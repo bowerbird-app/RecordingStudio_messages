@@ -156,11 +156,11 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
-### Upgrading to 0.48.0
+### Upgrading to 0.49.0
 
-Messages `0.48.0` lets `send_message` name who is notified, moves that fan-out into an ActiveJob, and adds optional send hooks on `Messages.to`.
+Messages `0.49.0` lets `send_message` name who is notified, moves that fan-out into an ActiveJob, and adds optional send hooks on `Messages.to`.
 
-1. Install Messages `0.48.0`. There is no Messages migration.
+1. Install Messages `0.49.0`. There is no Messages migration.
 2. Pass `recipients:` as a list of actors when the caller already knows who should hear the line. Each person is kept only when they still have Accessible `:view`. The sender is never notified. Omit `recipients:` (or pass `nil`) for the previous behavior. Pass `[]` to notify nobody. An empty list does not fall back to everyone with view and does not enqueue the notify job.
 3. Run an ActiveJob backend and a worker. The request enqueues `NotifyGrantedActorsJob` after commit unless the resolved list is empty. If enqueueing fails, the line still saves and the failure is logged.
 4. Optional `recipients:` and `after_send:` on `Messages.to` run on every send (composer `MessagesController#create`, API, MCP). The mount `recipients:` callable is notify-only and does not change `create_group` grants. The chat partial posts to that action, which calls `RecordingStudioMessages.send_message`. Omit the callables to keep previous send behavior.
