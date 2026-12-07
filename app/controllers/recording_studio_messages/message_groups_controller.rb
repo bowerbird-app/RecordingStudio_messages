@@ -205,7 +205,7 @@ module RecordingStudioMessages
 
     def ready_inbox_group?(group)
       group.recordable&.title.to_s.strip.present? &&
-        RecordingStudioMessages.message_recordings(group).last.present?
+        RecordingStudioMessages.latest_message_recording(group).present?
     end
   end
 end
