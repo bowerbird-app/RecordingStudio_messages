@@ -4,7 +4,7 @@ module RecordingStudioMessages
   module Services
     class SendMessagePersist
       def initialize(group_recording:, actor:, body:, files:, url:, notify:, references:, preview: nil,
-                     notification_type: nil)
+                     notification_type: nil, recipients: nil)
         @group_recording = group_recording
         @actor = actor
         @body = body
@@ -14,6 +14,7 @@ module RecordingStudioMessages
         @references = references
         @preview = preview
         @notification_type = notification_type
+        @recipients = recipients
       end
 
       def call
@@ -25,6 +26,7 @@ module RecordingStudioMessages
       def write!
         message_recording = record_message
         after_record!(message_recording)
+        notify.after_write!(message_recording)
         message_recording
       end
 
@@ -38,7 +40,6 @@ module RecordingStudioMessages
         stamp_last_message_at!(message_recording)
         mark_sender_read!(message_recording)
         attach_files!(message_recording)
-        notify_recipients!(message_recording) if @notify
       end
 
       def record_message
@@ -95,21 +96,17 @@ module RecordingStudioMessages
         raise RecordingStudioMessages::Error, Copy.t("errors.attach_failed")
       end
 
-      def notify_recipients!(message_recording)
-        notice = deferred_notice(message_recording)
-        connection = RecordingStudioMessages::Message.connection
-        connection.current_transaction.after_commit { NotifyGrantedActors.call(**notice) }
-      end
-
-      def deferred_notice(message_recording)
-        {
+      def notify
+        SendMessageNotify.new(
           group_recording: @group_recording,
-          message_recording: message_recording,
           actor: @actor,
-          body: @preview.presence || @body,
           url: @url,
-          notification_type: @notification_type
-        }
+          notify: @notify,
+          preview: @preview,
+          body: @body,
+          notification_type: @notification_type,
+          recipients: @recipients
+        )
       end
     end
   end

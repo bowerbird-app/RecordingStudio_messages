@@ -3,6 +3,8 @@
 require "test_helper"
 
 class InboundReplyTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @staff = User.create!(
       email: "staff-#{SecureRandom.hex(4)}@example.com",
@@ -28,6 +30,7 @@ class InboundReplyTest < ActiveSupport::TestCase
       actor: @staff,
       url: "/staff/message_center"
     )
+    perform_notify_jobs
   end
 
   test "a guest with only a conversation grant replies and notifies the other person after commit" do
@@ -42,6 +45,7 @@ class InboundReplyTest < ActiveSupport::TestCase
         result = reply_to(@customer, body: "I will pick it up.")
         assert_equal 0, calls
       end
+      perform_notify_jobs
     end
 
     assert result.ok?
@@ -80,6 +84,7 @@ class InboundReplyTest < ActiveSupport::TestCase
     )
     grant!(viewer, :view)
     RecordingStudioMessages.send_message(group_recording: @group, body: "Still here.", actor: @staff)
+    perform_notify_jobs
     before = message_count
 
     result = reply_to(viewer, body: "I should not be able to send.")
@@ -218,6 +223,7 @@ class InboundReplyTest < ActiveSupport::TestCase
     RecordingStudioMessages.stub(:personal_notices_supported?, false) do
       RecordingStudioMessages.stub(:thread_key_supported?, false) do
         RecordingStudioMessages.send_message(group_recording: @group, body: "Legacy path", actor: @staff)
+        perform_notify_jobs
       end
     end
 

@@ -7,6 +7,7 @@ require "cgi"
 class PublicContactTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include ActiveSupport::Testing::TimeHelpers
+  include ActiveJob::TestHelper
 
   setup do
     @otp_was = RecordingStudioUser.config.otp_enabled
@@ -78,6 +79,7 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_includes response.body, "Message sent"
+    perform_notify_jobs
     assert_equal groups_before + 1, RecordingStudioMessages::MessageGroup.count
     assert_equal messages_before + 1, RecordingStudioMessages::Message.count
     assert_equal notifications_before + 1, message_received_count
@@ -146,6 +148,7 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     assert_redirected_to recording_studio_messages.public_contact_sent_path
     follow_redirect!
     assert_includes response.body, "Message sent"
+    perform_notify_jobs
     assert_equal existing.id, session["warden.user.user.key"]&.first&.first
     assert_equal existing.id, User.find_by!(email: "casey.kept@example.com").id
     assert_equal count, User.count

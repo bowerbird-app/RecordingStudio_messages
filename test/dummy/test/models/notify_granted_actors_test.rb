@@ -3,6 +3,8 @@
 require "test_helper"
 
 class NotifyGrantedActorsTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @staff = User.create!(
       email: "staff-#{SecureRandom.hex(4)}@example.com",
@@ -41,7 +43,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   test "default files every recipient under the ticket root" do
     RecordingStudioMessages.configuration.admin_notification_root = nil
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Default filing stays on the ticket.",
       actor: @customer,
@@ -63,7 +65,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   test "opted-in staff recipient is filed under the admin root" do
     RecordingStudioMessages.configuration.admin_notification_root = @admin_root
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Staff should see this in Admin.",
       actor: @customer,
@@ -90,7 +92,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     grant_root!(member)
     grant_group!(member)
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Members keep the workspace inbox.",
       actor: @staff,
@@ -110,7 +112,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     RecordingStudioMessages.configuration.admin_notification_root = @admin_root
     secret = "Quiet line #{SecureRandom.hex(4)} stays off the admin copy."
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: secret,
       actor: @customer,
@@ -144,7 +146,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       actor: @staff
     ).recording
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "",
       actor: @staff,
@@ -160,7 +162,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   test "callable admin_notification_root files staff under the returned recording" do
     RecordingStudioMessages.configuration.admin_notification_root = -> { @admin_root }
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Resolver points at Admin.",
       actor: @customer
@@ -201,7 +203,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
         root_checks += 1 if kwargs[:recording] == @ticket_root
         original_authorized.call(**kwargs)
       }) do
-        RecordingStudioMessages.send_message(
+        notify_send(
           group_recording: @group,
           body: "The proof is ready.",
           actor: @staff,
@@ -246,7 +248,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   test "older notifications keeps every recipient on the workspace notice" do
     RecordingStudioMessages.stub(:personal_notices_supported?, false) do
-      RecordingStudioMessages.send_message(
+      notify_send(
         group_recording: @group,
         body: "Legacy filing.",
         actor: @staff,
@@ -265,7 +267,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     long_line = "a" * 200
     expected = "#{'a' * 117}..."
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: long_line,
       actor: @customer,
@@ -278,7 +280,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal expected, staff_note.body
     assert_equal long_line, RecordingStudioMessages.message_recordings(@group).last.recordable.body
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: long_line,
       actor: @staff,
@@ -295,7 +297,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     RecordingStudioMessages::MessageGroup.where(id: @group.recordable_id).update_all(title: "   ")
     @group.reload
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "No name on this one.",
       actor: @customer
@@ -309,7 +311,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   end
 
   test "french render uses the dummy title and the passthrough body" do
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "The proof is ready.",
       actor: @customer
@@ -345,7 +347,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   test "send_message rejects an unregistered notification type before it writes" do
     assert_no_difference -> { RecordingStudioMessages.message_recordings(@group).count } do
       error = assert_raises(ArgumentError) do
-        RecordingStudioMessages.send_message(
+        notify_send(
           group_recording: @group,
           body: "Should not land",
           actor: @customer,
@@ -361,7 +363,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     register_host_type(:host_message, params: [:body])
 
     error = assert_raises(ArgumentError) do
-      RecordingStudioMessages.send_message(
+      notify_send(
         group_recording: @group,
         body: "Should not land",
         actor: @customer,
@@ -376,7 +378,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   test "a caller notification type replaces the audience default and keeps the same params" do
     register_host_type(:host_message)
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Use the caller type.",
       actor: @customer,
@@ -393,7 +395,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal "Use the caller type.", staff_note.body
     assert_equal 0, message_received_count(@staff)
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Guest copy too.",
       actor: @staff,
@@ -414,7 +416,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     register_host_type(:host_message)
     secret = "Quiet line #{SecureRandom.hex(4)} stays off the team copy."
 
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: secret,
       actor: @customer,
@@ -453,6 +455,10 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   end
 
   private
+
+  def notify_send(**kwargs)
+    RecordingStudioMessages.send_message(**kwargs).tap { perform_notify_jobs }
+  end
 
   def grant_root!(actor)
     result = RecordingStudioAccessible.grant_access(

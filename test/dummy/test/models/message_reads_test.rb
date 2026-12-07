@@ -3,6 +3,8 @@
 require "test_helper"
 
 class MessageReadsTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @previous_actor = Current.actor
     @owner = User.create!(
@@ -182,6 +184,7 @@ class MessageReadsTest < ActiveSupport::TestCase
       actor: @owner,
       url: "/cleared"
     )
+    perform_notify_jobs
 
     RecordingStudioMessages.mark_read(group_recording: cleared, actor: @viewer)
 

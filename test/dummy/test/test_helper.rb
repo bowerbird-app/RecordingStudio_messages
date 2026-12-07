@@ -26,8 +26,15 @@ module RenderedHeroiconAssertions
   end
 end
 
+module PerformNotifyJobs
+  def perform_notify_jobs(&block)
+    perform_enqueued_jobs(only: RecordingStudioMessages::NotifyGrantedActorsJob, &block)
+  end
+end
 ActiveSupport::TestCase.include RenderedHeroiconAssertions
 ActiveSupport::TestCase.include RecordingStudioNotifications::TestHelpers
+ActiveSupport::TestCase.include ActiveJob::TestHelper
+ActiveSupport::TestCase.include PerformNotifyJobs
 
 # Users 0.46 grants access only to a confirmed user. Actors created in these
 # tests omit that timestamp, so they are confirmed here. Pass confirmed_at: nil

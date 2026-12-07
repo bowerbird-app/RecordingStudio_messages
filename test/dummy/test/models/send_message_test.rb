@@ -3,6 +3,8 @@
 require "test_helper"
 
 class SendMessageTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @staff = User.create!(
       email: "staff-#{SecureRandom.hex(4)}@example.com",
@@ -45,6 +47,7 @@ class SendMessageTest < ActiveSupport::TestCase
       }],
       url: "/staff/message_center"
     )
+    perform_notify_jobs
 
     assert_equal "Here is the quieter crop.", message_recording.recordable.body
     assert_equal @group, message_recording.parent_recording

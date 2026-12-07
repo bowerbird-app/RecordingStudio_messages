@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-07
+
+`send_message` can name who is notified, that fan-out runs in a job after commit, and a mount can supply send hooks.
+
+### Added
+
+- Optional `recipients:` on `RecordingStudioMessages.send_message` and `Services::NotifyGrantedActors`. Pass a list of actors. Each named person is notified only when they still have Accessible `:view` on the conversation. The sender is always left out. `nil` (the default, including omitting the argument) keeps today's fan-out: every other direct grant on `:members`, everyone with effective `:view` on `:inherited`. An explicit empty list `[]` notifies nobody, never falls back to that set, and does not enqueue `NotifyGrantedActorsJob`.
+- `RecordingStudioMessages::NotifyGrantedActorsJob` runs that fan-out after the send commits. The request passes ids (recording ids and GlobalIDs), not records. The job re-checks Accessible `:view` before filing. If `ActiveJob::EnqueueError` is raised, the line is still saved, the error is logged, and the request does not raise. Missing GlobalID records are skipped. Notices still go through `RecordingStudioNotifications.notify_each` inside the job. Notifications `notify_fan_out` is a named recipient-scope API, not a recipient list, so this gem does not wrap it.
+- Optional `recipients:` and `after_send:` callables on `Messages.to`, next to `contacts:` and `membership_locked:`. Every send (chat composer, API, MCP, `create_group` opening line) goes through `Services::SendMessage` / `SendMessagePersist`. The resolver is notify-only and does not change `create_group` grants. It is called with `message`, `actor`, `group`, and `mount`. `nil` keeps the default set. `[]` notifies nobody and skips the job. An explicit `recipients:` argument on `send_message` wins. A value that is not callable raises `ArgumentError`. `after_send` is called with `message`, `actor`, and `group` at the end of `write!`, still inside the same `Message.transaction`, before the notify job is enqueued. There is no group row lock on send today.
+
+### Upgrade notes
+
+Bump to **0.49.0**. There is no Messages migration.
+
+1. Hosts that call `send_message` can pass `recipients:` when they already know who should be notified (for example assigned staff plus the customer). Omit it, or pass `nil`, for the previous everyone-with-view behavior. Pass `[]` when the line should notify no one.
+2. Run an ActiveJob backend. `send_message` (including the opening line from `create_group`) enqueues `NotifyGrantedActorsJob` after commit and returns without waiting on notices, unless the resolved recipient list is empty. Inline `:async` is enough in development. Production needs a real backend and a worker.
+3. To resolve recipients or run host work on every send, pass `recipients:` and/or `after_send:` on `Messages.to`. Omit both to keep previous send behavior.
+
 ## [0.48.1] - 2026-12-07
 
 Inbox, mark read, and the message center list load fewer rows. The chosen message and the labels stay the same.

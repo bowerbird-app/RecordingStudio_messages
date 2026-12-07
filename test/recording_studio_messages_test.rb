@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.48.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.49.0", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -592,6 +592,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes readme, "membership_locked: [:support]"
     assert_includes readme, "access: :inherited"
     assert_includes readme, "contacts:"
+    assert_includes readme, "after_send:"
+    assert_includes readme, "MessagesController#create"
     assert_includes readme, "allow_membership_change"
     assert_includes readme, "trusted_write_context"
     assert_includes readme, ":rename_group"

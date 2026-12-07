@@ -14,7 +14,7 @@ module RecordingStudioMessages
         @actor = actor
         @tags = tags
         @admin = admin
-        @recipients = recipients.nil? ? nil : Array(recipients)
+        @recipients = recipients.nil? ? nil : Array.wrap(recipients)
         @body = body.to_s
         @notification_type = notification_type
       end
