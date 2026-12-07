@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.2] - 2026-12-07
+
+Press Center MCP copy names the start tool only when that tool is placed.
+
+### Changed
+
+- MCP `send_message` copy still says it does not start a conversation. It names `<at>_start_conversation` only when `create_group` is among the placed sibling tools. Otherwise that "Use X to start one" sentence is omitted.
+- MessageGroup type copy still says "or start one with Start conversation" when `create_group` is placed. When it is not, that clause is omitted.
+
+### Upgrade notes
+
+Bump to **0.47.2**. There is no Messages migration. Tool names are unchanged. A host that places `:press_center` without `create_group` no longer sees start-tool wording in MCP send or MessageGroup copy. A host that leaves the start tool registered but off an MCP `include_tools` list still sees that wording; that list is not visible to Messages.
+
 ## [0.47.1] - 2026-12-04
 
 The Press Center `send_message` tool title is "Reply to message".

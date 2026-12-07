@@ -44,7 +44,7 @@ module RecordingStudioMessages
       MESSAGE_GROUP_FORMAT =
         "A MessageGroup is one conversation. People and agents join it as members. " \
         "Lines sit under the conversation. Use %<list>s to get a conversation id. " \
-        "Send a reply into an existing conversation, or start one with %<start>s."
+        "Send a reply into an existing conversation%<start_clause>s."
 
       MESSAGE_FORMAT =
         "A Message is one line in a conversation. It can carry text and attached recordings. " \

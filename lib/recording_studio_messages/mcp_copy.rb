@@ -35,7 +35,7 @@ module RecordingStudioMessages
       client = mcp
       return unless client.respond_to?(:register_type)
 
-      TypeDescriptions::BY_TYPE.each do |type, description|
+      TypeDescriptions.copy_for(press_center_names).each do |type, description|
         client.register_type(type: type, description: description)
       end
     end
@@ -68,6 +68,14 @@ module RecordingStudioMessages
 
     def sibling_names(placement)
       placement.endpoints.to_h { |endpoint| [endpoint.handler.action, endpoint.name.to_s] }
+    end
+
+    def press_center_names
+      placed_endpoints.each_with_object({}) do |entry, names|
+        next unless entry.fetch(:placement).preset.equal?(Api::Presets::PRESS_CENTER)
+
+        names.merge!(sibling_names(entry.fetch(:placement)))
+      end
     end
 
     def placed_endpoints(api: nil)
