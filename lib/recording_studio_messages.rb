@@ -234,6 +234,10 @@ module RecordingStudioMessages
       ).includes(:recordable, events: :actor).order(:created_at)
     end
 
+    def latest_message_recording(group_recording)
+      message_recordings(group_recording).except(:includes).reorder(created_at: :desc, id: :desc).first
+    end
+
     def register_integration!
       register_messages_capability!
       register_message_received_type!

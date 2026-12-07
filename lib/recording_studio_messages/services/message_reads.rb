@@ -48,7 +48,7 @@ module RecordingStudioMessages
         authorize_view!(group_recording)
 
         now = Time.current
-        latest = RecordingStudioMessages.message_recordings(group_recording).last
+        latest = RecordingStudioMessages.latest_message_recording(group_recording)
         stamp = latest&.created_at || group_recording.recordable&.last_message_at || now
         upsert_cursor(
           group_recording: group_recording,

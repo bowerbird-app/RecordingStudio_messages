@@ -165,6 +165,12 @@ Messages `0.48.0` lets `send_message` name who is notified, moves that fan-out i
 3. Run an ActiveJob backend and a worker. The request enqueues `NotifyGrantedActorsJob` after commit unless the resolved list is empty. If enqueueing fails, the line still saves and the failure is logged.
 4. Optional `recipients:` and `after_send:` on `Messages.to` run on every send (composer `MessagesController#create`, API, MCP). The mount `recipients:` callable is notify-only and does not change `create_group` grants. The chat partial posts to that action, which calls `RecordingStudioMessages.send_message`. Omit the callables to keep previous send behavior.
 
+### Upgrading to 0.48.1
+
+Messages `0.48.1` loads fewer rows for the inbox, mark read, and the message center list. The lines and labels people see stay the same.
+
+1. Install Messages `0.48.1`. There is no Messages migration. The inbox latest-message query uses Postgres `DISTINCT ON`.
+
 ### Upgrading to 0.47.2
 
 Messages `0.47.2` drops start-tool wording from Press Center MCP copy when `create_group` is not placed. Tool names are unchanged. Support stays the same.

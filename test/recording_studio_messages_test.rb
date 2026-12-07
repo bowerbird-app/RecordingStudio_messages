@@ -4,7 +4,28 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.48.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.49.0", ::RecordingStudioMessages::VERSION
+  end
+
+  def test_latest_message_helper_skips_thread_preloads
+    api = File.read(File.expand_path("../lib/recording_studio_messages.rb", __dir__))
+    reads = File.read(File.expand_path("../lib/recording_studio_messages/services/message_reads.rb", __dir__))
+    controller = File.read(
+      File.expand_path("../app/controllers/recording_studio_messages/message_groups_controller.rb", __dir__)
+    )
+    inbox = File.read(File.expand_path("../lib/recording_studio_messages/services/inbox_page.rb", __dir__))
+    centers = File.read(File.expand_path("../lib/recording_studio_messages/services/message_centers.rb", __dir__))
+
+    assert_includes api, "def latest_message_recording(group_recording)"
+    assert_includes api, ".except(:includes).reorder(created_at: :desc, id: :desc).first"
+    assert_includes reads, "latest_message_recording(group_recording)"
+    refute_includes reads, "message_recordings(group_recording).last"
+    assert_includes controller, "latest_message_recording(group)"
+    refute_includes controller, "message_recordings(group).last"
+    assert_includes inbox, "DISTINCT ON (recording_studio_recordings.parent_recording_id)"
+    assert_includes inbox, ":root_recording"
+    refute_includes centers, "parent_recording: :recordable"
+    assert_includes centers, "preload_unlabeled_parent_recordables"
   end
 
   def test_facade_creates_and_lists_groups_by_tag_without_an_actor

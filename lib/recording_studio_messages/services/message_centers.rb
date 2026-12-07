@@ -99,7 +99,9 @@ module RecordingStudioMessages
       end
 
       def visible
-        mount_scope.includes(:recordable, parent_recording: :recordable).select { |mount| show?(mount) }
+        mounts = mount_scope.includes(:recordable, :parent_recording).select { |mount| show?(mount) }
+        preload_unlabeled_parent_recordables(mounts)
+        mounts
       end
 
       def entry_for(mount)
@@ -109,6 +111,21 @@ module RecordingStudioMessages
       end
 
       private
+
+      def preload_unlabeled_parent_recordables(mounts)
+        parents = mounts.filter_map { |mount| unlabeled_parent(mount) }
+        return if parents.empty?
+
+        ActiveRecord::Associations::Preloader.new(records: parents, associations: :recordable).call
+      end
+
+      def unlabeled_parent(mount)
+        parent = mount.parent_recording
+        return if parent.blank?
+        return if entry_for(mount)&.label.present?
+
+        parent
+      end
 
       def mount_scope
         scope = RecordingStudio::Recording.unscoped.kept.where(recordable_type: MESSAGE_MOUNT_TYPE)

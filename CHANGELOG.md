@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.48.0] - 2026-12-07
+## [0.49.0] - 2026-12-07
 
 `send_message` can name who is notified, that fan-out runs in a job after commit, and a mount can supply send hooks.
 
@@ -19,11 +19,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 
-Bump to **0.48.0**. There is no Messages migration.
+Bump to **0.49.0**. There is no Messages migration.
 
 1. Hosts that call `send_message` can pass `recipients:` when they already know who should be notified (for example assigned staff plus the customer). Omit it, or pass `nil`, for the previous everyone-with-view behavior. Pass `[]` when the line should notify no one.
 2. Run an ActiveJob backend. `send_message` (including the opening line from `create_group`) enqueues `NotifyGrantedActorsJob` after commit and returns without waiting on notices, unless the resolved recipient list is empty. Inline `:async` is enough in development. Production needs a real backend and a worker.
 3. To resolve recipients or run host work on every send, pass `recipients:` and/or `after_send:` on `Messages.to`. Omit both to keep previous send behavior.
+
+## [0.48.1] - 2026-12-07
+
+Inbox, mark read, and the message center list load fewer rows. The chosen message and the labels stay the same.
+
+### Changed
+
+- `InboxPage` selects the latest message per conversation with Postgres `DISTINCT ON (parent_recording_id)`, ordered by `created_at` then `id`, and preloads that row's recordable and root recording.
+- `latest_message_recording` returns that newest row without the thread preloads. `mark_read` and the mount inbox ready check use it. `message_recordings` still preloads the recordable and events for the open thread.
+- Message center rows preload the parent recordable only when the registry entry has no label.
+
+### Upgrade notes
+
+Bump to **0.48.1**. There is no Messages migration. The inbox latest-message query uses Postgres `DISTINCT ON`.
 
 ## [0.47.2] - 2026-12-07
 

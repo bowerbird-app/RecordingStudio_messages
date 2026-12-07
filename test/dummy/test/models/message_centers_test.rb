@@ -137,6 +137,41 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
     assert_includes hrefs(listed(actor: @owner)), "/incoming"
   end
 
+  test "a labelled mount does not load the parent recordable" do
+    RecordingStudioMessages.register_message_center(
+      :support,
+      parent_type: "Workspace",
+      label: "Team help"
+    )
+
+    names = center_query_names { listed(actor: @owner) }
+    row = listed(actor: @owner).find { |item| item.key == "support" }
+
+    refute_includes names, "Workspace Load"
+    assert_equal "Team help", row.label
+  end
+
+  test "an unlabelled mount loads its parent recordable once" do
+    mailbox = Mailbox.create!(name: "North mailbox")
+    mailbox_recording = RecordingStudio.record!(
+      action: "created",
+      recordable: mailbox,
+      root_recording: @root,
+      parent_recording: @root,
+      actor: @owner
+    ).recording
+    mailbox_recording.ensure_message_mount("inbox", actor: @owner)
+    RecordingStudioMessages.register_message_center(:inbox, label: "Site mailbox")
+
+    names = center_query_names { listed(actor: @owner) }
+    rows = listed(actor: @owner)
+
+    assert_equal 1, names.count("Workspace Load")
+    refute_includes names, "Mailbox Load"
+    assert_equal @workspace.name, rows.find { |item| item.key == "support" }.label
+    assert_equal "Site mailbox", rows.find { |item| item.key == "inbox" }.label
+  end
+
   test "an unregistered mount uses the parent name inbox icon and inbox path" do
     RecordingStudioMessages.configuration.message_centers.clear
 
@@ -165,6 +200,20 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
   end
 
   private
+
+  def center_query_names
+    names = []
+    callback = lambda do |*_args, payload|
+      name = payload[:name].to_s
+      next if name.include?("SCHEMA") || name == "CACHE"
+
+      names << name
+    end
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    end
+    names
+  end
 
   def listed(actor:)
     RecordingStudioMessages.message_centers(
