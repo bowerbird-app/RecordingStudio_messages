@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module RecordingStudioMessages
-  VERSION = "0.47.3"
+  VERSION = "0.48.1"
 end
