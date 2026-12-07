@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-07
+
+Inbox, mark read, and the message center list load fewer rows. The chosen message and the labels stay the same.
+
+### Changed
+
+- `InboxPage` selects the latest message per conversation with Postgres `DISTINCT ON (parent_recording_id)`, ordered by `created_at` then `id`, and preloads that row's recordable and root recording.
+- `latest_message_recording` returns that newest row without the thread preloads. `mark_read` and the mount inbox ready check use it. `message_recordings` still preloads the recordable and events for the open thread.
+- Message center rows preload the parent recordable only when the registry entry has no label.
+
+### Upgrade notes
+
+Bump to **0.48.1**. There is no Messages migration. The inbox latest-message query uses Postgres `DISTINCT ON`.
+
 ## [0.47.2] - 2026-12-07
 
 Press Center MCP copy names the start tool only when that tool is placed.

@@ -156,6 +156,12 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.48.1
+
+Messages `0.48.1` loads fewer rows for the inbox, mark read, and the message center list. The lines and labels people see stay the same.
+
+1. Install Messages `0.48.1`. There is no Messages migration. The inbox latest-message query uses Postgres `DISTINCT ON`.
+
 ### Upgrading to 0.47.2
 
 Messages `0.47.2` drops start-tool wording from Press Center MCP copy when `create_group` is not placed. Tool names are unchanged. Support stays the same.

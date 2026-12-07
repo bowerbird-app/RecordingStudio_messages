@@ -4,6 +4,9 @@ module RecordingStudioMessages
   module Services
     class InboxPage
       ACCESS_TYPE = "RecordingStudio::Access"
+      LATEST_MESSAGE_ORDER = "recording_studio_recordings.parent_recording_id, " \
+                             "recording_studio_recordings.created_at DESC, " \
+                             "recording_studio_recordings.id DESC"
 
       def initialize(group_recordings, actor: nil)
         @group_recordings = Array(group_recordings)
@@ -70,15 +73,25 @@ module RecordingStudioMessages
       def load_latest_by_id
         return {} if group_ids.empty?
 
-        recordings = RecordingStudio::Recording.unscoped
-                                               .kept
-                                               .where(parent_recording_id: group_ids)
-                                               .where(recordable_type: RecordingStudioMessages::MESSAGE_TYPE)
-                                               .includes(:recordable)
-                                               .order(:created_at, :id)
-        recordings.to_h do |recording|
-          [recording.parent_recording_id, recording]
-        end
+        latest_message_recordings.index_by(&:parent_recording_id)
+      end
+
+      def latest_message_recordings
+        RecordingStudio::Recording.unscoped
+                                  .kept
+                                  .select(latest_message_select)
+                                  .where(
+                                    parent_recording_id: group_ids,
+                                    recordable_type: RecordingStudioMessages::MESSAGE_TYPE
+                                  )
+                                  .includes(:recordable, :root_recording)
+                                  .order(Arel.sql(LATEST_MESSAGE_ORDER))
+      end
+
+      def latest_message_select
+        Arel.sql(
+          "DISTINCT ON (recording_studio_recordings.parent_recording_id) recording_studio_recordings.*"
+        )
       end
 
       def load_actors_by_id

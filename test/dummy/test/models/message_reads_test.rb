@@ -125,6 +125,48 @@ class MessageReadsTest < ActiveSupport::TestCase
     assert_equal 4, RecordingStudioMessages.unread_count(actor: @viewer)
   end
 
+  test "mark_read stores the newest line without loading events or the recordable" do
+    group = seed_unread("Cursor")
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Later line",
+      actor: @owner,
+      notify: false
+    )
+
+    names = query_names { RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer) }
+    latest = RecordingStudioMessages.latest_message_recording(group)
+    read = RecordingStudioMessages::MessageRead.find_by!(
+      actor_id: @viewer.id,
+      message_group_recording_id: group.id
+    )
+
+    refute_includes names, "RecordingStudio::Event Load"
+    refute_includes names, "RecordingStudioMessages::Message Load"
+    assert_equal latest.id, read.last_read_message_recording_id
+    assert_equal latest.created_at.to_i, read.last_read_at.to_i
+  end
+
+  test "latest_message_recording loads one row and skips the thread preloads" do
+    group = seed_unread("Slim")
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Second",
+      actor: @owner,
+      notify: false
+    )
+    loaded = nil
+    names = query_names { loaded = RecordingStudioMessages.latest_message_recording(group) }
+    expected = RecordingStudio::Recording.unscoped.kept.where(
+      parent_recording_id: group.id,
+      recordable_type: RecordingStudioMessages::MESSAGE_TYPE
+    ).order(:created_at, :id).last
+
+    assert_equal [ "RecordingStudio::Recording Load" ], names
+    assert_equal expected.id, loaded.id
+    assert_equal expected.created_at.to_i, loaded.created_at.to_i
+  end
+
   test "mark_read clears that conversation's message_received notices only" do
     kept = open_conversation("Keep bell")
     cleared = open_conversation("Clear bell")
@@ -230,6 +272,22 @@ class MessageReadsTest < ActiveSupport::TestCase
       notification_type: %w[message_received message_received_personal],
       recipient: recipient
     ).find { |note| note.metadata["message_group_id"] == group.id }
+  end
+
+  def query_names
+    names = []
+    callback = lambda do |*_args, payload|
+      name = payload[:name].to_s
+      sql = payload[:sql].to_s
+      next if name.include?("SCHEMA") || name == "CACHE"
+      next if sql.match?(/\A(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i)
+
+      names << name
+    end
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    end
+    names
   end
 
   def snapshot_unread_count_queries

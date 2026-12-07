@@ -50,6 +50,64 @@ class InboxPageTest < ActiveSupport::TestCase
     end
   end
 
+  test "the chosen line is the newest created_at, then the greatest id" do
+    group = RecordingStudioMessages.create_group(@mount, title: "Ties", actor: @owner)
+    grant_view!(group, @viewer)
+    first = send_line(group, "First")
+    second = send_line(group, "Second")
+    third = send_line(group, "Third")
+    rows = [first, second, third]
+    tied_at = third.created_at
+    rows.each { |row| row.update_columns(created_at: tied_at) }
+    winner = rows.max_by(&:id)
+
+    assert_equal winner.id, latest_id(group)
+    assert_equal ruby_latest_id(group), latest_id(group)
+
+    newest = rows.min_by(&:id)
+    newest.update_columns(created_at: tied_at + 1.minute)
+
+    assert_equal newest.id, latest_id(group)
+    assert_equal ruby_latest_id(group), latest_id(group)
+  end
+
+  test "each latest root recording is already loaded" do
+    groups = Array.new(3) do |index|
+      group = RecordingStudioMessages.create_group(@mount, title: "Root #{index}", actor: @owner)
+      grant_view!(group, @viewer)
+      4.times { |line| send_line(group, "Line #{index}-#{line}") }
+      group
+    end
+    page = RecordingStudioMessages::Services::InboxPage.new(groups, actor: @viewer)
+    groups.each { |group| page.latest_for(group) }
+
+    groups.each do |group|
+      latest = page.latest_for(group)
+      assert_predicate latest.association(:root_recording), :loaded?
+      assert_predicate latest.association(:recordable), :loaded?
+      assert_equal ruby_latest_id(group), latest.id
+    end
+
+    assert_equal 0, query_names { groups.each { |group| page.latest_for(group).root_recording.id } }.size
+  end
+
+  test "one distinct-on query loads the latest line however many lines a group has" do
+    groups = Array.new(2) do |index|
+      group = RecordingStudioMessages.create_group(@mount, title: "Batch #{index}", actor: @owner)
+      grant_view!(group, @viewer)
+      send_line(group, "Only")
+      group
+    end
+
+    one_line = inbox_sql(groups)
+    groups.each { |group| 4.times { |line| send_line(group, "More #{line}") } }
+    many_lines = inbox_sql(groups)
+
+    assert_equal one_line.size, many_lines.size
+    assert many_lines.any? { |sql| sql.include?("DISTINCT ON (recording_studio_recordings.parent_recording_id)") }
+    groups.each { |group| assert_equal ruby_latest_id(group), latest_id(group) }
+  end
+
   test "query count stays flat as the page grows" do
     groups = Array.new(4) do |index|
       group = RecordingStudioMessages.create_group(@mount, title: "Q#{index}", actor: @owner)
@@ -89,6 +147,54 @@ class InboxPageTest < ActiveSupport::TestCase
       manager_actor: @owner
     )
     raise result.error if result.failure?
+  end
+
+  def send_line(group, body)
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: body,
+      actor: @owner,
+      notify: false
+    )
+  end
+
+  def latest_id(group)
+    RecordingStudioMessages::Services::InboxPage.new([group], actor: @viewer).latest_for(group).id
+  end
+
+  def ruby_latest_id(group)
+    RecordingStudio::Recording.unscoped.kept.where(
+      parent_recording_id: group.id,
+      recordable_type: RecordingStudioMessages::MESSAGE_TYPE
+    ).order(:created_at, :id).last.id
+  end
+
+  def inbox_sql(groups)
+    sql = []
+    callback = lambda do |*_args, payload|
+      next if payload[:name].to_s.include?("SCHEMA") || payload[:name].to_s == "CACHE"
+
+      sql << payload[:sql].to_s
+    end
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      page = RecordingStudioMessages::Services::InboxPage.new(groups, actor: @viewer)
+      groups.each { |group| page.latest_for(group) }
+    end
+    sql
+  end
+
+  def query_names
+    names = []
+    callback = lambda do |*_args, payload|
+      name = payload[:name].to_s
+      next if name.include?("SCHEMA") || name == "CACHE"
+
+      names << name
+    end
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    end
+    names
   end
 
   def snapshot_query_count(groups)
