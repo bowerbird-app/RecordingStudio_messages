@@ -163,7 +163,7 @@ Messages `0.48.0` lets `send_message` name who is notified, moves that fan-out i
 1. Install Messages `0.48.0`. There is no Messages migration.
 2. Pass `recipients:` as a list of actors when the caller already knows who should hear the line. Each person is kept only when they still have Accessible `:view`. The sender is never notified. Omit `recipients:` (or pass `nil`) for the previous behavior. Pass `[]` to notify nobody. An empty list does not fall back to everyone with view and does not enqueue the notify job.
 3. Run an ActiveJob backend and a worker. The request enqueues `NotifyGrantedActorsJob` after commit unless the resolved list is empty. If enqueueing fails, the line still saves and the failure is logged.
-4. Optional `recipients:` and `after_send:` on `Messages.to` run on every send (composer `MessagesController#create`, API, MCP). The chat partial posts to that action, which calls `RecordingStudioMessages.send_message`. Omit the callables to keep previous send behavior.
+4. Optional `recipients:` and `after_send:` on `Messages.to` run on every send (composer `MessagesController#create`, API, MCP). The mount `recipients:` callable is notify-only and does not change `create_group` grants. The chat partial posts to that action, which calls `RecordingStudioMessages.send_message`. Omit the callables to keep previous send behavior.
 
 ### Upgrading to 0.47.2
 
@@ -850,9 +850,10 @@ update/revoke for conversations under that mount is denied (including direct
 manage-access URLs). Conversation view and send auth are unchanged.
 
 Pass `recipients:` and `after_send:` on the same `Messages.to` call when a send
-should choose who is notified or run host work after the line is saved. Messages
-reads those callables from the mount's parent type, the same way it reads
-`contacts:` and `membership_locked:`.
+should choose who is notified or run host work after the line is saved. The
+`recipients:` callable is notify-only. It does not change `create_group` grants.
+Messages reads those callables from the mount's parent type, the same way it
+reads `contacts:` and `membership_locked:`.
 
 ```ruby
 include RecordingStudio::Capabilities::Messages.to(
@@ -872,11 +873,13 @@ conversation, and the mount. Return `nil` for the default set (everyone with
 `:view`). Return `[]` to notify nobody and skip `NotifyGrantedActorsJob`. Return
 an array to notify those people, intersected with Accessible `:view`, minus the
 sender. An explicit `recipients:` argument on `send_message` wins over the
-resolver. `after_send` runs after the line is saved, inside the same
-`Message.transaction` `SendMessagePersist` already opens. There is no group row
-lock on send. Use `after_send` to grant the sender on the conversation in that
-same commit. Both hooks run for the chat composer (`MessagesController#create` →
-`RecordingStudioMessages.send_message`) and for API / MCP send.
+resolver. `after_send` runs at the end of `write!`, inside the same
+`Message.transaction` `SendMessagePersist` already opens, before the notify job
+is enqueued. There is no group row lock on send. Use `after_send` to grant the
+sender on the conversation in that same commit. A non-callable `recipients:` or
+`after_send:` raises `ArgumentError`. Both hooks run for the chat composer
+(`MessagesController#create` → `RecordingStudioMessages.send_message`) and for
+API / MCP send.
 
 Trusted paths that must still grant under a locked mount wrap the call:
 

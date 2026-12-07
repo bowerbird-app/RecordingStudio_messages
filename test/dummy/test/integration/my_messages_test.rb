@@ -5,6 +5,7 @@ require "devise/test/integration_helpers"
 
 class MyMessagesTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include ActiveJob::TestHelper
 
   setup do
     load Rails.root.join("db/seeds.rb").to_s
@@ -333,6 +334,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
       notify: notify,
       url: "/my_messages"
     )
+    perform_notify_jobs if notify
     group
   end
 

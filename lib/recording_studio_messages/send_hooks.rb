@@ -21,7 +21,11 @@ module RecordingStudioMessages
     def callable(mount_recording, key)
       options = MountAccess.message_options(mount_recording&.parent_recording&.recordable_type)
       value = options[key]
-      value if value.respond_to?(:call)
+      return if value.nil?
+
+      raise ArgumentError, "#{key} must be callable" unless value.respond_to?(:call)
+
+      value
     end
   end
 end

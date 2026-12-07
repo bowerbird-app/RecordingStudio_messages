@@ -14,7 +14,7 @@ module RecordingStudioMessages
         @references = references
         @preview = preview
         @notification_type = notification_type
-        @recipients = recipients.nil? ? nil : Array(recipients)
+        @recipients = recipients
       end
 
       def call
@@ -25,8 +25,8 @@ module RecordingStudioMessages
 
       def write!
         message_recording = record_message
-        run_after_send!(message_recording)
         after_record!(message_recording)
+        notify.after_write!(message_recording)
         message_recording
       end
 
@@ -40,16 +40,6 @@ module RecordingStudioMessages
         stamp_last_message_at!(message_recording)
         mark_sender_read!(message_recording)
         attach_files!(message_recording)
-        notify_recipients!(message_recording)
-      end
-
-      def run_after_send!(message_recording)
-        SendHooks.run_after_send(
-          message: message_recording,
-          actor: @actor,
-          group: @group_recording,
-          mount: group_mount
-        )
       end
 
       def record_message
@@ -106,39 +96,17 @@ module RecordingStudioMessages
         raise RecordingStudioMessages::Error, Copy.t("errors.attach_failed")
       end
 
-      def notify_recipients!(message_recording)
-        recipients = resolved_recipients(message_recording)
-        return unless @notify
-        return if recipients == []
-
-        NotifyGrantedActorsJob.enqueue_after_commit(
-          deferred_notice(message_recording).merge(recipients: recipients)
-        )
-      end
-
-      def resolved_recipients(message_recording)
-        return @recipients unless @recipients.nil?
-
-        result = SendHooks.resolve_recipients(
-          message: message_recording,
-          actor: @actor,
-          group: @group_recording,
-          mount: group_mount
-        )
-        return if result.nil?
-
-        Array.wrap(result)
-      end
-
-      def deferred_notice(message_recording)
-        {
+      def notify
+        SendMessageNotify.new(
           group_recording: @group_recording,
-          message_recording: message_recording,
           actor: @actor,
-          body: @preview.presence || @body,
           url: @url,
-          notification_type: @notification_type
-        }
+          notify: @notify,
+          preview: @preview,
+          body: @body,
+          notification_type: @notification_type,
+          recipients: @recipients
+        )
       end
     end
   end

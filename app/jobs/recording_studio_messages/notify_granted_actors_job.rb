@@ -2,13 +2,19 @@
 
 module RecordingStudioMessages
   class NotifyGrantedActorsJob < ActiveJob::Base
+    LOCATE_ERRORS = [
+      ActiveRecord::RecordNotFound,
+      GlobalID::Locator::Error,
+      GlobalID::Locator::InvalidModelIdError
+    ].freeze
+
     def self.enqueue_after_commit(notice)
       RecordingStudioMessages::Message.connection.current_transaction.after_commit { enqueue(notice) }
     end
 
     def self.enqueue(notice)
       perform_later(**arguments_for(notice))
-    rescue StandardError => e
+    rescue ActiveJob::EnqueueError => e
       return unless defined?(Rails) && Rails.logger
 
       Rails.logger.error("[RecordingStudioMessages] notify job enqueue failed: #{e.class}: #{e.message}")
@@ -29,7 +35,7 @@ module RecordingStudioMessages
     def self.gid_list(recipients)
       return if recipients.nil?
 
-      Array(recipients).compact.map { |recipient| recipient.to_global_id.to_s }
+      Array.wrap(recipients).compact.map { |recipient| recipient.to_global_id.to_s }
     end
 
     def perform(group_recording_id:, message_recording_id:, actor_gid:, body:, url:, notification_type:,
@@ -69,14 +75,14 @@ module RecordingStudioMessages
       return if gid.blank?
 
       GlobalID::Locator.locate(gid)
-    rescue StandardError
+    rescue *LOCATE_ERRORS
       nil
     end
 
     def load_recipients(recipient_gids)
       return if recipient_gids.nil?
 
-      Array(recipient_gids).filter_map { |gid| locate_gid(gid) }
+      Array.wrap(recipient_gids).filter_map { |gid| locate_gid(gid) }
     end
   end
 end

@@ -24,28 +24,6 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes api, "def register_message_embed"
     assert_includes api, "def preview_text(body, references: [])"
     assert_includes api, "def send_message(...)"
-    persist = File.read(File.expand_path("../lib/recording_studio_messages/services/send_message_persist.rb", __dir__))
-    job = File.read(
-      File.expand_path("../app/jobs/recording_studio_messages/notify_granted_actors_job.rb", __dir__)
-    )
-    send_message = File.read(File.expand_path("../lib/recording_studio_messages/services/send_message.rb", __dir__))
-    controller = File.read(
-      File.expand_path("../app/controllers/recording_studio_messages/messages_controller.rb", __dir__)
-    )
-    hooks = File.read(File.expand_path("../lib/recording_studio_messages/send_hooks.rb", __dir__))
-
-    assert_includes send_message, "recipients: nil"
-    assert_includes persist, "NotifyGrantedActorsJob.enqueue_after_commit"
-    assert_includes persist, "SendHooks.run_after_send"
-    assert_includes persist, "SendHooks.resolve_recipients"
-    assert_includes persist, "Message.transaction"
-    refute_includes persist, "with_lock"
-    assert_includes controller, "def create"
-    assert_includes controller, "RecordingStudioMessages.send_message"
-    assert_includes hooks, "def resolve_recipients"
-    assert_includes hooks, "def run_after_send"
-    assert_includes job, "enqueue failed"
-    assert_includes job, "recipient_gids"
     assert_includes flow, "tags: contact_tags"
     assert_includes flow, "source: contact_source"
     assert_includes helper, "tags: nil"

@@ -5,6 +5,7 @@ require "devise/test/integration_helpers"
 
 class GuestMyMessagesTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include ActiveJob::TestHelper
 
   setup do
     @staff = user("Ada Staff")
@@ -23,6 +24,7 @@ class GuestMyMessagesTest < ActionDispatch::IntegrationTest
       actor: @staff,
       url: "/staff/message_center"
     )
+    perform_notify_jobs
   end
 
   teardown do

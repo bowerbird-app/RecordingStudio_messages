@@ -3,6 +3,8 @@
 require "test_helper"
 
 class SendMessageRecipientsTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @staff = User.create!(
       email: "staff-#{SecureRandom.hex(4)}@example.com",
@@ -38,7 +40,7 @@ class SendMessageRecipientsTest < ActiveSupport::TestCase
   end
 
   test "named recipients are notified and other granted actors are not" do
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Only Casey.",
       actor: @staff,
@@ -51,7 +53,7 @@ class SendMessageRecipientsTest < ActiveSupport::TestCase
   end
 
   test "a named actor without view access is dropped" do
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "No strangers.",
       actor: @staff,
@@ -64,7 +66,7 @@ class SendMessageRecipientsTest < ActiveSupport::TestCase
   end
 
   test "the sender is excluded even when named" do
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Not me.",
       actor: @staff,
@@ -76,7 +78,7 @@ class SendMessageRecipientsTest < ActiveSupport::TestCase
   end
 
   test "omitting recipients keeps today's granted-actor fan-out" do
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Everyone else.",
       actor: @staff
@@ -88,7 +90,7 @@ class SendMessageRecipientsTest < ActiveSupport::TestCase
   end
 
   test "an explicit empty recipients list notifies nobody" do
-    RecordingStudioMessages.send_message(
+    notify_send(
       group_recording: @group,
       body: "Silence.",
       actor: @staff,
@@ -101,6 +103,10 @@ class SendMessageRecipientsTest < ActiveSupport::TestCase
   end
 
   private
+
+  def notify_send(**kwargs)
+    RecordingStudioMessages.send_message(**kwargs).tap { perform_notify_jobs }
+  end
 
   def grant!(actor)
     result = RecordingStudioAccessible.grant_access(

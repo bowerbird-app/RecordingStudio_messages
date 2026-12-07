@@ -33,35 +33,11 @@ module RecordingStudioMessages
       private
 
       def other_granted_actors
-        notify_candidates.reject { |recipient| MessageNotice.same?(recipient, @actor) }
-      end
-
-      def notify_candidates
-        viewers = actors_with_effective_access
-        selected_recipients(viewers).select do |recipient|
-          viewers.any? { |viewer| MessageNotice.same?(viewer, recipient) }
-        end
-      end
-
-      def selected_recipients(viewers)
-        return Array(@recipients).compact unless @recipients.nil?
-        return viewers if inherited_group?
-
-        RecordingStudioMessages.granted_actors(@group_recording)
-      end
-
-      def inherited_group?
-        MountAccess.inherited?(@group_recording&.parent_recording)
-      end
-
-      def actors_with_effective_access
-        return [] unless defined?(RecordingStudioAccessible)
-        return [] if @group_recording.blank?
-
-        RecordingStudioAccessible.actors_with_access(
-          recording: @group_recording,
-          minimum_role: :view
-        ).filter_map(&:actor).uniq
+        NotifyRecipientList.call(
+          group_recording: @group_recording,
+          actor: @actor,
+          recipients: @recipients
+        )
       end
 
       def file_by_root(recipients)

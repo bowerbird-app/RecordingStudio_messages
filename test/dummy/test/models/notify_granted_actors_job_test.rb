@@ -5,9 +5,11 @@ require "test_helper"
 class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  setup do
-    @leave_notify_jobs_queued = true
+  # origin/main inline notify after commit, measured in this dummy with the same
+  # 2-member and 20-member setup. Slope is (queries_at_20 - queries_at_2) / 18.
+  MAIN_SEND_NOTIFY_PER_MEMBER_SLOPE = 31.0
 
+  setup do
     @staff = User.create!(
       email: "job-staff-#{SecureRandom.hex(4)}@example.com",
       password: "Password123!",
@@ -28,13 +30,6 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
     grant!(@customer)
   end
 
-  def after_setup
-    super
-    adapter = ActiveJob::Base.queue_adapter
-    adapter.perform_enqueued_jobs = false if adapter.respond_to?(:perform_enqueued_jobs=)
-    adapter.filter = nil if adapter.respond_to?(:filter=)
-  end
-
   test "send_message enqueues the notify job and does not notify inline" do
     assert_enqueued_with(job: RecordingStudioMessages::NotifyGrantedActorsJob) do
       RecordingStudioMessages.send_message(
@@ -46,7 +41,7 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
     end
 
     assert_nil notice_for(@customer)
-    perform_enqueued_jobs
+    perform_notify_jobs
     assert notice_for(@customer)
   end
 
@@ -83,7 +78,7 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
     )
     revoke!(@customer)
 
-    perform_enqueued_jobs
+    perform_notify_jobs
 
     assert_nil notice_for(@customer)
   end
@@ -93,7 +88,10 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
     previous = Rails.logger
     Rails.logger = Logger.new(io)
 
-    RecordingStudioMessages::NotifyGrantedActorsJob.stub(:perform_later, ->(*) { raise "queue down" }) do
+    RecordingStudioMessages::NotifyGrantedActorsJob.stub(
+      :perform_later,
+      ->(*) { raise ActiveJob::EnqueueError, "queue down" }
+    ) do
       message = RecordingStudioMessages.send_message(
         group_recording: @group,
         body: "Still saved.",
@@ -122,6 +120,32 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
 
     assert_equal small, large
     assert_operator small, :>, 0
+  end
+
+  test "send_message plus notify job query slope does not grow versus main" do
+    small_group, small_staff = conversation_with_members(2)
+    snapshot_send_and_job_queries(small_group, small_staff)
+    small = snapshot_send_and_job_queries(small_group, small_staff)
+
+    large_group, large_staff = conversation_with_members(20)
+    snapshot_send_and_job_queries(large_group, large_staff)
+    large = snapshot_send_and_job_queries(large_group, large_staff)
+
+    slope = (large - small) / 18.0
+    assert_operator small, :>, 0
+    assert_operator large, :>=, small
+    assert_operator slope, :<=, MAIN_SEND_NOTIFY_PER_MEMBER_SLOPE
+  end
+
+  test "naming only the sender does not enqueue the notify job" do
+    assert_no_enqueued_jobs(only: RecordingStudioMessages::NotifyGrantedActorsJob) do
+      RecordingStudioMessages.send_message(
+        group_recording: @group,
+        body: "Just me.",
+        actor: @staff,
+        recipients: [@staff]
+      )
+    end
   end
 
   private
@@ -176,6 +200,15 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
 
   def snapshot_send_queries(group, actor)
     ActiveRecord::Base.uncached { query_count { send_line(group, actor) } }
+  end
+
+  def snapshot_send_and_job_queries(group, actor)
+    ActiveRecord::Base.uncached do
+      query_count do
+        send_line(group, actor)
+        perform_notify_jobs
+      end
+    end
   end
 
   def send_line(group, actor)

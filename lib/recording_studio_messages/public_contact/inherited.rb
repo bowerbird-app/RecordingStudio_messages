@@ -60,14 +60,22 @@ module RecordingStudioMessages
       def notify_resolver_recipients(group, message, contact, body, recipients)
         return if message.blank?
 
-        Services::NotifyGrantedActors.call(
+        people = Array.wrap(recipients).compact
+        return if people.empty?
+
+        NotifyGrantedActorsJob.enqueue_after_commit(
+          inherited_notice(group, message, contact, body).merge(recipients: people)
+        )
+      end
+
+      def inherited_notice(group, message, contact, body)
+        {
           group_recording: group,
           message_recording: message,
           actor: contact,
           body: body.to_s.truncate(120),
-          url: RecordingStudioMessages::Engine.routes.url_helpers.message_group_path(group),
-          recipients: Array(recipients).compact
-        )
+          url: RecordingStudioMessages::Engine.routes.url_helpers.message_group_path(group)
+        }
       end
     end
   end

@@ -8,7 +8,6 @@ class SendHooksTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   setup do
-    @leave_notify_jobs_queued = true
     @original_options = RecordingStudio.capability_options(:messages, for: Workspace)
     @staff = User.create!(
       email: "hooks-staff-#{SecureRandom.hex(4)}@example.com",
@@ -41,13 +40,6 @@ class SendHooksTest < ActionDispatch::IntegrationTest
     restore_workspace_messages_options!
   end
 
-  def after_setup
-    super
-    adapter = ActiveJob::Base.queue_adapter
-    adapter.perform_enqueued_jobs = false if adapter.respond_to?(:perform_enqueued_jobs=)
-    adapter.filter = nil if adapter.respond_to?(:filter=)
-  end
-
   test "the service path uses the mount recipients resolver" do
     calls = []
     configure_hooks!(
@@ -62,7 +54,7 @@ class SendHooksTest < ActionDispatch::IntegrationTest
       body: "Service resolver.",
       actor: @staff
     )
-    perform_enqueued_jobs
+    perform_notify_jobs
 
     assert_equal 1, calls.size
     message, actor, group, mount = calls.first
@@ -92,7 +84,7 @@ class SendHooksTest < ActionDispatch::IntegrationTest
     post recording_studio_messages.message_group_messages_path(@group), params: {
       message: { body: "Controller hooks." }
     }
-    perform_enqueued_jobs
+    perform_notify_jobs
 
     assert_response :redirect
     assert_equal 1, recipient_calls.size
@@ -118,7 +110,7 @@ class SendHooksTest < ActionDispatch::IntegrationTest
       body: "Default set.",
       actor: @staff
     )
-    perform_enqueued_jobs
+    perform_notify_jobs
 
     assert_notified @customer
     assert_notified @extra
@@ -150,7 +142,7 @@ class SendHooksTest < ActionDispatch::IntegrationTest
       actor: @staff,
       recipients: [@customer]
     )
-    perform_enqueued_jobs
+    perform_notify_jobs
 
     assert_notified @customer
     refute_notified @extra
@@ -191,13 +183,54 @@ class SendHooksTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_jobs(only: RecordingStudioMessages::NotifyGrantedActorsJob)
   end
 
+  test "a non-callable recipients hook raises ArgumentError" do
+    configure_hooks!(recipients: "everyone")
+
+    error = assert_raises(ArgumentError) do
+      RecordingStudioMessages.send_message(
+        group_recording: @group,
+        body: "Nope.",
+        actor: @staff
+      )
+    end
+
+    assert_equal "recipients must be callable", error.message
+  end
+
+  test "a non-callable after_send hook raises ArgumentError" do
+    configure_hooks!(after_send: "later")
+
+    error = assert_raises(ArgumentError) do
+      RecordingStudioMessages.send_message(
+        group_recording: @group,
+        body: "Nope.",
+        actor: @staff
+      )
+    end
+
+    assert_equal "after_send must be callable", error.message
+  end
+
+  test "notify false does not resolve recipients" do
+    configure_hooks!(recipients: "everyone")
+
+    message = RecordingStudioMessages.send_message(
+      group_recording: @group,
+      body: "Quiet write.",
+      actor: @staff,
+      notify: false
+    )
+
+    assert_equal "Quiet write.", message.recordable.body
+  end
+
   test "with no hooks send_message still notifies every other granted actor" do
     RecordingStudioMessages.send_message(
       group_recording: @group,
       body: "Unchanged.",
       actor: @staff
     )
-    perform_enqueued_jobs
+    perform_notify_jobs
 
     assert_notified @customer
     assert_notified @extra

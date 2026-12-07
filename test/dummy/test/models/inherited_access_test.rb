@@ -3,6 +3,8 @@
 require "test_helper"
 
 class InheritedAccessTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @previous_actor = Current.actor
     @owner = User.create!(
@@ -152,6 +154,7 @@ class InheritedAccessTest < ActiveSupport::TestCase
     RecordingStudioMessages.send_message(
       group_recording: group, body: "The team should hear this.", actor: @owner
     )
+    perform_notify_jobs
 
     assert personal_for(mount_only), "#{mount_only.name} should get a personal notice"
     assert_nil message_received_for(mount_only)
@@ -175,6 +178,7 @@ class InheritedAccessTest < ActiveSupport::TestCase
     RecordingStudioMessages.send_message(
       group_recording: group, body: "Direct grants only.", actor: @owner
     )
+    perform_notify_jobs
 
     assert personal_for(customer), "#{customer.name} should get a personal notice"
     assert_nil message_received_for(customer)
