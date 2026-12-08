@@ -17,17 +17,27 @@ module RecordingStudioMessages
         Outcome.new(group_recording: group)
       end
 
-      def fulfill!(mount:, contact:, title:, body:, recipients:, tags:)
-        return fulfill_inherited!(mount:, contact:, title:, body:, recipients:, tags:) if MountAccess.inherited?(mount)
+      def fulfill!(mount:, contact:, title:, body:, recipients:, tags:, intent: nil)
+        return intent.group_recording if intent&.fulfilled?
+        if MountAccess.inherited?(mount)
+          return fulfill_inherited!(mount:, contact:, title:, body:, recipients:, tags:, intent:)
+        end
 
         opener = opener_among(mount, recipients)
         raise Error, Copy.t("errors.no_recipient") if opener.nil?
 
         ActiveRecord::Base.transaction do
-          group = open_contact_group(mount, opener, contact, title, recipients, tags: tags)
-          send_contact_message(group, contact, body)
-          group
+          deliver_member_contact(mount:, contact:, title:, body:, recipients:, tags:, intent:, opener:)
         end
+      end
+
+      def deliver_member_contact(mount:, contact:, title:, body:, recipients:, tags:, intent:, opener:)
+        PublicContactSend.claim!(mount:, intent:)
+        return intent.group_recording if intent&.reload&.fulfilled?
+
+        group = open_contact_group(mount, opener, contact, title, recipients, tags: tags)
+        send_contact_message(group, contact, body)
+        group
       end
 
       def open_contact_group(mount, opener, contact, title, recipients, tags:)

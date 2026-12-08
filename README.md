@@ -156,6 +156,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.51.0
+
+Messages `0.51.0` adds `contact` to the `:press_center` preset and a shared public-contact rate limit.
+
+1. Install Messages `0.51.0`. Hosts need `recording_studio_api` >= `1.28.0`. The contact endpoint uses `target: :public_published`. Hosts must set `config.root_type` on each API (required since API 1.26). Hosts must remove `api_management_authorization_required`. The dummy sets `config.root_type` to `"Workspace"`.
+2. Run `db/migrate/20261208120000_create_recording_studio_messages_public_contact_sends.rb`. Dependents such as featured_in must install this version and run that migration. The table is `recording_studio_messages_public_contact_sends`.
+3. Leave `public_contact_rate_limit` and `public_contact_rate_window` unset for 5 messages per hour per press center mount, or set them.
+4. Place `contact` with the `:press_center` preset. Register `RecordingStudioApi.register_public_target_check` for the published parent type. Recipients stay on `public_contact_recipient_resolver`.
+
 ### Upgrading to 0.50.1
 
 Messages `0.50.1` preloads the latest message's events and actors for inbox rows. Titles, previews, senders, unread dots, and avatars stay the same. A longer inbox does not add a query per row.
@@ -1244,8 +1253,26 @@ RecordingStudioMessages.configure do |config|
   config.public_contact_sign_in_after_verification = false
   config.public_contact_success_redirect_url = nil
   config.public_contact_success_redirect_label = nil
+  config.public_contact_rate_limit = 5
+  config.public_contact_rate_window = 1.hour
 end
 ```
+
+`PublicContact.fulfill!` counts each fulfilled send in `recording_studio_messages_public_contact_sends`. The web form and the API share that count. The default is 5 messages per mount per hour. Completing the same `PublicContactIntent` again does not count a second time. Over the limit, the form and the API both say "You've sent too many messages to this press center. Try again later." The API status is 422.
+
+### Contact over the API
+
+The `:press_center` preset places `POST /recording_studio_api/api/v1/<at>/:id/contact` as `<at>_contact`. The path id is the parent recording. The placement key selects its message mount. For the dummy mailbox that key is `inbox`.
+
+`body` is required. `tag_token` is optional and is the same signed token `public_contact_form` writes. The action verifies it with `PublicContact::TagToken` and passes the recordings to `begin_public_contact` as `tags:`. It does not accept a raw tags hash or a recipients list.
+
+An MCP OAuth user token passes the person as `current_actor` (`access_grant.actor`). The action fulfills immediately and does not email a code. A request with no bearer is 401. A client-credentials token with no person, and a grant with no actor, are refused with "Sign in to contact this press center." before `begin_public_contact` runs.
+
+A success returns `conversation` and `message`. Each has `id`, `type`, `root_id`, `parent_id`, and `created_at`. The conversation also has `title`. The message also has `body`.
+
+A caller outside the parent's workspace needs `:view` on their own workspace, and the parent must pass the host's `register_public_target_check`. A parent in the caller's workspace needs `:view` on that parent. That `:view` role does not list other conversations or send into an existing group. Sending into a group still needs Accessible `:edit` on that MessageGroup. A missing, unpublished, or wrong-type parent is 404 `not_found`. A cross-workspace id returns the same body as an id that does not exist. The message is "We couldn't find that item, or you don't have access to it." The rate limit is 422 `invalid_input`.
+
+Messages does not register the published check. Press Centers does. Recipients still come from `public_contact_recipient_resolver`.
 
 ### After the message is sent
 
@@ -1385,8 +1412,8 @@ The dummy proves two mounts at once:
 - `support` on Studio Workspace → Staff message center (`/staff/message_center`) lands on the conversation list
 - `inbox` on the Site mailbox → Inbox (`/inbox`) lands on the conversation list (one row)
 
-The dummy mounts Recording Studio API at `/recording_studio_api`.
-Home also has a Contact button to that inbox's public form, and an Admin button. Admin is on `v2.20.0` and mounts Site Settings (`v0.6.0`) and Terms and Conditions (`v0.22.0`). Publishable is on `v1.5.0` and serves public `/terms/:uuid/:slug` and `/privacy/:uuid/:slug`. Root Switchable is on `v0.17.0` and uses the Recording Studio default layout. The switch page needs Accessible `:view` on the current root. Users is on `v0.47.0` so public contact can use its code screen. `config.mail_from` is `messages@example.com`. Cache is `v0.8.0`. Recording Studio is on `v7.8.0`. The dummy sets `config.authorize_write` so a present actor may write, including a new root. Accessible is on `v0.65.2`. The dummy `admin_root_resolver` returns the Studio Workspace root so Accessible's page authorizer can allow an admin grant there. Attachable is on `v0.34.0` and needs Moveable `v6.1.0`. Recording Studio API is on `v1.21.2`. The dummy registers `RecordingStudioApi::AdminApi` only when `admin_root_recordable_type_names` is present, which is what core 7.3 requires before that class declares. Notifications through `0.19` and Users through `0.31` still register `:id` endpoints without a recordable type, so the dummy opts those callers out and leaves the Messages endpoints scoped. Notifications is on `v0.25.0`. Metrics is on `v0.10.0`. Logs is on `v0.9.0` because Admin loads it. Icons is on `v0.5.0`. Trashable is on `v1.3.0` and registers the kept filter. The dummy schema has `purge_at` and `recording_studio_events.root_recording_id`. Kept queries use `Recording.kept` and `RecordingStudio.kept_sql`. Internationalization is on `v0.3.0` and is dummy-only. Flatpack is on `v0.2.0`. `view_component` is `4.19.0`. The messages gemspec requires `recording_studio >= 7.0, < 8.0`, `flat_pack >= 0.1.349`, `recording_studio_accessible >= 0.44.0, < 1.0`, `recording_studio_attachable >= 0.28.0, < 1.0`, `recording_studio_metrics >= 0.9.0, < 1.0`, and `recording_studio_notifications >= 0.25.0, < 1`. Terms registers `Section` and `Clause`, and Terms documents live under the shared `Library` root. Seeds create roots with `create_root_recording!`. The table is the dummy lock. The root Gemfile pins the same family tags.
+The dummy mounts Recording Studio API at `/recording_studio_api`. Its initializer sets `config.root_type` to `"Workspace"` and does not set `api_management_authorization_required`. Hosts need `recording_studio_api` >= `1.28.0`, must set `config.root_type` (required since API 1.26), and must remove `api_management_authorization_required`.
+Home also has a Contact button to that inbox's public form, and an Admin button. Admin is on `v2.20.0` and mounts Site Settings (`v0.6.0`) and Terms and Conditions (`v0.22.0`). Publishable is on `v1.5.0` and serves public `/terms/:uuid/:slug` and `/privacy/:uuid/:slug`. Root Switchable is on `v0.17.0` and uses the Recording Studio default layout. The switch page needs Accessible `:view` on the current root. Users is on `v0.47.0` so public contact can use its code screen. `config.mail_from` is `messages@example.com`. Cache is `v0.8.0`. Recording Studio is on `v7.8.0`. The dummy sets `config.authorize_write` so a present actor may write, including a new root. Accessible is on `v0.65.2`. The dummy `admin_root_resolver` returns the Studio Workspace root so Accessible's page authorizer can allow an admin grant there. Attachable is on `v0.34.0` and needs Moveable `v6.1.0`. Recording Studio API is on `v1.28.0`. The dummy registers `RecordingStudioApi::AdminApi` only when `admin_root_recordable_type_names` is present, which is what core 7.3 requires before that class declares. Notifications through `0.19` and Users through `0.31` still register `:id` endpoints without a recordable type, so the dummy opts those callers out and leaves the Messages endpoints scoped. Notifications is on `v0.25.0`. Metrics is on `v0.10.0`. Logs is on `v0.9.0` because Admin loads it. Icons is on `v0.5.0`. Trashable is on `v1.3.0` and registers the kept filter. The dummy schema has `purge_at` and `recording_studio_events.root_recording_id`. Kept queries use `Recording.kept` and `RecordingStudio.kept_sql`. Internationalization is on `v0.3.0` and is dummy-only. Flatpack is on `v0.2.0`. `view_component` is `4.19.0`. The messages gemspec requires `recording_studio >= 7.0, < 8.0`, `flat_pack >= 0.1.349`, `recording_studio_accessible >= 0.44.0, < 1.0`, `recording_studio_attachable >= 0.28.0, < 1.0`, `recording_studio_metrics >= 0.9.0, < 1.0`, and `recording_studio_notifications >= 0.25.0, < 1`. Terms registers `Section` and `Clause`, and Terms documents live under the shared `Library` root. Seeds create roots with `create_root_recording!`. The table is the dummy lock. The root Gemfile pins the same family tags.
 
 Seeds add **Studio help** and **Launch notes** on support, **Site inbox** on the mailbox, Ada Staff, Casey Patron, the Relay agent, lines in each message center, and a hero-still attachment on the inbox. An empty conversation stays on the support mount so `+ Access` can be shown when opened by URL.
 
@@ -1403,7 +1430,7 @@ Seeds add **Studio help** and **Launch notes** on support, **Site inbox** on the
 | `recording_studio_cache` (host pin for Users / Root Switchable) | `~> 0.8` | `v0.8.0` | `0.8.0` |
 | `recording_studio_admin` (dummy host only) | `~> 2.20` | `v2.20.0` | `2.20.0` |
 | `recording_studio_logs` (Admin loads it) | `~> 0.9` | `v0.9.0` | `0.9.0` |
-| `recording_studio_api` (Attachable and the dummy) | `~> 1.21` | `v1.21.2` | `1.21.2` |
+| `recording_studio_api` (Attachable and the dummy) | `~> 1.28` | `v1.28.0` | `1.28.0` |
 
 There is no `recording_studio_flatpack` gem. The UI kit is `flat_pack` from [github.com/bowerbird-app/flatpack](https://github.com/bowerbird-app/flatpack). Use the live kit at [https://flatpack.bowerbird.io/](https://flatpack.bowerbird.io/).
 

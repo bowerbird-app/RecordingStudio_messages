@@ -5,8 +5,11 @@ module RecordingStudioMessages
     class << self
       private
 
-      def fulfill_inherited!(mount:, contact:, title:, body:, recipients:, tags:)
+      def fulfill_inherited!(mount:, contact:, title:, body:, recipients:, tags:, intent: nil)
         ActiveRecord::Base.transaction do
+          PublicContactSend.claim!(mount:, intent:)
+          return intent.group_recording if intent&.reload&.fulfilled?
+
           group = open_inherited_contact_group(mount, contact, title, tags)
           message = send_contact_message(group, contact, body, notify: false)
           notify_resolver_recipients(group, message, contact, body, recipients)

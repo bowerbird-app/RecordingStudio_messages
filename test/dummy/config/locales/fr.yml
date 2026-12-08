@@ -132,6 +132,8 @@ fr:
         users_required: Le contact public a besoin des codes e-mail Recording Studio Users.
         no_recipient: Personne ne peut recevoir ce message.
         not_enabled: Le contact public n’est pas activé sur ce bureau.
+        sign_in_to_contact: Connectez-vous pour écrire à ce centre de presse.
+        public_contact_rate_limited: Vous avez envoyé trop de messages à ce centre de presse. Réessayez plus tard.
         write_or_attach: Écrivez quelque chose ou joignez quelque chose
         cannot_send_conversation: Vous ne pouvez pas envoyer dans cette conversation
         attach_failed: Impossible de joindre ce fichier

@@ -28,7 +28,7 @@ gem "recording_studio_user", ">= 0.39.0", github: "bowerbird-app/RecordingStudio
 gem "view_component", "4.19.0"
 
 # Attachable depends on Recording Studio API, which depends on Moveable, Icons, and Redis.
-gem "recording_studio_api", "~> 1.21", github: "bowerbird-app/RecordingStudio_api", tag: "v1.21.2"
+gem "recording_studio_api", "~> 1.28", github: "bowerbird-app/RecordingStudio_api", tag: "v1.28.0"
 gem "recording_studio_icons", "~> 0.5", github: "bowerbird-app/RecordingStudio_icons", tag: "v0.5.0"
 gem "recording_studio_moveable", "~> 6.1", github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.1.0"
 gem "redis", "~> 5.3"

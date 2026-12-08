@@ -12,7 +12,8 @@ module RecordingStudioMessages
         send_message: Api::ToolDescriptions::SEND_FORMAT,
         rename_group: Api::ToolDescriptions::RENAME_FORMAT,
         mark_read: Api::ToolDescriptions::MARK_READ_FORMAT,
-        unread_count: Api::ToolDescriptions::UNREAD_COUNT_FORMAT
+        unread_count: Api::ToolDescriptions::UNREAD_COUNT_FORMAT,
+        contact: Api::ToolDescriptions::CONTACT_FORMAT
       }.freeze
 
       MY_MESSAGES = {

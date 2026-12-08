@@ -31,7 +31,12 @@ class ApiToolDescriptionsTest < Minitest::Test
     unread_count:
       "Count unread conversations on this press center's message center. Uses the same " \
       "conversations as the list, including access inherited on that message center. " \
-      "Needs view access. Returns unread_count."
+      "Needs view access. Returns unread_count.",
+    contact:
+      "Contact this published press center. Pass body. " \
+      "Pass tag_token when the host signed a kit tag. " \
+      "The signed-in caller is the sender. This sends now and does not email a code. " \
+      "Needs view access. Returns the new conversation and the new message."
   }.freeze
 
   CONSTANTS = {
@@ -41,7 +46,8 @@ class ApiToolDescriptionsTest < Minitest::Test
     send_message: :SEND,
     rename_group: :RENAME,
     mark_read: :MARK_READ,
-    unread_count: :UNREAD_COUNT
+    unread_count: :UNREAD_COUNT,
+    contact: :CONTACT
   }.freeze
 
   FORMATS = {
@@ -51,7 +57,8 @@ class ApiToolDescriptionsTest < Minitest::Test
     send_message: :SEND_FORMAT,
     rename_group: :RENAME_FORMAT,
     mark_read: :MARK_READ_FORMAT,
-    unread_count: :UNREAD_COUNT_FORMAT
+    unread_count: :UNREAD_COUNT_FORMAT,
+    contact: :CONTACT_FORMAT
   }.freeze
 
   def test_list_descriptions_name_each_other

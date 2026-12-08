@@ -41,10 +41,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_api.git
-  revision: 758371de7752a7893d1614e6ea477b2f71c30063
-  tag: v1.21.2
+  revision: 88e807c9245ffbf3c25698cf17ae93ac4d177813
+  tag: v1.28.0
   specs:
-    recording_studio_api (1.21.2)
+    recording_studio_api (1.28.0)
       flat_pack (>= 0.1.356, < 2.0)
       rails (~> 8.1.0)
       recording_studio (>= 7.7.0, < 8.0)
@@ -237,7 +237,7 @@ GIT
 PATH
   remote: ../..
   specs:
-    recording_studio_messages (0.50.1)
+    recording_studio_messages (0.51.0)
       flat_pack (>= 0.1.349)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
@@ -249,7 +249,7 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
-    action_text-trix (2.1.19)
+    action_text-trix (2.1.20)
       railties
     actioncable (8.1.4.1)
       actionpack (= 8.1.4.1)
@@ -754,7 +754,7 @@ DEPENDENCIES
   recording_studio (~> 7.8)!
   recording_studio_accessible (~> 0.65)!
   recording_studio_admin (~> 2.20)!
-  recording_studio_api (~> 1.21)!
+  recording_studio_api (~> 1.28)!
   recording_studio_attachable (~> 0.34)!
   recording_studio_cache (~> 0.8)!
   recording_studio_icons (~> 0.5)!
@@ -784,7 +784,7 @@ DEPENDENCIES
   web-console
 
 CHECKSUMS
-  action_text-trix (2.1.19) sha256=7012f59421009cf284aa651294896414d653a61a2417c9b8714c8476d2f74009
+  action_text-trix (2.1.20) sha256=c481f3feb5d34babcc3b6aab78a35e03d9b03eed3c48692f8bab5a2b1e07fc34
   actioncable (8.1.4.1) sha256=007670f7297973e94809e9f32a56624a7aa60b6e9d6696cd078064ce86d1c7fc
   actionmailbox (8.1.4.1) sha256=18b43dd842bf3a3e31b8e38b7917c21e48c128fc8b263c893481cc66ee1a8f78
   actionmailer (8.1.4.1) sha256=a7b71dedf744e48dd6751e97350634edce9a2f7beeceac332dcccb91729ad066
@@ -922,13 +922,13 @@ CHECKSUMS
   recording_studio (7.8.0)
   recording_studio_accessible (0.65.2)
   recording_studio_admin (2.20.0)
-  recording_studio_api (1.21.2)
+  recording_studio_api (1.28.0)
   recording_studio_attachable (0.34.0)
   recording_studio_cache (0.8.0)
   recording_studio_icons (0.5.0)
   recording_studio_internationalization (0.3.0)
   recording_studio_logs (0.9.0)
-  recording_studio_messages (0.50.1)
+  recording_studio_messages (0.51.0)
   recording_studio_metrics (0.10.0)
   recording_studio_moveable (6.1.0)
   recording_studio_notifications (0.25.0)

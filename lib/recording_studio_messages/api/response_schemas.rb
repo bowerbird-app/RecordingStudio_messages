@@ -45,8 +45,8 @@ module RecordingStudioMessages
         { type: "array", description:, items: item }
       end
 
-      def entry(description, properties)
-        { description:, schema: object(description, properties) }
+      def entry(description, properties = nil, **fields)
+        { description:, schema: object(description, properties || fields) }
       end
 
       def conversation_page(description)
@@ -111,9 +111,11 @@ module RecordingStudioMessages
           "The conversation after it is marked read. The response has no read cursor.",
           CONVERSATION_FIELDS
         ),
-        count_unread_my_messages: entry(
-          "How many of your conversations are unread.",
-          UNREAD_FIELDS
+        count_unread_my_messages: entry("How many of your conversations are unread.", UNREAD_FIELDS),
+        contact: entry(
+          "The conversation and message created for this contact.",
+          conversation: object("The new conversation.", CONVERSATION_FIELDS),
+          message: object("The new message.", MESSAGE_FIELDS)
         )
       }.freeze
     end

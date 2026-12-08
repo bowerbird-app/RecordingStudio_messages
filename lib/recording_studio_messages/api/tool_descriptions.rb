@@ -39,6 +39,7 @@ module RecordingStudioMessages
       RENAME = format(RENAME_FORMAT, **API_FILL).freeze
       MARK_READ = format(MARK_READ_FORMAT, **API_FILL).freeze
       UNREAD_COUNT = format(UNREAD_COUNT_FORMAT, **API_FILL).freeze
+      CONTACT = format(CONTACT_FORMAT, **API_FILL).freeze
 
       MESSAGE_MOUNT = MESSAGE_MOUNT_FORMAT
       MESSAGE_GROUP = format(MESSAGE_GROUP_FORMAT, **API_FILL).freeze
