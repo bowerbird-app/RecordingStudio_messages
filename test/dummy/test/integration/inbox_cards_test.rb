@@ -39,4 +39,55 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Did the press stills land?"
     refute_includes response.body, "Site inbox"
   end
+
+  test "inbox card rows open the conversation as a full page" do
+    sign_in @staff
+    get dummy_inbox_cards_path
+
+    assert_response :success
+    mine = recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
+    mount = recording_studio_messages.message_group_path(DummyCatalog.inbox_group_recording)
+
+    assert_select "[data-inbox-card=mine] a[href=?][data-turbo-frame=_top]", mine
+    assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]", mount
+    refute_select "[data-inbox-card] a[data-turbo-stream]"
+    refute_select "[data-inbox-card] a[data-turbo-frame=?]", "messages-message-center-panel"
+
+    mine_link = css_select("[data-inbox-card=mine] a[href=?]", mine).first
+    mount_link = css_select("[data-inbox-card=mount] a[href=?]", mount).first
+    assert_nil mine_link["aria-current"]
+    assert_nil mount_link["aria-current"]
+
+    get mine
+    assert_response :success
+    assert_includes response.body, "Studio help"
+
+    get mount
+    assert_response :success
+    assert_includes response.body, "Site inbox"
+  end
+
+  test "my messages sidebar rows still request a turbo stream" do
+    sign_in @staff
+    mine = recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
+
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_select "[data-flat-pack--chat-layout-target=sidebar] a[href=?][data-turbo-stream]", mine
+    refute_select "[data-flat-pack--chat-layout-target=sidebar] a[href=?][data-turbo-frame=_top]", mine
+  end
+
+  test "message center sidebar rows still target the panel frame" do
+    sign_in @staff
+    mount = recording_studio_messages.message_group_path(DummyCatalog.support_group_recording)
+
+    get staff_message_center_path
+
+    assert_response :success
+    assert_select "[data-flat-pack--chat-layout-target=sidebar] a[href=?][data-turbo-frame=?]",
+                  mount,
+                  "messages-message-center-panel"
+    refute_select "[data-flat-pack--chat-layout-target=sidebar] a[href=?][data-turbo-stream]", mount
+  end
 end
