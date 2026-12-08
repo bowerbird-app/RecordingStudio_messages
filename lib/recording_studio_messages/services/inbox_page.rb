@@ -84,7 +84,7 @@ module RecordingStudioMessages
                                     parent_recording_id: group_ids,
                                     recordable_type: RecordingStudioMessages::MESSAGE_TYPE
                                   )
-                                  .includes(:recordable, :root_recording)
+                                  .includes(:recordable, :root_recording, events: :actor)
                                   .order(Arel.sql(LATEST_MESSAGE_ORDER))
       end
 

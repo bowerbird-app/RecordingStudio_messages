@@ -85,10 +85,22 @@ class InboxPageTest < ActiveSupport::TestCase
       latest = page.latest_for(group)
       assert_predicate latest.association(:root_recording), :loaded?
       assert_predicate latest.association(:recordable), :loaded?
+      events = latest.association(:events)
+      assert_predicate events, :loaded?
+      created = events.target.select { |event| event.action == "created" }
+      assert_predicate created, :any?
+      assert created.all? { |event| event.association(:actor).loaded? }
       assert_equal ruby_latest_id(group), latest.id
     end
 
     assert_equal 0, query_names { groups.each { |group| page.latest_for(group).root_recording.id } }.size
+    assert_equal 0, query_names {
+      groups.each do |group|
+        page.latest_for(group).association(:events).target.each do |event|
+          event.association(:actor).target
+        end
+      end
+    }.size
   end
 
   test "one distinct-on query loads the latest line however many lines a group has" do
