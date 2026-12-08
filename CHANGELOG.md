@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-08
+
+Placed messages API actions declare a 200 JSON response schema, so MCP docs show each tool's output.
+
+### Added
+
+- `RecordingStudioMessages::Api.place` sets `openapi[:responses]` `200` for every Catalog action. The schema is the JSON that the handler returns. Shared shapes are a conversation (`id`, `type`, `root_id`, `parent_id`, `created_at`, `title`), a message (those recording fields plus `body`), a conversation list (`records`, `after_id`), a message list (`records`), an unread count (`unread_count`), and the conversation after mark read (the conversation fields, with no read cursor). A field that can be null uses a type array that includes null. Each object sets `additionalProperties` to true.
+
+### Upgrade notes
+
+Bump to **0.50.0**. There is no Messages migration. No action is needed. Bump the pin to see the schemas in OpenAPI and MCP docs. Tool names, routes, inputs, handlers, and access are unchanged.
+
 ## [0.49.0] - 2026-12-07
 
 `send_message` can name who is notified, that fan-out runs in a job after commit, and a mount can supply send hooks.

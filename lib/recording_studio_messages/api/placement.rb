@@ -4,6 +4,7 @@ require_relative "actions"
 require_relative "catalog"
 require_relative "mount_binding"
 require_relative "presets"
+require_relative "response_schemas"
 require_relative "types"
 
 module RecordingStudioMessages
@@ -181,7 +182,7 @@ module RecordingStudioMessages
       SERIALIZER = ->(result) { result }
       Endpoint = Data.define(
         :name, :verb, :path, :handler, :role, :recordable_type,
-        :fields, :title, :description, :tags, :tag_group, :id_description
+        :fields, :title, :description, :tags, :tag_group, :id_description, :action
       )
 
       def self.build(placement, action)
@@ -207,6 +208,7 @@ module RecordingStudioMessages
         document[:tag] = { group: endpoint.tag_group } if endpoint.tag_group.present?
         parameters = path_parameters(endpoint)
         document[:parameters] = parameters if parameters
+        document[:responses] = ResponseSchemas.responses_for(endpoint.action)
         document
       end
 
@@ -232,7 +234,7 @@ module RecordingStudioMessages
           role: @spec.fetch(:role), recordable_type: recordable_type,
           fields: Catalog.conversation_fields(@action, parent: @placement.parent?),
           title: title, description: description,
-          tags: @placement.tags, tag_group: @placement.tag_group, id_description: id_description
+          tags: @placement.tags, tag_group: @placement.tag_group, id_description:, action: @action
         )
       end
 

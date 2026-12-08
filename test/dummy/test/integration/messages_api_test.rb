@@ -569,7 +569,96 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "each placed action returns the keys its 200 schema names" do
+    mine = granted_conversation("Schema desk", @editor_client, :edit)
+    parent = @mailbox_recording.id
+    person = [{ type: "User", id: @viewer.id.to_s }]
+    calls = placed_success_calls(mine, parent, person)
+
+    assert_equal placed_response_names.sort, calls.keys.map(&:to_s).sort
+    calls.each do |name, (method, path, token, params)|
+      body = call(method, path, token, params)
+      assert_response :success, "#{name} #{response.status} #{response.body}"
+      schema = response_schema(name)
+      assert_equal true, schema.fetch(:additionalProperties), name.to_s
+      assert_equal property_names(schema).sort, body.keys.sort, name.to_s
+      assert_record_keys(name, body, schema)
+    end
+  end
+
   private
+
+  def placed_success_calls(mine, parent, person)
+    {
+      support_list_requests: [:get, "/support/conversations", @editor_token, {}],
+      support_open_request: [:post, "/support/conversations", @admin_token, { title: "Schema request" }],
+      support_read_messages: [:get, "/support/conversations/#{@group.id}/messages", @editor_token, {}],
+      support_reply: [
+        :post, "/support/conversations/#{@group.id}/send_message", @editor_token, { body: "Schema reply" }
+      ],
+      support_mark_read: [:post, "/support/conversations/#{@group.id}/mark_read", @editor_token, {}],
+      support_unread_count: [:get, "/support/unread_count", @editor_token, {}],
+      press_centers_list_conversations: [:get, "/press_centers/#{parent}/conversations", @editor_token, {}],
+      press_centers_start_conversation: [
+        :post, "/press_centers/#{parent}/conversations", @editor_token,
+        { body: "Schema opening.", recipients: person }
+      ],
+      press_centers_read_messages: [
+        :get, "/press_centers/#{parent}/messages", @editor_token, { conversation_id: @inbox_group.id }
+      ],
+      press_centers_reply_message: [
+        :post, "/press_centers/#{parent}/send_message", @editor_token,
+        { conversation_id: @inbox_group.id, body: "Schema desk line" }
+      ],
+      press_centers_rename_conversation: [
+        :post, "/press_centers/#{parent}/rename_group", @editor_token,
+        { conversation_id: @inbox_group.id, title: "Schema rename" }
+      ],
+      press_centers_mark_read: [
+        :post, "/press_centers/#{parent}/mark_read", @editor_token, { conversation_id: @inbox_group.id }
+      ],
+      press_centers_unread_count: [:get, "/press_centers/#{parent}/unread_count", @editor_token, {}],
+      list_my_messages: [:get, "/my_messages/conversations", @editor_token, {}],
+      read_my_messages: [:get, "/my_messages/conversations/#{mine.id}/messages", @editor_token, {}],
+      send_my_message: [
+        :post, "/my_messages/conversations/#{mine.id}/send_message", @editor_token, { body: "Schema inbox line" }
+      ],
+      mark_my_message_read: [:post, "/my_messages/conversations/#{mine.id}/mark_read", @editor_token, {}],
+      count_unread_my_messages: [:get, "/my_messages/unread_count", @editor_token, {}]
+    }
+  end
+
+  def placed_response_names
+    support = RecordingStudioMessages::Api::Presets::SUPPORT
+    press = RecordingStudioMessages::Api::Presets::PRESS_CENTER
+    inbox = RecordingStudioMessages::Api::Presets::MY_MESSAGES
+    prefixed(support, "support") + prefixed(press, "press_centers") + inbox.actions.map(&:to_s)
+  end
+
+  def prefixed(preset, at)
+    preset.actions.map { |action| "#{at}_#{preset.names.fetch(action)}" }
+  end
+
+  def response_schema(name)
+    endpoint = RecordingStudioApi.registered_endpoint(name)
+    endpoint.openapi.fetch(:responses).fetch(:"200").dig(:content, :"application/json", :schema)
+  end
+
+  def property_names(schema)
+    schema.fetch(:properties).keys.map(&:to_s)
+  end
+
+  def assert_record_keys(name, body, schema)
+    records = body["records"]
+    return unless records
+
+    refute_empty records, name.to_s
+    item = schema.fetch(:properties).fetch(:records).fetch(:items)
+    assert_equal true, item.fetch(:additionalProperties), name.to_s
+    records.each do |record|
+      assert_equal property_names(item).sort, record.keys.sort, "#{name} record"
+    end
+  end
 
   def groups_under(mount)
     RecordingStudio::Recording.where(
