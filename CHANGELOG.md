@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-08
+
+The public contact dialog loads its form with the page. Each dialog on a page has its own frame.
+
+### Added
+
+- `public_contact_modal_frame(mount, introduction:, submit_label:, tag_token:, source_token:)` renders the contact Turbo Frame with an eager `src`. That URL is the same one the button uses. The frame id is `public_contact_` plus the mount id. `public_contact_mount_frame_id(mount)` returns that id for the button's `data-turbo-frame`.
+- `public_contact_modal` uses that frame. The button still has `href` and `data-turbo-frame`. A click reloads the frame. The form already on screen stays visible until the next step arrives.
+
+### Changed
+
+- A modal request accepts Turbo-Frame `public_contact` and `public_contact_` plus a mount id. The response frame, the form, the code step, and "Send it again" use the id that was requested. `public_contact_frame_id` still returns `public_contact`. The dialog script that hides the title matches both ids.
+
+### Upgrade notes
+
+Bump to **0.52.0**. There is no Messages migration. Hosts that call `public_contact_modal` get the eager form with no change. Hosts that render their own frame can adopt `public_contact_modal_frame(mount, introduction:, submit_label:, tag_token:, source_token:)` so the form loads before the dialog opens. Point the button's `data-turbo-frame` at `public_contact_mount_frame_id(mount)`. A frame that stays `public_contact` still works. The frame loads immediately, including while the dialog is hidden.
+
 ## [0.51.1] - 2026-12-08
 
 A conversation row on a dashboard inbox card opens that conversation.

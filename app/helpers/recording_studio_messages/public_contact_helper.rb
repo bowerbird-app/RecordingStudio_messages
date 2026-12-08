@@ -10,6 +10,7 @@ module RecordingStudioMessages
     include PublicContactSourceHelper
 
     FRAME_ID = "public_contact"
+    FRAME_ID_PATTERN = /\Apublic_contact(?:_[0-9A-Za-z-]+)?\z/
     MODAL = "modal"
 
     def public_contact_form(mount, title: nil, introduction: nil, submit_label: nil, heading: nil, tags: nil,
@@ -34,8 +35,18 @@ module RecordingStudioMessages
              source_token: contact_source_token(mount, source)
     end
 
-    def public_contact_frame_id
-      FRAME_ID
+    def public_contact_frame_id = FRAME_ID
+
+    def public_contact_mount_frame_id(mount) = "#{FRAME_ID}_#{mount.id}"
+
+    def public_contact_modal_frame(mount, introduction:, submit_label:, tag_token:, source_token:)
+      turbo_frame_tag public_contact_mount_frame_id(mount),
+                      src: public_contact_modal_src(mount, introduction:, submit_label:, tag_token:, source_token:)
+    end
+
+    def public_contact_requested_frame_id
+      frame_id = request.headers["Turbo-Frame"].to_s
+      modal_frame_request? ? frame_id : public_contact_frame_id
     end
 
     def modal_presentation?
@@ -43,11 +54,11 @@ module RecordingStudioMessages
     end
 
     def modal_frame_request?
-      modal_presentation? && request.headers["Turbo-Frame"].to_s == FRAME_ID
+      modal_presentation? && public_contact_frame?(request.headers["Turbo-Frame"])
     end
 
     def public_contact_form_options
-      return { data: { turbo_frame: public_contact_frame_id } } if modal_frame_request?
+      return { data: { turbo_frame: public_contact_requested_frame_id } } if modal_frame_request?
 
       { local: true, data: { turbo: false } }
     end
@@ -103,6 +114,8 @@ module RecordingStudioMessages
     def contact_routes
       respond_to?(:public_contact_path) ? self : recording_studio_messages
     end
+
+    def public_contact_frame?(frame_id) = FRAME_ID_PATTERN.match?(frame_id.to_s)
 
     def show_public_contact_heading?
       !modal_frame_request?
