@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-08
+
+A conversation row on a dashboard inbox card opens that conversation.
+
+### Fixed
+
+- `InboxCard` sets each row link to `data-turbo-frame="_top"`. A My messages card opens `/my_messages/:id` as a full page. A mount card opens that message center's conversation the same way. Sidebar rows on `/my_messages` still request a Turbo Stream. Sidebar rows on a message center still target `messages-message-center-panel`.
+
+### Upgrade notes
+
+Bump to **0.51.1**. There is no Messages migration. No host change is required.
+
 ## [0.51.0] - 2026-12-08
 
 A published press center can be contacted from the API, and public contact shares one rate limit across the web form and that action.

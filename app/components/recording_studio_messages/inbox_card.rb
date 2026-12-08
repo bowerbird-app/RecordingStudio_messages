@@ -65,7 +65,15 @@ module RecordingStudioMessages
     end
 
     def inbox_row(row)
-      render(FlatPack::Chat::InboxRow::Component.new(**row.except(:title_frame_id)))
+      render(FlatPack::Chat::InboxRow::Component.new(**full_page_row(row)))
+    end
+
+    def full_page_row(row)
+      arguments = row.except(:title_frame_id)
+      link = arguments[:link_arguments]
+      return arguments unless link.is_a?(Hash)
+
+      arguments.merge(link_arguments: link.merge(data: { turbo_frame: "_top" }))
     end
 
     def open_inbox
