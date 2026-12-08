@@ -2,10 +2,12 @@
 
 require "test_helper"
 require "devise/test/integration_helpers"
+require_relative "../support/user_oauth_tokens"
 
 class PublicContactApiTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include ActiveSupport::Testing::TimeHelpers
+  include UserOauthTokens
 
   BASE = "/recording_studio_api/api/v1"
   RATE_LIMITED = "You've sent too many messages to this press center. Try again later."
@@ -49,16 +51,23 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
     @existing = RecordingStudioMessages.create_group(@inbox, title: "Already open", actor: @owner)
     @editor_access = grant!(@workspace, @editor, :edit, manager: @owner)
     @editor_token, @editor_client = issue_token(@editor_access, manager: @owner)
+    @editor_user_token = issue_user_oauth_token(
+      person: @editor, access_recording: @editor_access, api_client: @editor_client
+    )
     Current.actor = @journalist
     @newsroom = owned_root(Workspace.create!(name: "Newsroom #{SecureRandom.hex(3)}"), actor: @journalist)
     @journalist_access = RecordingStudioAccessible.access_recordings_for_actor(
       recording: @newsroom, actor: @journalist
     ).first
     @journalist_token, @journalist_client = issue_token(@journalist_access, manager: @journalist)
+    @journalist_user_token = issue_user_oauth_token(
+      person: @journalist, access_recording: @journalist_access, api_client: @journalist_client
+    )
     Current.actor = @owner
   end
 
   teardown do
+    clear_user_oauth_tokens!
     Current.actor = @previous_actor
     RecordingStudioUser.config.otp_enabled = @otp_was unless @otp_was.nil?
   end
@@ -70,7 +79,7 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
 
     body = nil
     assert_no_difference -> { RecordingStudioMessages::PublicContactIntent.count } do
-      body = call(:post, contact_path(@desk), @editor_token, body: "The quieter crop is in.", tag_token: token)
+      body = call(:post, contact_path(@desk), @editor_user_token, body: "The quieter crop is in.", tag_token: token)
     end
 
     assert_response :success, response.body
@@ -89,8 +98,7 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
 
     group = RecordingStudio::Recording.find(conversation.fetch("id"))
     actor = group.events.where(action: "created").order(:created_at).first.actor
-    assert_equal @editor_client, actor
-    assert_equal @editor, @editor_access.recordable.actor
+    assert_equal @editor, actor
     tag = RecordingStudioMessages::MessageGroupTag.find_by!(message_group_recording_id: group.id, key: "desk")
     assert_equal @inbox.id, tag.tagged_recording_id
     assert_equal 1, sends_for(@inbox)
@@ -139,41 +147,57 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
     assert_equal SIGN_IN, error.message
   end
 
-  test "an unpublished or missing parent is not found" do
-    missing = call(:post, contact_path(@desk), @journalist_token, body: "Unpublished")
-    assert_not_found missing
+  test "a client-credentials token with no person is refused" do
+    assert_no_difference -> { RecordingStudioMessages::Message.count } do
+      assert_no_difference -> { RecordingStudioMessages::PublicContactIntent.count } do
+        assert_no_difference -> { RecordingStudioMessages::PublicContactSend.count } do
+          refused = call(:post, contact_path(@desk), @editor_token, body: "Machine key")
+          assert_response :unprocessable_entity
+          assert_equal "invalid_input", refused.dig("error", "code")
+          assert_equal SIGN_IN, refused.dig("error", "message")
+        end
+      end
+    end
+  end
 
-    unknown = call(:post, "/press_centers/#{SecureRandom.uuid}/contact", @journalist_token, body: "Missing")
-    assert_not_found unknown
+  test "a cross-workspace id returns the same 404 as a missing id" do
+    hidden = call(:post, contact_path(@desk), @journalist_user_token, body: "Unpublished")
+    missing = call(:post, "/press_centers/#{SecureRandom.uuid}/contact", @journalist_user_token, body: "Missing")
+    wrong_type = call(:post, "/press_centers/#{@workspace.id}/contact", @journalist_user_token, body: "Wrong type")
 
-    wrong_type = call(:post, "/press_centers/#{@workspace.id}/contact", @journalist_token, body: "Wrong type")
-    assert_not_found wrong_type
+    assert_not_found hidden
+    assert_equal missing, hidden
+    assert_equal hidden, wrong_type
+    assert_equal RecordingStudioApi::HandlerGuard::MISSING, hidden.dig("error", "message")
     assert_equal 0, sends_for(@inbox)
   end
 
   test "a cross-workspace caller can contact a published parent and nothing else on it" do
     MailboxPublication.publish!(@desk)
 
-    sent = call(:post, contact_path(@desk), @journalist_token, body: "From the other workspace")
+    sent = call(:post, contact_path(@desk), @journalist_user_token, body: "From the other workspace")
     assert_response :success, response.body
     conversation_id = sent.fetch("conversation").fetch("id")
     assert_equal @workspace.id, sent.fetch("conversation").fetch("root_id")
     assert_equal @inbox.id, sent.fetch("conversation").fetch("parent_id")
     assert_equal "From the other workspace", sent.fetch("message").fetch("body")
+    sender = RecordingStudio::Recording.find(conversation_id).events.where(action: "created").order(:created_at).first.actor
+    assert_equal @journalist, sender
 
-    listed = call(:get, "/press_centers/#{@desk.id}/conversations", @journalist_token)
+    listed = call(:get, "/press_centers/#{@desk.id}/conversations", @journalist_user_token)
+    missing_list = call(:get, "/press_centers/#{SecureRandom.uuid}/conversations", @journalist_user_token)
     assert_response :not_found
-    assert_includes listed.dig("error", "message"), RecordingStudioApi::HandlerGuard::MISSING
+    assert_equal missing_list, listed
 
-    opened = call(:post, "/press_centers/#{@desk.id}/conversations", @journalist_token, body: "Do not open this")
+    opened = call(:post, "/press_centers/#{@desk.id}/conversations", @journalist_user_token, body: "Do not open this")
     assert_response :not_found
 
     thread = call(
-      :get, "/press_centers/#{@desk.id}/messages", @journalist_token, conversation_id: @existing.id
+      :get, "/press_centers/#{@desk.id}/messages", @journalist_user_token, conversation_id: @existing.id
     )
     assert_response :not_found
 
-    mine = call(:get, "/my_messages/conversations", @journalist_token)
+    mine = call(:get, "/my_messages/conversations", @journalist_user_token)
     assert_response :success, response.body
     ids = mine.fetch("records").map { |row| row.fetch("id") }
     assert_includes ids, conversation_id
@@ -183,12 +207,12 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
   test "the fifth message succeeds and the sixth is refused for web and API" do
     4.times { |index| post_form("Web #{index}") }
 
-    fifth = call(:post, contact_path(@desk), @editor_token, body: "Fifth from the API")
+    fifth = call(:post, contact_path(@desk), @editor_user_token, body: "Fifth from the API")
     assert_response :success, response.body
     assert_equal "Fifth from the API", fifth.fetch("message").fetch("body")
     assert_equal 5, sends_for(@inbox)
 
-    sixth = call(:post, contact_path(@desk), @editor_token, body: "Sixth from the API")
+    sixth = call(:post, contact_path(@desk), @editor_user_token, body: "Sixth from the API")
     assert_response :unprocessable_entity
     assert_equal "invalid_input", sixth.dig("error", "code")
     assert_equal RATE_LIMITED, sixth.dig("error", "message")
@@ -221,7 +245,7 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
     other_desk = mailbox_on(@workspace, @owner, name: "Other desk")
     other_inbox = other_desk.ensure_message_mount("inbox", actor: @owner)
 
-    sent = call(:post, contact_path(other_desk), @editor_token, body: "Other mount")
+    sent = call(:post, contact_path(other_desk), @editor_user_token, body: "Other mount")
     assert_response :success, response.body
     assert_equal "Other mount", sent.fetch("message").fetch("body")
     assert_equal 5, sends_for(@inbox)
@@ -247,7 +271,7 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
     assert_equal 1.hour, RecordingStudioMessages.configuration.public_contact_rate_window
     fresh = mailbox_on(@workspace, @owner, name: "Fresh desk")
     fresh.ensure_message_mount("inbox", actor: @owner)
-    sent = call(:post, contact_path(fresh), @editor_token, body: "Default limit is back")
+    sent = call(:post, contact_path(fresh), @editor_user_token, body: "Default limit is back")
     assert_response :success, response.body
     assert_equal "Default limit is back", sent.fetch("message").fetch("body")
   end

@@ -245,9 +245,13 @@ module RecordingStudioMessages
 
         def signed_in_actor
           actor = @context.access_grant&.actor
-          return actor if actor.present?
+          return actor if person?(actor)
 
           raise RecordingStudioMessages::Error, Copy.t("errors.sign_in_to_contact")
+        end
+
+        def person?(actor)
+          actor.present? && !actor.is_a?(RecordingStudioApi::ApiClient)
         end
 
         def contact_group(mount, actor)

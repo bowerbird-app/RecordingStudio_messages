@@ -2,9 +2,11 @@
 
 require "test_helper"
 require "devise/test/integration_helpers"
+require_relative "../support/user_oauth_tokens"
 
 class MessagesApiTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include UserOauthTokens
 
   BASE = "/recording_studio_api/api/v1"
 
@@ -44,7 +46,10 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
     @admin_token, @admin_client = token_for(owner_access, role: :admin)
   end
 
-  teardown { Current.actor = @previous_actor }
+  teardown do
+    clear_user_oauth_tokens!
+    Current.actor = @previous_actor
+  end
 
   test "support reply goes through send_message and stays on that mount" do
     sent = call(:post, "/support/conversations/#{@group.id}/send_message", @editor_token, body: "Quiet crop on the way.")
@@ -619,7 +624,7 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
       ],
       press_centers_unread_count: [:get, "/press_centers/#{parent}/unread_count", @editor_token, {}],
       press_centers_contact: [
-        :post, "/press_centers/#{parent}/contact", @editor_token, { body: "Schema contact." }
+        :post, "/press_centers/#{parent}/contact", editor_user_token, { body: "Schema contact." }
       ],
       list_my_messages: [:get, "/my_messages/conversations", @editor_token, {}],
       read_my_messages: [:get, "/my_messages/conversations/#{mine.id}/messages", @editor_token, {}],
@@ -710,6 +715,12 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
 
   def owner_access
     RecordingStudioAccessible.access_recordings_for_actor(recording: @workspace, actor: @owner).first
+  end
+
+  def editor_user_token
+    @editor_user_token ||= issue_user_oauth_token(
+      person: @editor, access_recording: @editor_access, api_client: @editor_client
+    )
   end
 
   def token_for(access_recording, role: nil)
