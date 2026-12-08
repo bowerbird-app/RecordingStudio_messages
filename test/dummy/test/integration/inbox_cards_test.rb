@@ -48,15 +48,14 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     mine = recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
     mount = recording_studio_messages.message_group_path(DummyCatalog.inbox_group_recording)
 
-    assert_select "[data-inbox-card=mine] a[href=?][data-turbo-frame=_top]", mine
-    assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]", mount
+    assert_select "[data-inbox-card=mine] a[href=?][data-turbo-frame=_top]", mine do |links|
+      assert_nil links.first["aria-current"]
+    end
+    assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]", mount do |links|
+      assert_nil links.first["aria-current"]
+    end
     refute_select "[data-inbox-card] a[data-turbo-stream]"
     refute_select "[data-inbox-card] a[data-turbo-frame=?]", "messages-message-center-panel"
-
-    mine_link = css_select("[data-inbox-card=mine] a[href=?]", mine).first
-    mount_link = css_select("[data-inbox-card=mount] a[href=?]", mount).first
-    assert_nil mine_link["aria-current"]
-    assert_nil mount_link["aria-current"]
 
     get mine
     assert_response :success
