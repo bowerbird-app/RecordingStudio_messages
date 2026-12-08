@@ -9,7 +9,7 @@
                   method: :post,
                   id: "public-contact-return",
                   html: { hidden: true },
-                  data: { turbo_frame: public_contact_frame_id } do %>
+                  data: { turbo_frame: public_contact_requested_frame_id } do %>
       <%= hidden_field_tag RecordingStudioMessages::PublicContact::ReturnToken::PARAM, @contact_token %>
       <%= public_contact_modal_fields %>
     <% end %>
@@ -19,7 +19,7 @@
       document.documentElement.dataset.recordingStudioMessagesContactReturn = "true"
       document.addEventListener("turbo:before-fetch-request", function (event) {
         var target = event.target
-        if (!target || !target.closest || !target.closest("#public_contact")) return
+        if (!target || !target.closest || !target.closest("turbo-frame[id='public_contact'], turbo-frame[id^='public_contact_']")) return
 
         var url = event.detail && event.detail.url
         var path = url && url.pathname

@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.51.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.52.0", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -710,11 +710,18 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes modal, 'document.addEventListener("turbo:before-cache"'
     assert_includes modal, "title.hidden = false"
     assert_includes modal, 'document.addEventListener("turbo:frame-load"'
+    assert_includes modal, "public_contact_modal_frame("
+    assert_includes modal, 'frameId !== "public_contact"'
+    assert_includes modal, 'indexOf("public_contact_")'
     assert_includes modal, "heading.hidden"
+    refute_includes modal, "loading: :lazy"
+    refute_includes modal, "turbo_frame_tag public_contact_frame_id"
     refute_includes modal, 'modal.classList.add("hidden")'
     refute_includes modal, "flatPackModalLockCount"
     refute_includes modal, "document.body.style.overflow"
     assert_includes form, "FlatPack::Heading::Component.new(text: title, level: 1, size: :xl)"
+    assert_includes verify, "public_contact_requested_frame_id"
+    assert_includes verify, "turbo-frame[id='public_contact'], turbo-frame[id^='public_contact_']"
     assert_includes verify, "RecordingStudioUser::OtpCodeForm"
     assert_includes verify, 'title: messages_t("contact.verify_title")'
     assert_includes verify, "detail.csrf_token"

@@ -564,6 +564,7 @@ class PublicContactTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#public_contact"
+    assert_select "turbo-frame#public_contact_#{@mount.id}", count: 0
     assert_select "input[name=name]"
     assert_select "input[name=email]"
     assert_select "textarea[name=body]"
@@ -766,6 +767,57 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Enter your name."
     assert_select "turbo-frame#public_contact input[name=email][value=?]", "ada@example.com"
     assert_equal 0, RecordingStudioMessages::Message.count
+  end
+
+  test "a per-mount frame request keeps verify and expired in that frame" do
+    frame = "public_contact_#{@mount.id}"
+    headers = { "Turbo-Frame" => frame }
+
+    get contact_path(presentation: "modal"), headers: headers
+    assert_response :success
+    assert_select "turbo-frame[id=?]", frame
+    assert_select "form[data-turbo-frame=?]", frame
+    assert_select "input[name=name]"
+    assert_select "turbo-frame#public_contact", count: 0
+
+    post contact_path, params: modal_message(email: "mount-frame@example.com"), headers: headers
+    assert_redirected_to contact_path(presentation: "modal")
+    get response.location, headers: headers
+
+    assert_select "turbo-frame[id=?] [data-public-contact-step=verify]", frame
+    assert_select "form#public-contact-return[data-turbo-frame=?]", frame
+    assert_select "turbo-frame#public_contact", count: 0
+
+    RecordingStudioMessages::PublicContactIntent.order(:created_at).last.update!(expires_at: 1.hour.ago)
+    get contact_path(presentation: "modal"), headers: headers
+    assert_response :unprocessable_entity
+    assert_select "turbo-frame[id=?]", frame
+    assert_select "a[data-turbo-frame=?]", frame, text: "Send it again"
+  end
+
+  test "contact modals render eager per-mount frames" do
+    html = HomeController.render(
+      inline: "<%= public_contact_modal(@mount, introduction: 'We reply by email.', submit_label: 'Send note') %><%= public_contact_modal(@support) %>",
+      assigns: { mount: @mount, support: @support },
+      layout: false
+    )
+    fragment = Nokogiri::HTML.fragment(html)
+    links = fragment.css("a[data-turbo-frame]")
+    frames = fragment.css("turbo-frame")
+
+    assert_equal [ "public_contact_#{@mount.id}", "public_contact_#{@support.id}" ], frames.map { |frame| frame["id"] }
+    assert_equal frames.map { |frame| frame["id"] }.uniq.size, 2
+    links.zip(frames).each do |link, frame|
+      assert_equal frame["id"], link["data-turbo-frame"]
+      assert_equal link["href"], frame["src"]
+      assert_nil frame["loading"]
+      assert_includes link["href"], "presentation=modal"
+    end
+    refute_equal frames[0]["src"], frames[1]["src"]
+    assert_includes frames[0]["src"], "introduction="
+    refute_includes html, 'loading="lazy"'
+    assert_includes html, 'frameId !== "public_contact"'
+    assert_includes html, 'indexOf("public_contact_")'
   end
 
   test "presentation modal without the frame header still renders the page" do

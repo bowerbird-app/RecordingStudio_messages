@@ -42,9 +42,13 @@ class DefaultLayoutAssetsTest < ActionDispatch::IntegrationTest
     get root_path
 
     mount = DummyCatalog.inbox_mount_recording
+    frame_id = "public_contact_#{mount.id}"
     modal_href = recording_studio_messages.public_contact_path(mount_id: mount.id, presentation: "modal")
     assert_response :success
-    assert_select "a[href=?][data-turbo-frame=?]", modal_href, "public_contact", text: "Contact"
+    assert_select "a[href=?][data-turbo-frame=?]", modal_href, frame_id, text: "Contact"
+    frame = Nokogiri::HTML(response.body).at_css(%(turbo-frame[id="#{frame_id}"]))
+    assert_equal modal_href, frame["src"]
+    assert_nil frame["loading"]
     assert_select "[id=?][data-controller=?]", "public-contact-#{mount.id}", "flat-pack--modal"
     assert_includes response.body, "turbo:before-cache"
     assert_includes response.body, "title.hidden = false"
@@ -54,7 +58,10 @@ class DefaultLayoutAssetsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, 'modal.classList.add("hidden")'
     refute_includes response.body, "document.body.style.overflow"
     assert_includes response.body, "data-public-contact-step='verify'"
-    assert_select "turbo-frame#public_contact"
+    assert_includes response.body, 'frameId !== "public_contact"'
+    assert_includes response.body, 'indexOf("public_contact_")'
+    assert_select "turbo-frame[id=?]", frame_id
+    assert_select "turbo-frame#public_contact", count: 0
   end
 
   test "tailwind build includes Flatpack alert and page-nav utilities" do
