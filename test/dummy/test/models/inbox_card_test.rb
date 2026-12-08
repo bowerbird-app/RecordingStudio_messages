@@ -158,6 +158,36 @@ class InboxCardTest < ActiveSupport::TestCase
     assert_operator small, :>, 0
   end
 
+  test "mount inbox query count stays constant as rows grow" do
+    2.times { |index| open_conversation(@mount, "Short #{index}", "Short body #{index}") }
+    render_card(actor: @viewer, title: "Team inbox", mount: @mount, limit: 10)
+    small = nil
+    small_html = nil
+    ActiveRecord::Base.uncached do
+      small = query_count do
+        small_html = render_card(actor: @viewer, title: "Team inbox", mount: @mount, limit: 10)
+      end
+    end
+
+    8.times { |index| open_conversation(@mount, "Long #{index}", "Long body #{index}") }
+    large = nil
+    large_html = nil
+    ActiveRecord::Base.uncached do
+      large = query_count do
+        large_html = render_card(actor: @viewer, title: "Team inbox", mount: @mount, limit: 10)
+      end
+    end
+
+    assert_equal 2, small_html.scan(/Short \d/).uniq.size
+    assert_equal 10, large_html.scan(/(?:Short|Long) \d/).uniq.size
+    assert_includes small_html, "Owner"
+    assert_includes large_html, "Owner"
+    assert_includes small_html, "Short body 0"
+    assert_includes large_html, "Long body 0"
+    assert_equal small, large
+    assert_operator small, :>, 0
+  end
+
   test "dashboard prepare hides an empty source and publishes a visible one" do
     install_dashboard_stub
     empty = RecordingStudioMessages::InboxCard.prepare(@viewer, { title: "My messages", mine: true })

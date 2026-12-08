@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.1] - 2026-12-08
+
+Inbox cards load the latest line, its sender, and the people on each row from one batched read. A longer list does not add a query per row. The row text stays the same.
+
+### Changed
+
+- `InboxPage` still picks one latest message per conversation with `DISTINCT ON (parent_recording_id)`. That query now preloads the message recordable, the root recording, and the message events with their actors. Inbox rows read the sender from those events. They do not look up an event or an actor once per row.
+
+### Upgrade notes
+
+Bump to **0.50.1**. There is no Messages migration. No action is needed. Row titles, previews, senders, unread dots, and avatars stay the same.
+
 ## [0.50.0] - 2026-12-08
 
 Placed messages API actions declare a 200 JSON response schema, so MCP docs show each tool's output.
