@@ -178,7 +178,7 @@ module RecordingStudioMessages
           fields: {}
         },
         contact: {
-          handler: :Contact, verb: :post, role: :edit, scope: :mount,
+          handler: :Contact, verb: :post, role: :view, scope: :mount,
           singleton_path: "contact", parent_path: "contact",
           title: "Contact",
           description: "Contact this published press center. The signed-in caller is the sender. " \

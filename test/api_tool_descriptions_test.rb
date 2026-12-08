@@ -36,7 +36,7 @@ class ApiToolDescriptionsTest < Minitest::Test
       "Contact this published press center. Pass body. " \
       "Pass tag_token when the host signed a kit tag. " \
       "The signed-in caller is the sender. This sends now and does not email a code. " \
-      "Needs edit access. Returns the new conversation and the new message."
+      "Needs view access. Returns the new conversation and the new message."
   }.freeze
 
   CONSTANTS = {

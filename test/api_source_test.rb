@@ -109,7 +109,7 @@ class ApiSourceTest < Minitest::Test
     assert_equal :post, contact.http_verb
     assert_equal "#{at}/:id/contact", contact.path
     assert_equal "Mailbox", contact.recordable_type
-    assert_equal :edit, contact.required_role
+    assert_equal :view, contact.required_role
     assert_predicate contact, :public_published_target?
     assert_equal "Contact", contact.openapi.fetch(:title)
     assert_equal %w[body tag_token], contact.input_contract.as_json.fetch(:fields).keys.map(&:to_s).sort

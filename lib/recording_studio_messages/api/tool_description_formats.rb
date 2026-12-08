@@ -40,7 +40,7 @@ module RecordingStudioMessages
         "Contact this published press center. %<id>sPass body. " \
         "Pass tag_token when the host signed a kit tag. " \
         "The signed-in caller is the sender. This sends now and does not email a code. " \
-        "%<missing_mount>s%<edit_access>sReturns the new conversation and the new message."
+        "%<missing_mount>s%<view_access>sReturns the new conversation and the new message."
 
       MESSAGE_MOUNT_FORMAT =
         "A MessageMount is one message center hanging off a parent recording. " \

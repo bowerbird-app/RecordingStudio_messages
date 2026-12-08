@@ -204,6 +204,46 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
     refute_includes ids, @existing.id
   end
 
+  test "a view-only caller from another workspace can contact a published press center" do
+    token, visitor = view_only_visitor
+    MailboxPublication.publish!(@desk)
+
+    sent = call(:post, contact_path(@desk), token, body: "From a reader")
+
+    assert_response :success, response.body
+    assert_equal "From a reader", sent.fetch("message").fetch("body")
+    sender = RecordingStudio::Recording.find(sent.fetch("conversation").fetch("id"))
+    assert_equal visitor, sender.events.where(action: "created").order(:created_at).first.actor
+  end
+
+  test "view on contact does not open other conversations or existing groups" do
+    token, = view_only_visitor
+    MailboxPublication.publish!(@desk)
+    sent = call(:post, contact_path(@desk), token, body: "A first note")
+    assert_response :success, response.body
+    opened = sent.fetch("conversation").fetch("id")
+
+    listed = call(:get, "/press_centers/#{@desk.id}/conversations", token)
+    assert_response :not_found
+    thread = call(:get, "/press_centers/#{@desk.id}/messages", token, conversation_id: @existing.id)
+    assert_response :not_found
+    press_send = call(
+      :post, "/press_centers/#{@desk.id}/send_message", token,
+      conversation_id: @existing.id, body: "Do not send"
+    )
+    assert_response :not_found
+
+    inbox_send = call(:post, "/my_messages/conversations/#{@existing.id}/send_message", token, body: "Do not send")
+    assert_response :not_found
+    own_reply = call(:post, "/my_messages/conversations/#{opened}/send_message", token, body: "A reply")
+    assert_response :not_found
+
+    reader = workspace_viewer_token
+    limited = call(:post, "/my_messages/conversations/#{@existing.id}/send_message", reader, body: "Still view")
+    assert_response :forbidden
+    assert_equal "You only have view access, so you can't change this.", limited.dig("error", "message")
+  end
+
   test "the fifth message succeeds and the sixth is refused for web and API" do
     4.times { |index| post_form("Web #{index}") }
 
@@ -375,6 +415,25 @@ class PublicContactApiTest < ActionDispatch::IntegrationTest
     raise result.error if result.failure?
 
     result.value
+  end
+
+  def workspace_viewer_token
+    viewer = user("desk-reader")
+    access = grant!(@workspace, viewer, :view, manager: @owner)
+    _machine_token, client = issue_token(access, manager: @owner)
+    issue_user_oauth_token(person: viewer, access_recording: access, api_client: client)
+  end
+
+  def view_only_visitor
+    host = user("host")
+    visitor = user("visitor")
+    Current.actor = host
+    room = owned_root(Workspace.create!(name: "Reading room #{SecureRandom.hex(3)}"), actor: host)
+    access = grant!(room, visitor, :view, manager: host)
+    _machine_token, client = issue_token(access, manager: host)
+    token = issue_user_oauth_token(person: visitor, access_recording: access, api_client: client)
+    Current.actor = @owner
+    [token, visitor]
   end
 
   def issue_token(access_recording, manager:)

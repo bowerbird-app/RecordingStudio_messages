@@ -1270,7 +1270,7 @@ An MCP OAuth user token passes the person as `current_actor` (`access_grant.acto
 
 A success returns `conversation` and `message`. Each has `id`, `type`, `root_id`, `parent_id`, and `created_at`. The conversation also has `title`. The message also has `body`.
 
-A caller outside the parent's workspace needs `:edit` on their own workspace, and the parent must pass the host's `register_public_target_check`. A parent in the caller's workspace needs `:edit` on that parent. A missing, unpublished, or wrong-type parent is 404 `not_found`. A cross-workspace id returns the same body as an id that does not exist. The message is "We couldn't find that item, or you don't have access to it." The rate limit is 422 `invalid_input`.
+A caller outside the parent's workspace needs `:view` on their own workspace, and the parent must pass the host's `register_public_target_check`. A parent in the caller's workspace needs `:view` on that parent. That `:view` role does not list other conversations or send into an existing group. Sending into a group still needs Accessible `:edit` on that MessageGroup. A missing, unpublished, or wrong-type parent is 404 `not_found`. A cross-workspace id returns the same body as an id that does not exist. The message is "We couldn't find that item, or you don't have access to it." The rate limit is 422 `invalid_input`.
 
 Messages does not register the published check. Press Centers does. Recipients still come from `public_contact_recipient_resolver`.
 
