@@ -72,6 +72,18 @@ module RecordingStudioMessages
         }
       }.freeze
 
+      CONTACT_FIELDS = {
+        body: {
+          type: :string, required: true, allow_blank: false,
+          description: "The message for this press center."
+        },
+        tag_token: {
+          type: :string, required: false, allow_blank: true,
+          description: "Signed kit tag from PublicContact::TagToken. A bad token is rejected. Omit it when " \
+                       "there is no kit tag."
+        }
+      }.freeze
+
       CONVERSATION_FIELD = {
         type: :string, required: true, allow_blank: false,
         description: "Conversation id from a list or create response on this message center."
@@ -164,6 +176,15 @@ module RecordingStudioMessages
           title: "Count unread messages",
           description: "Count your unread conversations across message centers. Returns unread_count.",
           fields: {}
+        },
+        contact: {
+          handler: :Contact, verb: :post, role: :edit, scope: :mount,
+          singleton_path: "contact", parent_path: "contact",
+          title: "Contact",
+          description: "Contact this published press center. The signed-in caller is the sender. " \
+                       "Returns the new conversation and the new message.",
+          fields: CONTACT_FIELDS,
+          target: :public_published
         }
       }.freeze
 

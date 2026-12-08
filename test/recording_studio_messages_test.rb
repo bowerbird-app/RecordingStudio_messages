@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.50.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.51.0", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -115,7 +115,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_trashable", "RecordingStudio_trashable", "v1.3.0", "~> 1.3")
     assert_github_pin(gemfile, "recording_studio_metrics", "RecordingStudio_metrics", "v0.10.0", "~> 0.10")
     assert_github_pin(gemfile, "recording_studio_logs", "RecordingStudio_logs", "v0.9.0", "~> 0.9")
-    assert_github_pin(gemfile, "recording_studio_api", "RecordingStudio_api", "v1.21.2", "~> 1.21")
+    assert_github_pin(gemfile, "recording_studio_api", "RecordingStudio_api", "v1.28.0", "~> 1.28")
     assert_github_pin(gemfile, "recording_studio_icons", "RecordingStudio_icons", "v0.5.0", "~> 0.5")
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     assert_equal "~> 7.8", gemfile_constraint(gemfile, "recording_studio")
@@ -152,7 +152,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_trashable", "RecordingStudio_trashable", "v1.3.0", "~> 1.3")
     assert_github_pin(gemfile, "recording_studio_metrics", "RecordingStudio_metrics", "v0.10.0", "~> 0.10")
     assert_github_pin(gemfile, "recording_studio_logs", "RecordingStudio_logs", "v0.9.0", "~> 0.9")
-    assert_github_pin(gemfile, "recording_studio_api", "RecordingStudio_api", "v1.21.2", "~> 1.21")
+    assert_github_pin(gemfile, "recording_studio_api", "RecordingStudio_api", "v1.28.0", "~> 1.28")
     assert_github_pin(gemfile, "recording_studio_icons", "RecordingStudio_icons", "v0.5.0", "~> 0.5")
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     refute_includes gemfile, "1adc7722ec58fcfeb43ff1e2e96849936a6e9411"

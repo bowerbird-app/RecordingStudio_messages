@@ -224,6 +224,58 @@ module RecordingStudioMessages
         end
       end
 
+      class Contact
+        def self.call(context, placement)
+          new(context, placement).deliver
+        end
+
+        def initialize(context, placement)
+          @context = context
+          @placement = placement
+        end
+
+        def deliver
+          actor = signed_in_actor
+          group = contact_group(message_center, actor)
+          {
+            conversation: Target.serialize(group),
+            message: Target.serialize(RecordingStudioMessages.latest_message_recording(group))
+          }
+        end
+
+        def signed_in_actor
+          actor = @context.access_grant&.actor
+          return actor if actor.present?
+
+          raise RecordingStudioMessages::Error, Copy.t("errors.sign_in_to_contact")
+        end
+
+        def contact_group(mount, actor)
+          group = begin_contact(mount, actor).group_recording
+          return group if group.present?
+
+          raise RecordingStudioMessages::Error, Copy.t("errors.sign_in_to_contact")
+        end
+
+        def begin_contact(mount, actor)
+          RecordingStudioMessages.begin_public_contact(
+            mount_recording: mount, name: nil, email: nil, body: @context.params[:body],
+            current_actor: actor, request: nil, session: nil, tags: contact_tags(mount)
+          )
+        end
+
+        def message_center
+          mount = @placement.mount_binding.resolve(@context)
+          return mount if mount&.recordable_type == MESSAGE_MOUNT_TYPE
+
+          raise ::RecordingStudioApi::NotFoundError, "Message center not found"
+        end
+
+        def contact_tags(mount)
+          PublicContact::TagToken.tags_for(mount: mount, token: @context.params[:tag_token])
+        end
+      end
+
       class UnreadCount
         def self.call(context, placement)
           new(context).count(placement)

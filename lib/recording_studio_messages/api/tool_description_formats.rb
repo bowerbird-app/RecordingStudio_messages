@@ -36,6 +36,12 @@ module RecordingStudioMessages
         "Count unread conversations on this press center's message center. %<id>sUses the same " \
         "conversations as %<list>s%<inherited>s. %<missing_mount>s%<view_access>sReturns unread_count."
 
+      CONTACT_FORMAT =
+        "Contact this published press center. %<id>sPass body. " \
+        "Pass tag_token when the host signed a kit tag. " \
+        "The signed-in caller is the sender. This sends now and does not email a code. " \
+        "%<missing_mount>s%<edit_access>sReturns the new conversation and the new message."
+
       MESSAGE_MOUNT_FORMAT =
         "A MessageMount is one message center hanging off a parent recording. " \
         "The key names that inbox, for example support or inbox. Conversations sit under the mount. " \

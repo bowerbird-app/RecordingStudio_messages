@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-08
+
+A published press center can be contacted from the API, and public contact shares one rate limit across the web form and that action.
+
+### Added
+
+- `contact` on the `:press_center` preset. The endpoint is `<at>_contact`, `POST <at>/:id/contact`, with `target: :public_published`. Pass `body`. Pass `tag_token` when the host signed a kit tag. The signed-in caller is `access_grant.actor`. The action calls `begin_public_contact` and returns `conversation` and `message`. It does not email a code.
+- `config.public_contact_rate_limit` (default 5) and `config.public_contact_rate_window` (default 1 hour). `PublicContact.fulfill!` counts one row in `recording_studio_messages_public_contact_sends` per mount. The same `PublicContactIntent` counts once. Over the limit, web and API both say "You've sent too many messages to this press center. Try again later." The API status is 422.
+
+### Upgrade notes
+
+Bump to **0.51.0** and bump `recording_studio_api` to **1.28.0**. A `:press_center` placement passes `target: :public_published`, which 1.28.0 understands. API 1.26 and newer also require `config.root_type` on each API and no longer accept `api_management_authorization_required`. The dummy sets `config.root_type` to `"Workspace"`.
+
+Run the new migration. Dependents such as featured_in must install this version and run `db/migrate/20261208120000_create_recording_studio_messages_public_contact_sends.rb`. The table is `recording_studio_messages_public_contact_sends`.
+
+`public_contact_rate_limit` and `public_contact_rate_window` are optional. Leave them unset for 5 messages per hour per press center mount.
+
+Press Centers places `contact` by using the `:press_center` preset, and registers `RecordingStudioApi.register_public_target_check` for the published parent type. Messages does not register that check and does not choose recipients. Recipients stay on `public_contact_recipient_resolver`. A placement with no preset does not include `contact`.
+
 ## [0.50.1] - 2026-12-08
 
 Inbox cards load the latest line, its sender, and the people on each row from one batched read. A longer list does not add a query per row. The row text stays the same.

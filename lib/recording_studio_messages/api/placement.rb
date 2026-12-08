@@ -40,6 +40,15 @@ module RecordingStudioMessages
       def error(message)
         ::RecordingStudioApi::ConfigurationError.new(message)
       end
+
+      def register_endpoint!(endpoint, kwargs)
+        if endpoint.target && endpoint.recordable_type.blank?
+          raise error("#{endpoint.name} uses target #{endpoint.target} and needs a parent mount")
+        end
+
+        kwargs[:target] = endpoint.target if endpoint.target
+        ::RecordingStudioApi.register_endpoint(endpoint.name, **kwargs)
+      end
     end
 
     class Placement
@@ -110,7 +119,7 @@ module RecordingStudioMessages
       end
 
       def default_actions
-        @preset&.actions || Catalog::ACTIONS.keys
+        @preset&.actions || (Catalog::ACTIONS.keys - [:contact])
       end
 
       def assert_override_keys!
@@ -182,7 +191,7 @@ module RecordingStudioMessages
       SERIALIZER = ->(result) { result }
       Endpoint = Data.define(
         :name, :verb, :path, :handler, :role, :recordable_type,
-        :fields, :title, :description, :tags, :tag_group, :id_description, :action
+        :fields, :title, :description, :tags, :tag_group, :id_description, :action, :target
       )
 
       def self.build(placement, action)
@@ -197,7 +206,7 @@ module RecordingStudioMessages
           openapi: openapi(endpoint)
         }
         kwargs[:recordable_type] = endpoint.recordable_type if endpoint.recordable_type
-        ::RecordingStudioApi.register_endpoint(endpoint.name, **kwargs)
+        InboxSurface.register_endpoint!(endpoint, kwargs)
       end
 
       def self.openapi(endpoint)
@@ -233,7 +242,7 @@ module RecordingStudioMessages
           handler: BoundAction.new(@spec.fetch(:handler), @placement, @action),
           role: @spec.fetch(:role), recordable_type: recordable_type,
           fields: Catalog.conversation_fields(@action, parent: @placement.parent?),
-          title: title, description: description,
+          title: title, description: description, target: @spec[:target],
           tags: @placement.tags, tag_group: @placement.tag_group, id_description:, action: @action
         )
       end

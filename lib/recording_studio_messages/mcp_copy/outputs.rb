@@ -10,7 +10,8 @@ module RecordingStudioMessages
         send_message: "The new message record.",
         rename_group: "The renamed conversation record.",
         mark_read: "The conversation record after it is marked read.",
-        unread_count: "unread_count for this press center."
+        unread_count: "unread_count for this press center.",
+        contact: "The new conversation and the new message."
       }.freeze
 
       MY_MESSAGES = {

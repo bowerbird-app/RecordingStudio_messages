@@ -104,6 +104,35 @@ class ApiSourceTest < Minitest::Test
     assert_equal "#{at}/:id/rename_group", renamed.path
     assert_includes renamed.input_contract.as_json.fetch(:fields).keys.map(&:to_s), "conversation_id"
     assert_includes renamed.input_contract.as_json.fetch(:fields).keys.map(&:to_s), "title"
+
+    contact = RecordingStudioApi.registered_endpoint(:"#{at}_contact")
+    assert_equal :post, contact.http_verb
+    assert_equal "#{at}/:id/contact", contact.path
+    assert_equal "Mailbox", contact.recordable_type
+    assert_equal :edit, contact.required_role
+    assert_predicate contact, :public_published_target?
+    assert_equal "Contact", contact.openapi.fetch(:title)
+    assert_equal %w[body tag_token], contact.input_contract.as_json.fetch(:fields).keys.map(&:to_s).sort
+    schema = contact.openapi.fetch(:responses).fetch(:"200").dig(:content, :"application/json", :schema)
+    assert_equal %w[conversation message], schema.fetch(:properties).keys.map(&:to_s).sort
+  end
+
+  def test_support_preset_does_not_place_contact
+    at = unique_at
+    place_support(at)
+
+    assert_nil RecordingStudioApi.registered_endpoint(:"#{at}_contact")
+    assert RecordingStudioApi.registered_endpoint(:"#{at}_list_requests")
+  end
+
+  def test_contact_on_a_singleton_mount_is_rejected
+    at = unique_at
+    error = assert_raises(RecordingStudioApi::ConfigurationError) do
+      RecordingStudioMessages::Api.place(api: :public, at:, mount: :support, actions: %i[contact])
+    end
+
+    assert_includes error.message, "parent mount"
+    assert_nil RecordingStudioApi.registered_endpoint(:"#{at}_contact")
   end
 
   def test_default_placement_uses_the_message_center_group_and_action_titles

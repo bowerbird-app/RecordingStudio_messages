@@ -72,6 +72,7 @@ class McpCopyTest < Minitest::Test
       #{at}_rename_conversation
       #{at}_mark_read
       #{at}_unread_count
+      #{at}_contact
     ]
     assert_equal expected, names
     names.each { |name| assert fake.tools.key?(name), "missing registered tool #{name}" }

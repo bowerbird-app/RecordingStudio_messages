@@ -55,6 +55,7 @@ module RecordingStudioMessages
       PRESS_CENTER = PressCenter.new(
         actions: %i[
           list_conversations create_group read_thread send_message rename_group mark_read unread_count
+          contact
         ],
         names: {
           list_conversations: :list_conversations,
@@ -63,7 +64,8 @@ module RecordingStudioMessages
           send_message: :reply_message,
           rename_group: :rename_conversation,
           mark_read: :mark_read,
-          unread_count: :unread_count
+          unread_count: :unread_count,
+          contact: :contact
         },
         titles: {
           list_conversations: "List conversations",
@@ -72,7 +74,8 @@ module RecordingStudioMessages
           send_message: "Reply to message",
           rename_group: "Rename conversation",
           mark_read: "Mark conversation read",
-          unread_count: "Count unread conversations"
+          unread_count: "Count unread conversations",
+          contact: "Contact"
         },
         descriptions: {
           list_conversations: ToolDescriptions::LIST,
@@ -81,7 +84,8 @@ module RecordingStudioMessages
           send_message: ToolDescriptions::SEND,
           rename_group: ToolDescriptions::RENAME,
           mark_read: ToolDescriptions::MARK_READ,
-          unread_count: ToolDescriptions::UNREAD_COUNT
+          unread_count: ToolDescriptions::UNREAD_COUNT,
+          contact: ToolDescriptions::CONTACT
         },
         tags: [PRESS_CENTER_MESSAGES],
         tag_group: PRESS_CENTER_GROUP

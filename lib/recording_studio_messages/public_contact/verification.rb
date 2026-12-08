@@ -82,7 +82,7 @@ module RecordingStudioMessages
       def publish_intent!(intent, actor, mount:, tags:)
         group = fulfill!(
           mount: mount, contact: actor, title: intent.submitted_name, body: intent.body,
-          recipients: recipients_for(mount, actor, tags: tags), tags: tags
+          recipients: recipients_for(mount, actor, tags: tags), tags: tags, intent: intent
         )
         intent.update!(message_group_id: group.id, body: nil)
         group

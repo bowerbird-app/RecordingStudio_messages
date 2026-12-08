@@ -618,6 +618,9 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
         :post, "/press_centers/#{parent}/mark_read", @editor_token, { conversation_id: @inbox_group.id }
       ],
       press_centers_unread_count: [:get, "/press_centers/#{parent}/unread_count", @editor_token, {}],
+      press_centers_contact: [
+        :post, "/press_centers/#{parent}/contact", @editor_token, { body: "Schema contact." }
+      ],
       list_my_messages: [:get, "/my_messages/conversations", @editor_token, {}],
       read_my_messages: [:get, "/my_messages/conversations/#{mine.id}/messages", @editor_token, {}],
       send_my_message: [
