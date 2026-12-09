@@ -14,7 +14,7 @@
               html: { id: messages_panel_composer_id(group_recording) },
               data: {
                 controller: "flat-pack--chat-sender recording-studio-messages--composer",
-                action: "turbo:submit-end->recording-studio-messages--composer#submitEnded",
+                action: "submit->recording-studio-messages--composer#guardSubmit turbo:submit-end->recording-studio-messages--composer#submitEnded",
                 turbo_stream: true
               } do %>
   <%= hidden_field_tag :return_to, return_to %>
@@ -28,6 +28,7 @@
           recording_studio_messages__composer_target: "fileInput",
           action: "change->recording-studio-messages--composer#filesChanged"
         } %>
+  <div id="<%= messages_panel_composer_error_id(group_recording) %>"></div>
   <%= render FlatPack::Chat::Composer::Component.new do |composer| %>
     <% composer.left do %>
       <%= render FlatPack::Button::Dropdown::Component.new(
@@ -78,7 +79,8 @@
         autogrow: true,
         submit_on_enter: true,
         placeholder: messages_t("composer.placeholder"),
-        variant: :chat
+        variant: :chat,
+        class: "fp-scrollbar-hidden"
       ) %>
     <% end %>
   <% end %>

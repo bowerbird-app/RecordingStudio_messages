@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.1] - 2026-12-09
+
+Enter sends one message. A rejected send leaves the draft in the field. A long draft scrolls with no bar.
+
+### Fixed
+
+- The composer ignores a second submit while a send is in flight, so a repeated Enter does not post twice. A successful turbo stream still replaces the list and the composer, and the composer clears the field when that stream succeeds.
+- A rejected send (`RecordingStudioMessages::Error`) on a turbo-stream request responds with `422` and updates only `conversation-<id>-composer-error`, so the draft stays. An HTML request still redirects with the alert.
+- The message field uses Flatpack's `fp-scrollbar-hidden` (`scrollbar-width: none` and `::-webkit-scrollbar { display: none }`). It still scrolls past `max-h-32`.
+
+### Upgrade notes
+
+Bump to **0.54.1**. There is no Messages migration. Hosts that already load `flat_pack/application` get the hidden scrollbar. A turbo-stream client that expected a redirect when a send was rejected now gets `422` and a stream that updates `conversation-<id>-composer-error`.
+
 ## [0.54.0] - 2026-12-09
 
 Hosts can set MCP and OpenAPI titles when they place messages tools.

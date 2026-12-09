@@ -76,7 +76,11 @@ module RecordingStudioMessages
     end
 
     def handle_send_error(exception)
-      redirect_back_or_to(panel_url, alert: exception.message)
+      @send_error = exception.message
+      respond_to do |format|
+        format.turbo_stream { render "send_error", status: :unprocessable_entity }
+        format.html { redirect_back_or_to(panel_url, alert: exception.message) }
+      end
     end
   end
 end

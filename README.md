@@ -156,6 +156,14 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.54.1
+
+Messages `0.54.1` sends a composer message once. A second Enter while that post is in flight does not post again. A rejected turbo-stream send returns `422` and leaves the draft in the field. The message field uses Flatpack `fp-scrollbar-hidden`, so a long draft still scrolls and the bar stays hidden.
+
+1. Install Messages `0.54.1`. There is no Messages migration.
+2. A turbo-stream client that expected a redirect when a send was rejected now gets `422` and a stream that updates `conversation-<id>-composer-error`.
+3. An HTML send still redirects and shows the alert.
+
 ### Upgrading to 0.54.0
 
 Messages `0.54.0` lets a host pass `titles:` to `Api.place` so MCP docs and `openapi.json` show those titles. Defaults stay the same.
