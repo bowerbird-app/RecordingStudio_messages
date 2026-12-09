@@ -35,6 +35,9 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
                   recording_studio_messages.my_message_path(DummyCatalog.support_group_recording),
                   "messages-message-center-panel"
     refute_includes response.body, recording_studio_messages.message_group_path(DummyCatalog.empty_group_recording)
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.message_centers_path,
+                  "Messages"
   end
 
   test "opening a conversation from my messages keeps the sidebar and names the mount parent" do
@@ -48,7 +51,9 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Site inbox"
     assert_includes response.body, DummyCatalog.studio_workspace.name
     assert_includes response.body, "Did the press stills land?"
-    assert_select ".flat-pack-page-nav", count: 0
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.my_messages_path,
+                  "My messages"
     refute_includes response.body, recording_studio_messages.message_groups_path(
       mount_id: DummyCatalog.inbox_mount_recording.id
     )

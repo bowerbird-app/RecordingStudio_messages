@@ -87,6 +87,8 @@ fr:
         mine_hint: Messages personnels
         empty: Rien ici pour l’instant.
         default_label: Messages
+      page_nav:
+        home: Accueil
       panel:
         someone: Quelqu’un
         seen_by:

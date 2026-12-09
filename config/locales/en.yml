@@ -46,6 +46,8 @@ en:
         mine_hint: Personal messages
         empty: Nothing here yet.
         default_label: Messages
+      page_nav:
+        home: Home
       panel:
         someone: Someone
         seen_by:
