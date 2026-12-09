@@ -156,6 +156,30 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.54.0
+
+Messages `0.54.0` lets a host pass `titles:` to `Api.place` so MCP docs and `openapi.json` show those titles. Defaults stay the same.
+
+1. Install Messages `0.54.0`. There is no Messages migration.
+2. `titles:` is optional. Omit it to keep the current titles.
+3. Keys are action names (`contact`, `list_conversations`, `rename_group`), not tool names. An unknown key raises `RecordingStudioApi::ConfigurationError` at placement.
+
+```ruby
+RecordingStudioMessages::Api.place(
+  api: :public,
+  at: :press_center_messages,
+  mount: { recordable_type: "PressCenter", key: :inbox },
+  preset: :press_center,
+  titles: {
+    contact: "Send a Message",
+    list_conversations: "List messages",
+    rename_group: "Rename Message Label",
+    mark_read: "Mark Message as Read",
+    unread_count: "Count unread messages"
+  }
+)
+```
+
 ### Upgrading to 0.53.0
 
 Messages `0.53.0` shows picked images and files in the composer before send. The form still posts multipart. Attachment import during send runs inside the `:send_message` trusted write.
@@ -445,7 +469,7 @@ RecordingStudioMessages::Api.place(
 )
 ```
 
-`place` takes `api:`, `at:`, `mount:`, `preset:`, `actions:`, `names:`, `descriptions:`, and `tags:`. A preset picks the actions, names, descriptions, titles, tags, and tag group. Pass `actions:` to keep a subset. Pass `names:`, `descriptions:`, or `tags:` to override those. Names and verb plus path must be unique on that API. `list`, `show`, `create`, `update`, `delete`, `capability_action`, and `describe` are reserved. `at` cannot be a recordable resource name, because the API dispatches that first segment as a resource and will not reach the placed endpoint. An unknown action, a reserved name, a resource-name segment, or a collision raises `RecordingStudioApi::ConfigurationError` before the endpoint is registered.
+`place` takes `api:`, `at:`, `mount:`, `preset:`, `actions:`, `names:`, `descriptions:`, `titles:`, and `tags:`. A preset picks the actions, names, descriptions, titles, tags, and tag group. Pass `actions:` to keep a subset. Pass `names:`, `descriptions:`, `titles:`, or `tags:` to override those. Title keys are Catalog actions. Names and verb plus path must be unique on that API. `list`, `show`, `create`, `update`, `delete`, `capability_action`, and `describe` are reserved. `at` cannot be a recordable resource name, because the API dispatches that first segment as a resource and will not reach the placed endpoint. An unknown action, a reserved name, a resource-name segment, or a collision raises `RecordingStudioApi::ConfigurationError` before the endpoint is registered.
 
 `:support` is open request, list my requests, read messages, reply, mark read, and unread count. `:press_center` adds rename and uses list, start, read, reply_message, rename, mark read, and unread count. `:support` tools use the Support group. `:press_center` tools use the Press Center Messages tag. Endpoints set `tag.group` Press Center, used by MCP tool docs. A placement with no preset and no `tags:` uses Message Center. On `:press_center`, send message is titled Reply to message, mark read is titled Mark conversation read, and unread count is titled Count unread conversations. The advertised send tool name is `reply_message`. The internal action stays `send_message`. A singleton path looks like `support/conversations` and `support/conversations/:id/messages`. A parent path looks like `press_centers/:id/conversations`, and the conversation id is the `conversation_id` input because a path can carry only one `:id`. Start conversation requires `recipients` and `body`. A missing or empty recipient list returns 422 `Pick who this goes to.` A missing body returns 422 `Write a message.` `:support` open request still accepts a title alone.
 

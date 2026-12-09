@@ -41,6 +41,10 @@ module RecordingStudioMessages
         ::RecordingStudioApi::ConfigurationError.new(message)
       end
 
+      def symbolize(values)
+        values.to_h { |key, value| [key.to_sym, value] }
+      end
+
       def register_endpoint!(endpoint, kwargs)
         if endpoint.target && endpoint.recordable_type.blank?
           raise error("#{endpoint.name} uses target #{endpoint.target} and needs a parent mount")
@@ -52,21 +56,22 @@ module RecordingStudioMessages
     end
 
     class Placement
-      attr_reader :api, :at, :mount_binding, :actions, :endpoints, :names, :descriptions, :tags, :tag_group, :preset
+      attr_reader :api, :at, :mount_binding, :actions, :endpoints, :names, :descriptions,
+                  :titles, :tags, :tag_group, :preset
 
-      def self.place(api:, at:, mount:, preset: nil, actions: nil, names: {}, descriptions: {}, tags: nil)
-        placement = new(api:, at:, mount:, preset:, actions:, names:, descriptions:, tags:)
+      def self.place(api:, at:, mount:, preset: nil, actions: nil, names: {}, descriptions: {}, titles: {}, tags: nil)
+        placement = new(api:, at:, mount:, preset:, actions:, names:, descriptions:, titles:, tags:)
         placement.register!
         placement
       end
 
-      def initialize(api:, at:, mount:, preset:, actions:, names:, descriptions:, tags:)
+      def initialize(api:, at:, mount:, preset:, actions:, names:, descriptions:, titles:, tags:)
         require_api!
         @api = api
         @at = normalize_at(at)
         @preset = preset.nil? ? nil : Presets.fetch(preset)
         @mount_binding = InboxSurface.bind_mount(@preset, mount)
-        prepare(actions, names, descriptions, tags)
+        prepare(actions, names, descriptions, titles, tags)
       end
 
       def parent?
@@ -88,10 +93,11 @@ module RecordingStudioMessages
         raise RecordingStudioMessages::Error, "Recording Studio API is not loaded"
       end
 
-      def prepare(actions, names, descriptions, tags)
+      def prepare(actions, names, descriptions, titles, tags)
         @actions = normalize_actions(actions)
-        @names = symbolize(names)
-        @descriptions = symbolize(descriptions)
+        @names = InboxSurface.symbolize(names)
+        @descriptions = InboxSurface.symbolize(descriptions)
+        @titles = InboxSurface.symbolize(titles)
         @tags, @tag_group = tag_plan(tags)
         assert_override_keys!
         @endpoints = @actions.map { |action| Draft.build(self, action) }
@@ -111,8 +117,8 @@ module RecordingStudioMessages
       def normalize_actions(actions)
         chosen = actions.nil? ? default_actions : Array(actions).map(&:to_sym)
         unknown = chosen - Catalog::ACTIONS.keys
-        raise configuration_error("Unknown messages API actions: #{unknown.join(', ')}") if unknown.any?
-        raise configuration_error("Choose at least one messages API action") if chosen.empty?
+        raise InboxSurface.error("Unknown messages API actions: #{unknown.join(', ')}") if unknown.any?
+        raise InboxSurface.error("Choose at least one messages API action") if chosen.empty?
 
         InboxSurface.reject_foreign!(@preset, chosen)
         chosen.uniq
@@ -123,10 +129,10 @@ module RecordingStudioMessages
       end
 
       def assert_override_keys!
-        extra = (@names.keys + @descriptions.keys).uniq - actions
+        extra = (@names.keys + @descriptions.keys + @titles.keys).uniq - actions
         return if extra.empty?
 
-        raise configuration_error("Unknown messages API actions: #{extra.join(', ')}")
+        raise InboxSurface.error("Unknown messages API actions: #{extra.join(', ')}")
       end
 
       def assert_plan_unique!
@@ -138,7 +144,7 @@ module RecordingStudioMessages
         collision = endpoints.map { |endpoint| key.call(endpoint) }.tally.find { |_item, count| count > 1 }
         return unless collision
 
-        raise configuration_error("Messages API #{label} collide: #{Array(collision.first).join(' ')}")
+        raise InboxSurface.error("Messages API #{label} collide: #{Array(collision.first).join(' ')}")
       end
 
       def identical?(endpoint)
@@ -156,7 +162,7 @@ module RecordingStudioMessages
       def assert_name_free!(endpoint)
         return if registry[endpoint.name].nil?
 
-        raise configuration_error("API endpoint #{endpoint.name} is already registered")
+        raise InboxSurface.error("API endpoint #{endpoint.name} is already registered")
       end
 
       def assert_path_free!(endpoint)
@@ -164,7 +170,7 @@ module RecordingStudioMessages
         return if taken.nil?
 
         verb = endpoint.verb.to_s.upcase
-        raise configuration_error("API endpoint path #{verb} #{endpoint.path} is already registered")
+        raise InboxSurface.error("API endpoint path #{verb} #{endpoint.path} is already registered")
       end
 
       def write_all(pending)
@@ -173,14 +179,6 @@ module RecordingStudioMessages
 
       def registry
         ::RecordingStudioApi.configuration.api(api).registered_endpoint_registry
-      end
-
-      def symbolize(values)
-        values.to_h { |key, value| [key.to_sym, value] }
-      end
-
-      def configuration_error(message)
-        ::RecordingStudioApi::ConfigurationError.new(message)
       end
     end
 
@@ -284,7 +282,7 @@ module RecordingStudioMessages
       end
 
       def title
-        @placement.preset&.titles&.fetch(@action, nil) || @spec.fetch(:title)
+        @placement.titles.fetch(@action) { @placement.preset&.titles&.fetch(@action, nil) || @spec.fetch(:title) }
       end
 
       def description
