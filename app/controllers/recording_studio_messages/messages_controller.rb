@@ -76,6 +76,14 @@ module RecordingStudioMessages
     end
 
     def handle_send_error(exception)
+      # NotAuthorized is an Error, and rescue_from matches it here.
+      # A denial still redirects so the existing alert shows. A content
+      # error on a turbo stream only fills the composer error and leaves the draft.
+      if exception.is_a?(RecordingStudioMessages::NotAuthorized)
+        redirect_back_or_to(panel_url, alert: exception.message)
+        return
+      end
+
       @send_error = exception.message
       respond_to do |format|
         format.turbo_stream { render "send_error", status: :unprocessable_entity }
