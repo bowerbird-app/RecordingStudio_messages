@@ -60,6 +60,7 @@ fr:
       composer:
         add_file: Ajouter un fichier
         upload: Envoyer des fichiers ou des images
+        remove_file: Retirer
         placeholder: Écrire un message
         linked_item: Élément lié
       inbox:

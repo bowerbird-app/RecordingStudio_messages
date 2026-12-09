@@ -239,8 +239,17 @@ module RecordingStudioMessages
       return records.to_a if records.respond_to?(:to_a)
 
       Array(records)
-    rescue StandardError
+    rescue StandardError => e
+      log_message_attachments_error(e)
       []
+    end
+
+    def log_message_attachments_error(error)
+      return unless defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
+
+      Rails.logger.error(
+        "[RecordingStudioMessages] message attachments failed: #{error.class}: #{error.message}"
+      )
     end
 
     def message_attachment_href(attachment_recording)

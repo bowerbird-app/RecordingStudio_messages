@@ -197,6 +197,30 @@ class TrustedWriteTest < ActiveSupport::TestCase
     assert_nil RecordingStudioMessages.trusted_write_context
   end
 
+  test "an attachment import keeps the line when the write policy requires the send marker" do
+    group = RecordingStudioMessages.create_group(@mount, title: "With a file", actor: @owner)
+    message = nil
+
+    with_attachment_policy do
+      message = RecordingStudioMessages.send_message(
+        group_recording: group,
+        body: "",
+        actor: @owner,
+        files: [{
+          io: StringIO.new("notes"),
+          filename: "note.txt",
+          content_type: "text/plain",
+          name: "Note"
+        }]
+      )
+    end
+
+    assert_predicate message, :has_attachments?
+    assert_equal "note.txt", message.attachments.first.recordable.original_filename
+    assert_equal 1, RecordingStudioMessages.message_recordings(group).count
+    assert_nil RecordingStudioMessages.trusted_write_context
+  end
+
   private
 
   def grant_root!(actor, role)
@@ -207,6 +231,22 @@ class TrustedWriteTest < ActiveSupport::TestCase
       manager_actor: @owner
     )
     raise result.error if result.failure?
+  end
+
+  def with_attachment_policy
+    config = RecordingStudio.configuration
+    previous_authorizer = config.authorize_write
+    previous_allow = config.allow_unauthorized_writes
+    config.allow_unauthorized_writes = false
+    config.authorize_write = lambda do |recordable:, **|
+      return true unless recordable.is_a?(RecordingStudioAttachable::Attachment)
+
+      RecordingStudioMessages.trusted_write_context&.action == :send_message
+    end
+    yield
+  ensure
+    config.allow_unauthorized_writes = previous_allow
+    config.authorize_write = previous_authorizer
   end
 
   def with_write_policy(captures)

@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.52.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.53.0", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -736,6 +736,15 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer, "variant: :chat"
     assert_includes composer, "recording-studio-messages--composer"
     assert_includes composer, "chipTemplate"
+    assert_includes composer, "imageTemplate"
+    assert_includes composer, "FlatPack::Chat::Attachment"
+    assert_includes composer, "composer.remove_file"
+    assert_includes composer, "recording_studio_messages__composer_target: \"fileInput\""
+    assert_includes composer, "messages_panel_composer_id(group_recording)}-files"
+    assert_includes composer, "tag.label"
+    assert_includes composer, "for: files_field_id"
+    refute_includes composer, "chat-sender#submit"
+    refute_includes composer, "openFilePicker"
     assert_includes composer, "messages_composer_actions"
     assert_includes composer, "composer_action_modal"
     refute_includes composer, "action.partial"
@@ -758,6 +767,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer_js, "closeOpenActionModal"
     assert_includes composer_js, "messages:composer-insert"
     assert_includes composer_js, "addReference"
+    assert_includes composer_js, "filesChanged"
+    assert_includes composer_js, "new DataTransfer()"
+    assert_includes composer_js, "URL.createObjectURL"
+    assert_includes composer_js, "URL.revokeObjectURL"
     assert_includes composer_js, "[id^='messages-composer-action-']"
     message_partial = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_groups/_message.html.erb", __dir__)
