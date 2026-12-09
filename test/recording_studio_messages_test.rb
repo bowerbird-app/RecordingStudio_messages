@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.55.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.55.2", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -439,6 +439,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_center, "list_toolbar"
     assert_includes message_center, "title: list_title"
     assert_includes list_toolbar, "messages_unread_filter_button"
+    assert_includes list_toolbar, "messages_unread_filter_label(on)"
     assert_includes list_toolbar, "unread_filter"
     assert_includes list_toolbar, "list_toolbar.present?"
     assert_includes message_center, "FlatPack::Chat::Header::Component"

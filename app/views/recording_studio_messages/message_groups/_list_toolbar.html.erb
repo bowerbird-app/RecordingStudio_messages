@@ -1,5 +1,6 @@
 <% inbox = local_assigns[:inbox] %>
 <% unread_filter = local_assigns[:unread_filter] %>
+<% on = ActiveModel::Type::Boolean.new.cast(unread_filter) == true %>
 <% list_toolbar = local_assigns[:list_toolbar] %>
 <% mount_recording = local_assigns[:mount_recording] %>
 <% current_actor = local_assigns[:current_actor] %>
@@ -18,7 +19,14 @@
       <% end %>
     </div>
   <% end %>
-  <%= render FlatPack::Button::Component.new(**messages_unread_filter_button(unread_filter: unread_filter)) %>
+  <div class="shrink-0">
+    <%= render FlatPack::Tooltip::Component.new(
+          text: messages_unread_filter_label(on),
+          placement: :bottom
+        ) do %>
+      <%= render FlatPack::Button::Component.new(**messages_unread_filter_button(unread_filter: unread_filter)) %>
+    <% end %>
+  </div>
   <% if list_toolbar.present? %>
     <%= list_toolbar %>
   <% end %>
