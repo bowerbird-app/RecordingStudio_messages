@@ -9,3 +9,20 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     options.add_argument("--disable-gpu")
   end
 end
+
+# Capybara 3.40 ends a Chrome reset with Storage.clearDataForOrigin origin "*".
+# Chrome 158 rejects that origin. This is the fallback merged in
+# teamcapybara/capybara#2868, which is not in a release yet.
+module ChromeResetWithoutWildcardOrigin
+  private
+
+  def execute_cdp(cmd, params = {})
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError
+    raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+  end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
