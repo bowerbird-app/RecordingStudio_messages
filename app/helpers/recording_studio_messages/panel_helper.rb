@@ -95,6 +95,10 @@ module RecordingStudioMessages
       "conversation-#{group_recording.id}-composer"
     end
 
+    def messages_panel_composer_error_id(group_recording)
+      "#{messages_panel_composer_id(group_recording)}-error"
+    end
+
     def messages_composer_actions(group_recording, actor:, mount:)
       RecordingStudioMessages.composer_actions_for(group_recording, actor, mount)
     end

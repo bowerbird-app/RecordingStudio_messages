@@ -1,0 +1,7 @@
+<%= turbo_stream.update messages_panel_composer_error_id(@group_recording) do %>
+  <%= render FlatPack::Alert::Component.new(
+        description: @send_error,
+        style: :danger,
+        class: "mb-[var(--stack-gap-lg)]"
+      ) %>
+<% end %>

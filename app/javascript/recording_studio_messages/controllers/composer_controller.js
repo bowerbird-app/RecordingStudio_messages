@@ -5,6 +5,7 @@ export default class extends Controller {
 
   connect() {
     this.previewUrls = []
+    this.sending = false
     this.onInsert = this.onInsert.bind(this)
     this.onChipRemoved = this.onChipRemoved.bind(this)
     window.addEventListener("messages:composer-insert", this.onInsert)
@@ -80,10 +81,24 @@ export default class extends Controller {
     this.dropFile(Number(row?.dataset.fileIndex))
   }
 
+  // A second Enter while the first post is in flight still reaches the server.
+  // The frame aborts the first fetch, and it does not stop the write.
+  guardSubmit(event) {
+    if (this.sending) {
+      event.preventDefault()
+      return
+    }
+
+    this.sending = true
+  }
+
   submitEnded(event) {
+    this.sending = false
     if (!event.detail?.success) return
+    if (!this.successfulStream(event)) return
 
     this.clearPendingFiles()
+    this.clearBody()
   }
 
   onChipRemoved(event) {
@@ -186,5 +201,20 @@ export default class extends Controller {
 
   bodyField() {
     return this.element.querySelector('textarea[name="message[body]"]')
+  }
+
+  clearBody() {
+    const field = this.bodyField()
+    if (!field || field.value === "") return
+
+    field.value = ""
+    field.dispatchEvent(new Event("input", { bubbles: true }))
+  }
+
+  // A rejected HTML send follows a redirect and reports success. Only a
+  // turbo-stream success means the message was stored and the draft can go.
+  successfulStream(event) {
+    const type = event.detail.fetchResponse?.contentType || ""
+    return type.includes("text/vnd.turbo-stream.html")
   }
 }

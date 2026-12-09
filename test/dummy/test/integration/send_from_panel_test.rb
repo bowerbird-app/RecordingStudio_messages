@@ -67,6 +67,37 @@ class SendFromPanelTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "It&amp;#39;s quieter."
   end
 
+  test "a blank turbo stream send leaves the draft and shows the error" do
+    sign_in @staff
+    group = DummyCatalog.support_group_recording
+
+    assert_no_difference -> { RecordingStudioMessages.message_recordings(group).count } do
+      post recording_studio_messages.message_group_messages_path(group),
+           params: { message: { body: "   " }, return_to: staff_message_center_path },
+           as: :turbo_stream
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal Mime[:turbo_stream], response.media_type
+    assert_includes response.body, RecordingStudioMessages::Copy.t("errors.write_or_attach")
+    assert_includes response.body, %(turbo-stream action="update" target="conversation-#{group.id}-composer-error")
+    refute_includes response.body, %(turbo-stream action="replace" target="conversation-#{group.id}-composer")
+  end
+
+  test "a blank html send still redirects with the alert" do
+    sign_in @staff
+    group = DummyCatalog.support_group_recording
+
+    return_to = "/staff/message_center"
+    assert_no_difference -> { RecordingStudioMessages.message_recordings(group).count } do
+      post recording_studio_messages.message_group_messages_path(group),
+           params: { message: { body: "   " }, return_to: return_to }
+    end
+
+    assert_redirected_to return_to
+    assert_equal RecordingStudioMessages::Copy.t("errors.write_or_attach"), flash[:alert]
+  end
+
   test "return_to with a second slash or a backslash stays on the conversation" do
     sign_in @staff
     group = DummyCatalog.support_group_recording

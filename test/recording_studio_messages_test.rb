@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.54.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.54.1", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -645,6 +645,12 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "def message_receipt_readers"
     assert_includes stream, "turbo_stream.replace messages_panel_list_id"
     assert_includes stream, "turbo_stream.replace messages_panel_composer_id"
+    assert_includes controller, "render \"send_error\", status: :unprocessable_entity"
+    error_stream = File.read(
+      File.expand_path("../app/views/recording_studio_messages/messages/send_error.turbo_stream.erb", __dir__)
+    )
+    assert_includes error_stream, "turbo_stream.update messages_panel_composer_error_id"
+    assert_includes error_stream, "style: :danger"
     refute_includes controller, "ActionCable"
     refute File.exist?(File.expand_path("../app/channels", __dir__))
 
@@ -737,13 +743,18 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer, "recording-studio-messages--composer"
     assert_includes composer, "chipTemplate"
     assert_includes composer, "imageTemplate"
-    assert_includes composer, "FlatPack::Chat::Attachment"
+    assert_includes composer, "h-16 w-16 rounded object-cover"
+    assert_includes composer, "absolute top-0.5 right-0.5"
+    refute_includes composer, "FlatPack::Chat::Attachment"
     assert_includes composer, "composer.remove_file"
     assert_includes composer, "recording_studio_messages__composer_target: \"fileInput\""
     assert_includes composer, "messages_panel_composer_id(group_recording)}-files"
     assert_includes composer, "tag.label"
     assert_includes composer, "for: files_field_id"
     refute_includes composer, "chat-sender#submit"
+    assert_includes composer, "guardSubmit"
+    assert_includes composer, "fp-scrollbar-hidden"
+    assert_includes composer, "messages_panel_composer_error_id"
     refute_includes composer, "openFilePicker"
     assert_includes composer, "messages_composer_actions"
     assert_includes composer, "composer_action_modal"
@@ -768,6 +779,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer_js, "messages:composer-insert"
     assert_includes composer_js, "addReference"
     assert_includes composer_js, "filesChanged"
+    assert_includes composer_js, "guardSubmit"
+    assert_includes composer_js, "this.sending"
+    assert_includes composer_js, "text/vnd.turbo-stream.html"
     assert_includes composer_js, "new DataTransfer()"
     assert_includes composer_js, "URL.createObjectURL"
     assert_includes composer_js, "URL.revokeObjectURL"
@@ -776,6 +790,7 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/views/recording_studio_messages/message_groups/_message.html.erb", __dir__)
     )
     assert_includes message_partial, "recording_studio_messages/message_groups/reference_card"
+    assert_includes message_partial, "FlatPack::Chat::Attachment::Component"
     card = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_groups/_reference_card.html.erb", __dir__)
     )
