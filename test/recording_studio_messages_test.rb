@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.55.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.55.1", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -109,7 +109,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute Gem::Requirement.new("~> 0.8").satisfied_by?(Gem::Version.new("0.7.9"))
     refute Gem::Requirement.new("~> 0.8").satisfied_by?(Gem::Version.new("1.0.0"))
     refute_includes gemfile, "1adc7722ec58fcfeb43ff1e2e96849936a6e9411"
-    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.30", "~> 0.2")
+    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.32", "~> 0.2")
     assert_github_pin(gemfile, "recording_studio_admin", "RecordingStudio_admin", "v2.20.0", "~> 2.20")
     assert_equal "~> 2.20", gemfile_constraint(gemfile, "recording_studio_admin")
     assert_github_pin(gemfile, "recording_studio_trashable", "RecordingStudio_trashable", "v1.3.0", "~> 1.3")
@@ -156,7 +156,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_icons", "RecordingStudio_icons", "v0.5.0", "~> 0.5")
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     refute_includes gemfile, "1adc7722ec58fcfeb43ff1e2e96849936a6e9411"
-    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.30", "~> 0.2")
+    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.32", "~> 0.2")
     assert_includes gemfile, 'gem "view_component", "4.19.0"'
     assert_github_pin(
       gemfile,
@@ -197,10 +197,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes root_lock, "recording_studio (7.8.0)"
     assert_includes dummy_lock, "tag: v7.8.0"
     assert_includes dummy_lock, "recording_studio (7.8.0)"
-    assert_includes root_lock, "tag: v0.2.30"
-    assert_includes root_lock, "flat_pack (0.2.30)"
-    assert_includes dummy_lock, "tag: v0.2.30"
-    assert_includes dummy_lock, "flat_pack (0.2.30)"
+    assert_includes root_lock, "tag: v0.2.32"
+    assert_includes root_lock, "flat_pack (0.2.32)"
+    assert_includes dummy_lock, "tag: v0.2.32"
+    assert_includes dummy_lock, "flat_pack (0.2.32)"
     assert_includes root_lock, "view_component (4.19.0)"
     assert_includes dummy_lock, "view_component (4.19.0)"
     assert_includes dummy_lock, "remote: https://github.com/bowerbird-app/RecordingStudio_terms_and_conditions.git"
@@ -404,6 +404,13 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_helper, "def messages_panel_header_title"
     assert_includes panel_helper, "FlatPack::InlineEdit::Component"
     assert_includes panel_helper, "role: :edit"
+    assert_includes panel_helper, 'class: "max-w-full truncate"'
+    refute_includes panel_helper, "min-w-0 max-w-full"
+    assert_includes panel_helper, "white-space: nowrap"
+    assert_includes panel_helper, "text-overflow: ellipsis"
+    assert_includes panel_helper, "[data-flat-pack-chat-panel-part=header]"
+    refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
+    assert_includes panel, "messages_header_title_style"
     assert_includes panel, "if membership_open"
     assert_includes panel, "recording_studio_accessible_avatars"
     refute_includes panel, "show_access:"

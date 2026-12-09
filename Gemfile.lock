@@ -161,10 +161,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/flatpack.git
-  revision: f66c30555b8693cbf434160d40f203364b635d66
-  tag: v0.2.30
+  revision: 044e48f90dd29e54133f9a573eef161fd60cc8e5
+  tag: v0.2.32
   specs:
-    flat_pack (0.2.30)
+    flat_pack (0.2.32)
       pagy (~> 9.0)
       rails (>= 7.1, < 9)
       tailwind_merge (>= 1.5.2, < 2)
@@ -173,7 +173,7 @@ GIT
 PATH
   remote: .
   specs:
-    recording_studio_messages (0.55.0)
+    recording_studio_messages (0.55.1)
       flat_pack (>= 0.1.349)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
@@ -612,7 +612,7 @@ CHECKSUMS
   faraday (2.15.1) sha256=8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f
   faraday-follow_redirects (0.5.0) sha256=5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
-  flat_pack (0.2.30)
+  flat_pack (0.2.32)
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   hashie (5.2.0) sha256=357a22635195c2e3911fbbc3de9a7d528843d1f42ab0aae02171048f16332d72
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
@@ -684,7 +684,7 @@ CHECKSUMS
   recording_studio_cache (0.8.0)
   recording_studio_icons (0.5.0)
   recording_studio_logs (0.9.0)
-  recording_studio_messages (0.55.0)
+  recording_studio_messages (0.55.1)
   recording_studio_metrics (0.10.0)
   recording_studio_moveable (6.1.0)
   recording_studio_notifications (0.25.0)
