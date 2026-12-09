@@ -75,10 +75,10 @@ class InheritedContactAccessTest < ActionDispatch::IntegrationTest
       refute_includes granted_ids, @staff.id
       assert_equal :edit, RecordingStudioAccessible.role_for(actor: @sender, recording: group)
       assert RecordingStudioAccessible.authorized?(actor: @staff, recording: group, role: :view)
-      titles = RecordingStudioMessages.my_group_recordings(actor: @sender).map { |row| row.recordable.title }
-      staff_titles = RecordingStudioMessages.my_group_recordings(actor: @staff).map { |row| row.recordable.title }
-      assert_includes titles, group.recordable.title
-      refute_includes staff_titles, group.recordable.title
+      ids = RecordingStudioMessages.my_group_recordings(actor: @sender).map(&:id)
+      staff_ids = RecordingStudioMessages.my_group_recordings(actor: @staff).map(&:id)
+      assert_includes ids, group.id
+      refute_includes staff_ids, group.id
       assert_equal 0, message_received_count
     end
   end

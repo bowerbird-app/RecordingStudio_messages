@@ -222,8 +222,8 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
       recipients: [person]
     )
     assert_response :success, from_people.to_s
-    assert_equal @viewer.name, from_people.fetch("title")
-    refute_equal @editor_client.name, from_people.fetch("title")
+    assert_nil RecordingStudio::Recording.find(from_people.fetch("id")).recordable.title
+    assert_equal "Viewer x #{RecordingStudioMessages::ActorName.for(@editor_client)}", from_people.fetch("title")
   end
 
   test "press center start rejects a missing list, an empty list, and a missing body" do

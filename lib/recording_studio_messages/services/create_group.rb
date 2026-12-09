@@ -29,7 +29,6 @@ module RecordingStudioMessages
       def persist!
         checked = MessageGroupTags.normalize_tags(@tags)
         members = resolved_members
-        @title = default_title(members) if @title.blank?
         RecordingStudio::Recording.transaction { write!(checked, members) }
       end
 
@@ -44,7 +43,7 @@ module RecordingStudioMessages
       end
 
       def record_group
-        group = RecordingStudioMessages::MessageGroup.new(title: @title)
+        group = RecordingStudioMessages::MessageGroup.new(title: @title.presence)
         RecordingStudioMessages.trusted_write(action: :create_group, mount_recording: @mount_recording) do
           RecordingStudio.record!(
             action: "created",
@@ -59,7 +58,7 @@ module RecordingStudioMessages
       def validate!
         raise ArgumentError, "mount recording is required" if @mount_recording.blank?
         raise ArgumentError, "actor is required" if @actor.blank?
-        raise ArgumentError, "title is required" if title_missing?
+        raise RecordingStudioMessages::Error, Copy.t("errors.title_too_long") if @title.length > MessageGroup::TITLE_MAX
 
         @notification_type = RecordingStudioMessages.checked_notification_type(@notification_type)
 
@@ -69,39 +68,14 @@ module RecordingStudioMessages
         raise RecordingStudioMessages::Error, "Groups must be created under a message mount"
       end
 
-      def title_missing?
-        @title.blank? && @recipients.nil? && @body.strip.blank?
-      end
-
       def validate_start!
         raise RecordingStudioMessages::Error, Copy.t("errors.write_message") if @body.strip.blank?
-        return if @title.length <= MessageGroup::TITLE_MAX
-
-        raise RecordingStudioMessages::Error, Copy.t("errors.title_too_long")
       end
 
       def resolved_members
         return if @recipients.nil?
 
         Contacts.resolve!(mount: @mount_recording, actor: @actor, recipients: @recipients)
-      end
-
-      def default_title(members)
-        names = title_people(members).map { |person| Contacts.display_name(person) }.compact_blank
-        names.presence&.join(", ")&.truncate(MessageGroup::TITLE_MAX) || Copy.t("inbox.new_untitled")
-      end
-
-      def title_people(members)
-        seen = {}
-        ([@actor] + Array(members)).filter_map do |person|
-          next if person.blank?
-
-          key = Contacts.identity(person)
-          next if seen[key]
-
-          seen[key] = true
-          person
-        end
       end
 
       def mount_recordable?

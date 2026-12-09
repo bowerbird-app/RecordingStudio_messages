@@ -5,24 +5,22 @@ module RecordingStudioMessages
     class << self
       private
 
-      def fulfill_inherited!(mount:, contact:, title:, body:, recipients:, tags:, intent: nil)
+      def fulfill_inherited!(mount:, contact:, body:, recipients:, tags:, intent: nil)
         ActiveRecord::Base.transaction do
           PublicContactSend.claim!(mount:, intent:)
           return intent.group_recording if intent&.reload&.fulfilled?
 
-          group = open_inherited_contact_group(mount, contact, title, tags)
+          group = open_inherited_contact_group(mount, contact, tags)
           message = send_contact_message(group, contact, body, notify: false)
           notify_resolver_recipients(group, message, contact, body, recipients)
           group
         end
       end
 
-      def open_inherited_contact_group(mount, contact, title, tags)
+      def open_inherited_contact_group(mount, contact, tags)
         group = nil
         RecordingStudioMessages.allow_membership_change do
-          group = RecordingStudioMessages.create_group(
-            mount, title: title.to_s.truncate(120), actor: contact, tags: tags
-          )
+          group = RecordingStudioMessages.create_group(mount, actor: contact, tags: tags)
           grant_sender_edit!(group, contact)
         end
         group

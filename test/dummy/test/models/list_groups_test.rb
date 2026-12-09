@@ -77,7 +77,8 @@ class ListGroupsTest < ActiveSupport::TestCase
     )
     message.update!(created_at: stamp + 2.hours, updated_at: stamp + 2.hours)
 
-    assert_equal [ "Zebra", "Alpha", "Bravo" ], titles(listed(actor: @viewer, mount_recording: @mount))
+    tied = [ @alpha, bravo ].sort_by { |group| group.id.to_s }.map { |group| group.recordable.title }
+    assert_equal [ "Zebra", *tied ], titles(listed(actor: @viewer, mount_recording: @mount))
   end
 
   test "a trashed conversation stays off the list" do

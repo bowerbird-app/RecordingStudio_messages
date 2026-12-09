@@ -21,13 +21,17 @@ module RecordingStudioMessages
         return if recipients.empty? || root_recording.blank?
 
         on_ticket = same_root?(root_recording, ticket_root)
-        notify(workspace_fields(notice, recipients, root_recording, on_ticket, notification_type))
+        NoticeTitles.each(recipients, notice) do |batch, titled|
+          notify(workspace_fields(titled, batch, root_recording, on_ticket, notification_type))
+        end
       end
 
       def self.personal(recipients:, notification_type: nil, **notice)
         return if recipients.empty?
 
-        notify(personal_fields(notice, recipients, notification_type))
+        NoticeTitles.each(recipients, notice) do |batch, titled|
+          notify(personal_fields(titled, batch, notification_type))
+        end
       end
 
       def self.same?(left, right)
@@ -66,7 +70,7 @@ module RecordingStudioMessages
       private_class_method :type_for
 
       def self.params_for(notice, preview)
-        conversation = conversation_title(notice[:group_recording]).to_s
+        conversation = NoticeTitles.name(notice)
         return { conversation: conversation } if preview.nil?
 
         { conversation: conversation, body: preview }
@@ -121,11 +125,23 @@ module RecordingStudioMessages
         body.to_s.truncate(NOTICE_PREVIEW_LENGTH)
       end
       private_class_method :truncated_preview
+    end
 
-      def self.conversation_title(group_recording)
-        group_recording.recordable&.title.to_s.strip.presence
+    module NoticeTitles
+      module_function
+
+      def name(notice)
+        return notice[:conversation_title].to_s if notice.key?(:conversation_title)
+
+        GroupTitle.for(notice[:group_recording], viewer: nil).to_s
       end
-      private_class_method :conversation_title
+
+      def each(recipients, notice)
+        grouped = recipients.group_by { |person| GroupTitle.for(notice[:group_recording], viewer: person) }
+        grouped.each do |title, batch|
+          yield batch, notice.merge(conversation_title: title)
+        end
+      end
     end
   end
 end

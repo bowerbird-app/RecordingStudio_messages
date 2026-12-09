@@ -293,7 +293,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal expected, personal.body
   end
 
-  test "a blank conversation name uses the untitled title key" do
+  test "a blank stored title notifies each person with their computed name" do
     RecordingStudioMessages::MessageGroup.where(id: @group.recordable_id).update_all(title: "   ")
     @group.reload
 
@@ -305,7 +305,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
     staff_note = last_message_received_for(@staff)
     assert_equal "recording_studio.messages.notices.title", staff_note.title_key
-    assert_equal "", staff_note.params["conversation"]
+    assert_equal "Casey Patron x Ada Staff", staff_note.params["conversation"]
     assert_equal "New message", staff_note.title
     assert_equal "No name on this one.", staff_note.params["body"]
   end

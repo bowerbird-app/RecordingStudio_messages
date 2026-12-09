@@ -75,6 +75,9 @@ fr:
         send: Envoyer
         new_untitled: Nouvelle conversation
         find_people: Trouver quelqu’un
+      group:
+        title_pair: "%{a} x %{b}"
+        title_more: "%{a}, %{b} +%{count}"
       inbox_card:
         see_all: Tout voir
         unread:

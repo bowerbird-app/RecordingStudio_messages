@@ -201,7 +201,7 @@ module RecordingStudioMessages
     end
 
     def messages_inbox_group_name(group_recording)
-      group_recording.recordable&.title.to_s.strip.presence
+      RecordingStudioMessages::GroupTitle.for(group_recording, viewer: inbox_actor)
     end
 
     def messages_inbox_latest_sender(latest)

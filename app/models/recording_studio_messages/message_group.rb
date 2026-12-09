@@ -12,6 +12,6 @@ module RecordingStudioMessages
 
     TITLE_MAX = 120
 
-    validates :title, presence: true, length: { maximum: TITLE_MAX }
+    validates :title, length: { maximum: TITLE_MAX }, allow_blank: true
   end
 end

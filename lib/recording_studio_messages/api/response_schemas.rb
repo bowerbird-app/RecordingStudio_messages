@@ -73,7 +73,7 @@ module RecordingStudioMessages
         "conversation",
         "MessageGroup.",
         CONVERSATION_PARENT,
-        { title: field("string", "The conversation name.") }
+        { title: field("string", "The conversation name for the caller. A stored name wins.") }
       ).freeze
 
       MESSAGE_FIELDS = recording(

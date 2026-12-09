@@ -57,7 +57,7 @@ module RecordingStudioMessages
           mount = Scope.mount!(@context, placement, :view)
           page = groups(mount)
           {
-            records: page.map { |group| Target.serialize(group) },
+            records: page.map { |group| Target.serialize(group, viewer: @context.access_grant.actor) },
             after_id: (page.last.id if page.length >= page_size)
           }
         end
@@ -124,7 +124,10 @@ module RecordingStudioMessages
         def create(placement)
           mount = Scope.mount!(@context, placement, :edit)
           require_title! if title_only_support?(placement)
-          Target.serialize(RecordingStudioMessages.create_group(mount, **attrs(placement, mount)))
+          Target.serialize(
+            RecordingStudioMessages.create_group(mount, **attrs(placement, mount)),
+            viewer: @context.access_grant.actor
+          )
         end
 
         def require_title!
@@ -134,31 +137,16 @@ module RecordingStudioMessages
         end
 
         def attrs(placement, mount)
-          recipients = recipients_for(placement, mount)
           {
             actor: @context.access_grant.actor,
-            title: conversation_title(mount, recipients),
-            recipients: recipients,
+            title: given_title,
+            recipients: recipients_for(placement, mount),
             body: @context.params[:body]
           }
         end
 
         def given_title
           [@context.params[:subject], @context.params[:title]].find { |value| value.to_s.strip.present? }&.to_s&.strip
-        end
-
-        def conversation_title(mount, recipients)
-          explicit = given_title
-          return explicit if explicit.present?
-          return Copy.t("inbox.new_untitled") if recipients.nil?
-          return if recipients.blank?
-
-          names = Contacts.resolve!(
-            mount: mount,
-            actor: @context.access_grant.actor,
-            recipients: recipients
-          ).map { |person| Contacts.display_name(person) }.compact_blank
-          names.join(", ").truncate(MessageGroup::TITLE_MAX)
         end
 
         def recipients_for(placement, mount)
@@ -196,7 +184,10 @@ module RecordingStudioMessages
 
         def rename(placement)
           group = Scope.conversation!(@context, placement, :edit)
-          Target.serialize(RecordingStudioMessages.rename_group(**attrs(group)))
+          Target.serialize(
+            RecordingStudioMessages.rename_group(**attrs(group)),
+            viewer: @context.access_grant.actor
+          )
         end
 
         def attrs(group)
@@ -220,7 +211,7 @@ module RecordingStudioMessages
         def mark(placement)
           group = Scope.conversation!(@context, placement, :view)
           RecordingStudioMessages.mark_read(group_recording: group, actor: @context.access_grant.actor)
-          Target.serialize(group.reload)
+          Target.serialize(group.reload, viewer: @context.access_grant.actor)
         end
       end
 
@@ -238,7 +229,7 @@ module RecordingStudioMessages
           actor = signed_in_actor
           group = contact_group(message_center, actor)
           {
-            conversation: Target.serialize(group),
+            conversation: Target.serialize(group, viewer: actor),
             message: Target.serialize(RecordingStudioMessages.latest_message_recording(group))
           }
         end

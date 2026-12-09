@@ -22,8 +22,7 @@ module RecordingStudioMessages
       end
 
       def ready?(group_recording)
-        group_recording.recordable&.title.to_s.strip.present? &&
-          preview_for(group_recording).present?
+        preview_for(group_recording).present?
       end
 
       def preview_for(group_recording)
