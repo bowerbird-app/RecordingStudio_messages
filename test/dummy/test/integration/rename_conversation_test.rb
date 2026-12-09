@@ -97,20 +97,21 @@ class RenameConversationTest < ActionDispatch::IntegrationTest
     assert_equal "Studio help", @group.recordable.title
   end
 
-  test "blank and too-long names keep the old title" do
+  test "a blank name clears the stored title and a too-long name is rejected" do
     sign_in @staff
     original_recordable_id = @group.recordable_id
 
-    assert_no_difference -> { @group.events.count } do
+    assert_difference -> { @group.events.count }, +1 do
       patch recording_studio_messages.rename_message_group_path(@group),
             params: { message_group: { title: "   " } },
             as: :turbo_stream
     end
 
-    assert_response :unprocessable_entity
+    assert_response :success
     @group.reload
-    assert_equal "Studio help", @group.recordable.title
-    assert_equal original_recordable_id, @group.recordable_id
+    assert_nil @group.recordable.title
+    refute_equal original_recordable_id, @group.recordable_id
+    cleared_id = @group.recordable_id
 
     too_long = "A" * (RecordingStudioMessages::MessageGroup::TITLE_MAX + 1)
     assert_no_difference -> { @group.events.count } do
@@ -121,8 +122,8 @@ class RenameConversationTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     @group.reload
-    assert_equal "Studio help", @group.recordable.title
-    assert_equal original_recordable_id, @group.recordable_id
+    assert_nil @group.recordable.title
+    assert_equal cleared_id, @group.recordable_id
   end
 
   test "tags do not grant rename" do

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-09
+
+A conversation keeps a title only when someone types one. Everyone else sees a name built for them.
+
+### Added
+
+- `group_title:` on `RecordingStudioMessages.register_message_center`. The callable takes `(group, viewer)` and returns a string or nil. A string is that center's name. Nil uses the gem default. A stored title still wins. This is per message center, not an app-wide hook.
+- `RecordingStudioMessages::GroupTitle.for(group, viewer:)` resolves the name: stored title, then that center's rule, then the gem default.
+- Copy keys `group.title_pair` (`"%{a} x %{b}"`) and `group.title_more` (`"%{a}, %{b} +%{count}"`).
+
+### Changed
+
+- `recording_studio_message_groups.title` is nullable. The presence check is gone. A blank rename clears the stored title.
+- Public contact and `create_group` no longer store a generated title. A guest's submitted name is still written to their profile.
+- Inbox rows, the panel header, the page heading, notification `conversation` params, and API conversation `title` use `GroupTitle`. Each recipient gets their own conversation name.
+- The mount list sorts by latest activity, then recording id. The visible name depends on who is looking, so it is not the tie-break.
+- Names use `RecordingStudioMessages::ActorName`, which prefers `RecordingStudioUser.display_name_for` and then the email prefix. Message bubbles use the same resolver.
+
+### Upgrade notes
+
+Bump to **0.55.0**. Run `db/migrate/20261209180000_allow_blank_title_on_recording_studio_message_groups.rb`. It allows a null `title`. It does not rewrite existing rows. A title already stored still wins.
+
+Leave `group_title:` unset and a center uses the gem default. Pass it where you register that center:
+
+```ruby
+RecordingStudioMessages.register_message_center(
+  :inbox,
+  parent_type: "Mailbox",
+  group_title: ->(group, viewer) { nil }
+)
+```
+
+Two people read `"%{a} x %{b}"` (the other person, then the viewer). Three or more read `"%{a}, %{b} +%{count}"`, with the viewer counted in the remainder. Add `group.title_pair` and `group.title_more` to each translated locale.
+
+Press Centers `MessageConversation#ensure_messages!` still creates the oldest group with the press center title and renames it whenever the stored title differs. That stored title still wins, so the rename still replaces a computed name and a later rename. Stop calling `rename_group` from `align_message_group_title!` when a person's name should stick. To show the press center name only until someone renames the conversation, omit `title:` on create and register `group_title:` instead of renaming.
+
 ## [0.54.1] - 2026-12-09
 
 Enter sends one message. A rejected send leaves the draft in the field. A long draft scrolls with no bar.

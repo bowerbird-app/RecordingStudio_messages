@@ -9,7 +9,6 @@ module RecordingStudioMessages
         group = fulfill!(
           mount: mount,
           contact: actor,
-          title: signed_in_title(actor),
           body: text,
           recipients: recipients_for(mount, actor, tags: tags),
           tags: tags
@@ -17,35 +16,31 @@ module RecordingStudioMessages
         Outcome.new(group_recording: group)
       end
 
-      def fulfill!(mount:, contact:, title:, body:, recipients:, tags:, intent: nil)
+      def fulfill!(mount:, contact:, body:, recipients:, tags:, intent: nil)
         return intent.group_recording if intent&.fulfilled?
-        if MountAccess.inherited?(mount)
-          return fulfill_inherited!(mount:, contact:, title:, body:, recipients:, tags:, intent:)
-        end
+        return fulfill_inherited!(mount:, contact:, body:, recipients:, tags:, intent:) if MountAccess.inherited?(mount)
 
         opener = opener_among(mount, recipients)
         raise Error, Copy.t("errors.no_recipient") if opener.nil?
 
         ActiveRecord::Base.transaction do
-          deliver_member_contact(mount:, contact:, title:, body:, recipients:, tags:, intent:, opener:)
+          deliver_member_contact(mount:, contact:, body:, recipients:, tags:, intent:, opener:)
         end
       end
 
-      def deliver_member_contact(mount:, contact:, title:, body:, recipients:, tags:, intent:, opener:)
+      def deliver_member_contact(mount:, contact:, body:, recipients:, tags:, intent:, opener:)
         PublicContactSend.claim!(mount:, intent:)
         return intent.group_recording if intent&.reload&.fulfilled?
 
-        group = open_contact_group(mount, opener, contact, title, recipients, tags: tags)
+        group = open_contact_group(mount, opener, contact, recipients, tags: tags)
         send_contact_message(group, contact, body)
         group
       end
 
-      def open_contact_group(mount, opener, contact, title, recipients, tags:)
+      def open_contact_group(mount, opener, contact, recipients, tags:)
         group = nil
         RecordingStudioMessages.allow_membership_change do
-          group = RecordingStudioMessages.create_group(
-            mount, title: title.to_s.truncate(120), actor: opener, tags: tags
-          )
+          group = RecordingStudioMessages.create_group(mount, actor: opener, tags: tags)
           grant_contact_members(group, opener, contact, recipients)
         end
         group

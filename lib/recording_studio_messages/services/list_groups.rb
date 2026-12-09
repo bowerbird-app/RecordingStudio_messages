@@ -52,9 +52,7 @@ module RecordingStudioMessages
       end
 
       def sort_recordings(recordings)
-        recordings.sort_by do |group_recording|
-          [-latest_activity_at(group_recording).to_i, group_title(group_recording)]
-        end
+        recordings.sort_by { |group_recording| sort_key(group_recording) }
       end
 
       def page_after(recordings)
@@ -64,18 +62,16 @@ module RecordingStudioMessages
         recordings.select { |group_recording| (sort_key(group_recording) <=> cursor) == 1 }
       end
 
+      # Latest activity, then recording id. The visible name is computed per person,
+      # so it is not a stable sort key and would make page cursors differ by viewer.
       def sort_key(group_recording)
-        [-latest_activity_at(group_recording).to_i, group_title(group_recording)]
+        [-latest_activity_at(group_recording).to_i, group_recording.id.to_s]
       end
 
       def latest_activity_at(group_recording)
         group_recording.recordable&.last_message_at ||
           group_recording.created_at ||
           Time.zone.at(0)
-      end
-
-      def group_title(group_recording)
-        group_recording.recordable&.title.to_s
       end
     end
   end

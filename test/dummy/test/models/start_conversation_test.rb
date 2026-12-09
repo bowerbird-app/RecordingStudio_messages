@@ -57,12 +57,14 @@ class StartConversationTest < ActiveSupport::TestCase
       body: "Can you look at this?"
     )
 
-    assert_equal "Owner, Editor", group.recordable.title
+    assert_nil group.recordable.title
+    assert_equal "Editor x Owner", RecordingStudioMessages::GroupTitle.for(group, viewer: @owner)
+    assert_equal "Owner x Editor", RecordingStudioMessages::GroupTitle.for(group, viewer: @editor)
     assert_equal :admin, direct_role(group, @owner)
     assert_equal :edit, direct_role(group, @editor)
     refute_includes granted_ids(group), @viewer.id
-    assert_includes listed_titles(actor: @owner), "Owner, Editor"
-    assert_includes listed_titles(actor: @editor), "Owner, Editor"
+    assert_includes listed_titles(actor: @owner), "Editor x Owner"
+    assert_includes listed_titles(actor: @editor), "Owner x Editor"
     assert_equal "Can you look at this?", RecordingStudioMessages.message_recordings(group).last.recordable.body
   end
 
@@ -74,7 +76,8 @@ class StartConversationTest < ActiveSupport::TestCase
       body: "Three of us."
     )
 
-    assert_equal "Owner, Viewer, Editor", group.recordable.title
+    assert_nil group.recordable.title
+    assert_equal "Viewer, Editor +1", RecordingStudioMessages::GroupTitle.for(group, viewer: @owner)
   end
 
   test "inherited create_group with recipients grants edit to the creator and each recipient" do
@@ -191,7 +194,9 @@ class StartConversationTest < ActiveSupport::TestCase
   end
 
   def listed_titles(actor:)
-    RecordingStudioMessages.my_group_recordings(actor: actor).map { |recording| recording.recordable.title }
+    RecordingStudioMessages.my_group_recordings(actor: actor).map do |recording|
+      RecordingStudioMessages::GroupTitle.for(recording, viewer: actor)
+    end
   end
 
   def groups_under(mount)

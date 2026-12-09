@@ -38,8 +38,13 @@ module RecordingStudioMessages
       )
     end
 
+    def messages_group_title(group_recording, actor: nil)
+      actor ||= current_messages_actor if respond_to?(:current_messages_actor, true)
+      RecordingStudioMessages::GroupTitle.for(group_recording, viewer: actor)
+    end
+
     def messages_panel_header_title(group_recording, actor:, inbox: nil)
-      title = group_recording.recordable.title
+      title = messages_group_title(group_recording, actor: actor)
       return messages_truncated_title(title) unless messages_can_rename_group?(group_recording, actor: actor)
 
       render FlatPack::InlineEdit::Component.new(
@@ -57,7 +62,7 @@ module RecordingStudioMessages
         name: "message_group[title]", value: title, tag: :span,
         update_url: messages_group_rename_url(group_recording, inbox: inbox),
         method: :patch, maxlength: RecordingStudioMessages::MessageGroup::TITLE_MAX,
-        required: true, save_on_blur: true,
+        required: false, save_on_blur: true,
         label: Copy.t("panel.title_label"),
         placeholder: Copy.t("panel.title_placeholder"),
         class: "min-w-0 max-w-full truncate",
@@ -151,29 +156,7 @@ module RecordingStudioMessages
     end
 
     def message_sender_name(actor)
-      return Copy.t("panel.someone") if actor.blank?
-
-      named_actor(actor) || profile_actor_name(actor) || emailed_actor(actor) || actor.class.name.demodulize
-    end
-
-    def profile_actor_name(actor)
-      return unless defined?(RecordingStudioUser)
-      return unless RecordingStudioUser.respond_to?(:profile_for)
-
-      profile = RecordingStudioUser.profile_for(actor)
-      return if profile.blank?
-
-      [profile.first_name, profile.last_name].compact_blank.join(" ").presence
-    end
-
-    def named_actor(actor)
-      actor.name if actor.respond_to?(:name) && actor.name.present?
-    end
-
-    def emailed_actor(actor)
-      return unless actor.respond_to?(:email) && actor.email.present?
-
-      actor.email.to_s.split("@").first.to_s.titleize
+      RecordingStudioMessages::ActorName.for(actor).presence || Copy.t("panel.someone")
     end
 
     def outgoing_message?(message_recording, actor:)

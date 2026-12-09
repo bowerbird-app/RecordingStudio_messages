@@ -104,21 +104,24 @@ class NewConversationTest < ActionDispatch::IntegrationTest
       }
     end
 
-    named = "Ada Staff, Casey Patron"
-    group = DummyCatalog.find_group_recording_under(@members_mount, named)
+    staff_named = "Casey Patron x Ada Staff"
+    customer_named = "Ada Staff x Casey Patron"
+    group = RecordingStudio::Recording.where(
+      parent_recording_id: @members_mount.id,
+      recordable_type: "RecordingStudioMessages::MessageGroup"
+    ).order(created_at: :desc).first
+    assert_nil group.recordable.title
     assert_redirected_to recording_studio_messages.message_group_path(group)
     follow_redirect!
     assert_includes response.body, "Can you send the quieter still?"
-    assert_includes response.body, named
-    assert_select "h1", text: named
-    assert_select ".fp-inline-edit[title=?]", named
-    assert_select "a[title=?]", named
+    assert_select "h1", text: staff_named
+    assert_select ".fp-inline-edit[title=?]", staff_named
+    assert_select "a[title=?]", staff_named
 
     sign_in @customer
     get recording_studio_messages.my_messages_path
     assert_response :success
-    assert_includes response.body, named
-    assert_select "a[title=?]", named
+    assert_select "a[title=?]", customer_named
   end
 
   test "create rejects a recipient outside the resolver" do

@@ -34,6 +34,9 @@ en:
         send: Send
         new_untitled: New conversation
         find_people: Find someone
+      group:
+        title_pair: "%{a} x %{b}"
+        title_more: "%{a}, %{b} +%{count}"
       inbox_card:
         see_all: See all
         unread:

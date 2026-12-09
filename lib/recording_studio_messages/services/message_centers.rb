@@ -3,7 +3,7 @@
 module RecordingStudioMessages
   module Services
     class MessageCenters
-      Entry = Data.define(:label, :hint, :icon, :href, :position, :access)
+      Entry = Data.define(:label, :hint, :icon, :href, :position, :access, :group_title)
       Row = Data.define(:key, :label, :hint, :icon, :href, :unread_count)
       MINE_KEY = "my_messages"
       DEFAULT_ICON = "inbox"
@@ -11,7 +11,8 @@ module RecordingStudioMessages
       def self.entry(**attrs)
         Entry.new(
           label: attrs[:label], hint: attrs[:hint], icon: attrs[:icon],
-          href: attrs[:href], position: attrs[:position].to_i, access: attrs[:access]
+          href: attrs[:href], position: attrs[:position].to_i, access: attrs[:access],
+          group_title: attrs[:group_title]
         )
       end
 

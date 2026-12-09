@@ -32,7 +32,7 @@ module RecordingStudioMessages
       end
 
       def validate_title!
-        raise RecordingStudioMessages::Error, Copy.t("errors.enter_title") if @title.blank?
+        return if @title.blank?
         return if @title.length <= MessageGroup::TITLE_MAX
 
         raise RecordingStudioMessages::Error, Copy.t("errors.title_too_long")
@@ -57,7 +57,7 @@ module RecordingStudioMessages
         mount = @group_recording.parent_recording
         RecordingStudioMessages.trusted_write(action: :rename_group, mount_recording: mount) do
           root.revise(@group_recording, actor: @actor) do |group|
-            group.title = @title
+            group.title = @title.presence
           end
         end
       end

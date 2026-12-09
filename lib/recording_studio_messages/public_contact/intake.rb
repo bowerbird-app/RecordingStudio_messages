@@ -58,18 +58,6 @@ module RecordingStudioMessages
         actor.id.to_s == intent.user_id.to_s && actor.email.to_s.strip.downcase == intent.email.to_s
       end
 
-      def signed_in_title(actor)
-        named = actor.name.to_s.strip if actor.respond_to?(:name)
-        named = nil if named.blank?
-        (named || email_local_title(actor).presence || "Message").truncate(120)
-      end
-
-      def email_local_title(actor)
-        return unless actor.respond_to?(:email)
-
-        actor.email.to_s.split("@").first.to_s.titleize.presence
-      end
-
       def normalize_body(body)
         text = body.to_s.strip
         raise Error, Copy.t("errors.write_message") if text.blank?

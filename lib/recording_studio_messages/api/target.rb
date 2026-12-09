@@ -9,8 +9,8 @@ module RecordingStudioMessages
         context.access_grant.authorize!(recording: recording, role: role)
       end
 
-      def serialize(recording)
-        base_payload(recording).merge(recordable_fields(recording))
+      def serialize(recording, viewer: nil)
+        base_payload(recording).merge(recordable_fields(recording, viewer: viewer))
       end
 
       def base_payload(recording)
@@ -23,11 +23,11 @@ module RecordingStudioMessages
         }
       end
 
-      def recordable_fields(recording)
+      def recordable_fields(recording, viewer: nil)
         recordable = recording.recordable
         type = recording.recordable_type
         return { key: recordable.key } if type == MESSAGE_MOUNT_TYPE
-        return { title: recordable.title } if type == MESSAGE_GROUP_TYPE
+        return { title: GroupTitle.for(recording, viewer: viewer) } if type == MESSAGE_GROUP_TYPE
         return { body: recordable.body } if type == MESSAGE_TYPE
 
         {}

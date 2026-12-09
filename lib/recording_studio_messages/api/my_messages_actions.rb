@@ -41,7 +41,7 @@ module RecordingStudioMessages
         def list
           page = groups.to_a
           {
-            records: page.map { |group| Target.serialize(group) },
+            records: page.map { |group| Target.serialize(group, viewer: actor) },
             after_id: (page.last.id if page.length >= page_limit)
           }
         end
@@ -135,7 +135,7 @@ module RecordingStudioMessages
         def mark
           group = conversation!(:view)
           RecordingStudioMessages.mark_read(group_recording: group, actor: actor)
-          Target.serialize(group.reload)
+          Target.serialize(group.reload, viewer: actor)
         end
       end
 
