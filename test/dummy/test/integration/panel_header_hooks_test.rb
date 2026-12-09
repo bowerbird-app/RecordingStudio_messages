@@ -59,6 +59,7 @@ class PanelHeaderHooksTest < ActionDispatch::IntegrationTest
 
     <%= render FlatPack::Chat::Panel::Component.new(class: "flat-pack--chat-panel") do |panel| %>
       <% panel.header do %>
+        <%= messages_header_title_style %>
         <%= render FlatPack::Chat::Header::Component.new(
           title: messages_panel_header_title(group_recording, actor: current_actor, inbox: local_assigns[:inbox])
         ) do |header| %>

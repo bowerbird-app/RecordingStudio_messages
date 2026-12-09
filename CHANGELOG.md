@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.1] - 2026-12-09
+
+A long conversation name fills the header and ends in an ellipsis. A rounded composer stays a pill until the draft wraps.
+
+### Changed
+
+- Development and the dummy pin Flatpack `v0.2.32`.
+- The message group title inline edit no longer passes `min-w-0`. `Chat::Header` already gives that column `min-w-0 flex-1`.
+- The header title inline edit stays on one line. Flatpack's surface uses `pre-wrap`, which would wrap a long name inside the truncated heading. The panel pins `nowrap` and an ellipsis on that surface.
+
+### Fixed
+
+- Flatpack `v0.2.32` gives the header title the free width. A long name stays on one line and ends in an ellipsis. The inline edit keeps its pencil.
+- Flatpack `v0.2.31` keeps a rounded chat field a one-line pill. Once the text wraps, the corners soften and the padding grows so no line is clipped. The + and send controls sit on the last line.
+
+### Upgrade notes
+
+Bump to **0.55.1**. There is no Messages migration. Pin Flatpack `v0.2.32` and reload Flatpack CSS and JavaScript. Do not rebuild Tailwind. Do not rerun `flat_pack:install`. The gemspec floor stays `flat_pack >= 0.1.349`.
+
 ## [0.55.0] - 2026-12-09
 
 A conversation keeps a title only when someone types one. Everyone else sees a name built for them.

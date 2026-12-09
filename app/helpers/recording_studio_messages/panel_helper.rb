@@ -43,6 +43,30 @@ module RecordingStudioMessages
       RecordingStudioMessages::GroupTitle.for(group_recording, viewer: actor)
     end
 
+    # Flatpack pins pre-wrap on the inline-edit surface so a contenteditable
+    # box matches its rest state. That wrap wins over the header's truncate,
+    # so a long name would grow to several lines. This rule keeps the title
+    # on one line inside the free width the header already gives it.
+    HEADER_TITLE_STYLE = <<~CSS
+      [data-flat-pack-chat-panel-part=header] .fp-inline-edit {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+      }
+
+      [data-flat-pack-chat-panel-part=header] .fp-inline-edit__surface {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    CSS
+
+    def messages_header_title_style
+      tag.style(HEADER_TITLE_STYLE)
+    end
+
     def messages_panel_header_title(group_recording, actor:, inbox: nil)
       title = messages_group_title(group_recording, actor: actor)
       return messages_truncated_title(title) unless messages_can_rename_group?(group_recording, actor: actor)
@@ -65,7 +89,7 @@ module RecordingStudioMessages
         required: false, save_on_blur: true,
         label: Copy.t("panel.title_label"),
         placeholder: Copy.t("panel.title_placeholder"),
-        class: "min-w-0 max-w-full truncate",
+        class: "max-w-full truncate",
         title: title
       }
     end
