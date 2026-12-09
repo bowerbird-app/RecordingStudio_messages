@@ -314,6 +314,9 @@ export default class extends Controller {
     const node = wrap.content.querySelector("[data-pending-message]") || wrap.content.firstElementChild
     if (!node) return
 
+    node.querySelector("[data-pending-status]")
+      ?.setAttribute("data-flat-pack-chat-group-status", "true")
+
     const images = node.querySelector("[data-pending-images]")
     item.imageUrls.forEach((image) => {
       const img = document.createElement("img")

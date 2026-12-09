@@ -101,24 +101,32 @@
         data-flat-pack-chat-record="true"
         data-flat-pack-chat-record-direction="outgoing"
       >
-        <%= render FlatPack::Chat::MessageGroup::Component.new(
-          direction: :outgoing,
-          show_avatar: false,
-          show_name: false
-        ) do |group| %>
-          <% group.message do %>
-            <%= render FlatPack::Chat::SentMessage::Component.new(state: :sending) do |message| %>
-              <span data-pending-images class="mb-2 flex flex-wrap gap-2 empty:hidden"></span>
-              <span class="inline-flex items-center gap-2">
-                <%= render FlatPack::Spinner::Component.new(size: :sm, label: messages_t("composer.sending")) %>
-                <span data-pending-body>__BODY__</span>
-              </span>
+        <% pending_group = capture do %>
+          <%= render FlatPack::Chat::MessageGroup::Component.new(
+            direction: :outgoing,
+            show_avatar: false,
+            show_name: false
+          ) do |group| %>
+            <% group.message do %>
+              <%= render FlatPack::Chat::SentMessage::Component.new(state: :sending) do |message| %>
+                <span data-pending-images class="mb-2 flex flex-wrap gap-2 empty:hidden"></span>
+                <span class="inline-flex items-center gap-2">
+                  <%= render FlatPack::Spinner::Component.new(size: :sm, label: messages_t("composer.sending")) %>
+                  <span data-pending-body>__BODY__</span>
+                </span>
+              <% end %>
+            <% end %>
+            <% group.status do %>
+              <%= messages_sending_meta %>
             <% end %>
           <% end %>
-          <% group.status do %>
-            <%= messages_sending_meta %>
-          <% end %>
         <% end %>
+        <%# The status attribute is added when the bubble is shown, so a received
+            thread does not carry a delivery status in the inert template. %>
+        <%= pending_group.to_s.sub(
+          'data-flat-pack-chat-group-status="true"',
+          'data-pending-status="true"'
+        ).html_safe %>
       </div>
     </div>
   </template>
