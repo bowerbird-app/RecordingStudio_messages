@@ -172,7 +172,7 @@ class ApiSourceTest < Minitest::Test
     assert_equal "Mark conversation read", marked.openapi.fetch(:title)
   end
 
-  def test_host_can_filter_actions_and_override_names_descriptions_and_tags
+  def test_host_can_filter_actions_and_override_names_descriptions_titles_and_tags
     at = unique_at
     RecordingStudioMessages::Api.place(
       api: :public,
@@ -182,6 +182,7 @@ class ApiSourceTest < Minitest::Test
       actions: %i[list_conversations unread_count],
       names: { list_conversations: :"#{at}_requests" },
       descriptions: { unread_count: "How many requests are still unread." },
+      titles: { list_conversations: "List messages" },
       tags: ["Help"]
     )
 
@@ -189,10 +190,66 @@ class ApiSourceTest < Minitest::Test
     counted = RecordingStudioApi.registered_endpoint(:"#{at}_unread_count")
 
     assert_equal ["Help"], listed.openapi_tags
-    assert_equal "List my requests", listed.openapi.fetch(:title)
+    assert_equal "List messages", listed.openapi.fetch(:title)
+    assert_equal "List messages", listed.openapi.fetch(:summary)
     assert_equal "How many requests are still unread.", counted.openapi.fetch(:description)
+    assert_equal "Unread count", counted.openapi.fetch(:title)
     assert_nil RecordingStudioApi.registered_endpoint(:"#{at}_reply")
     assert_nil RecordingStudioApi.registered_endpoint(:"#{at}_list_requests")
+  end
+
+  def test_host_titles_override_press_center_openapi_and_keep_tool_names
+    at = unique_at
+    RecordingStudioMessages::Api.place(
+      api: :public,
+      at:,
+      mount: { recordable_type: "Mailbox", key: :inbox },
+      preset: :press_center,
+      titles: {
+        contact: "Send a Message",
+        list_conversations: "List messages",
+        rename_group: "Rename Message Label",
+        mark_read: "Mark Message as Read",
+        unread_count: "Count unread messages"
+      }
+    )
+
+    listed = RecordingStudioApi.registered_endpoint(:"#{at}_list_conversations")
+    renamed = RecordingStudioApi.registered_endpoint(:"#{at}_rename_conversation")
+    marked = RecordingStudioApi.registered_endpoint(:"#{at}_mark_read")
+    counted = RecordingStudioApi.registered_endpoint(:"#{at}_unread_count")
+    contact = RecordingStudioApi.registered_endpoint(:"#{at}_contact")
+    sent = RecordingStudioApi.registered_endpoint(:"#{at}_reply_message")
+
+    assert_equal "List messages", listed.openapi.fetch(:title)
+    assert_equal "Rename Message Label", renamed.openapi.fetch(:title)
+    assert_equal "Mark Message as Read", marked.openapi.fetch(:title)
+    assert_equal "Count unread messages", counted.openapi.fetch(:title)
+    assert_equal "Send a Message", contact.openapi.fetch(:title)
+    assert_equal "Contact", RecordingStudioMessages::Api::Presets::PRESS_CENTER.titles.fetch(:contact)
+    assert_equal "Reply to message", sent.openapi.fetch(:title)
+    assert listed
+    assert_equal :"#{at}_list_conversations", listed.name.to_sym
+    assert_equal :"#{at}_rename_conversation", renamed.name.to_sym
+    assert_equal :"#{at}_mark_read", marked.name.to_sym
+    assert_equal :"#{at}_unread_count", counted.name.to_sym
+    assert_equal :"#{at}_contact", contact.name.to_sym
+  end
+
+  def test_unknown_title_action_raises_before_registering
+    at = unique_at
+    error = assert_raises(RecordingStudioApi::ConfigurationError) do
+      RecordingStudioMessages::Api.place(
+        api: :public,
+        at:,
+        mount: :support,
+        actions: %i[list_conversations],
+        titles: { explode: "Boom", list_conversations: "Keep me" }
+      )
+    end
+
+    assert_includes error.message, "Unknown messages API actions: explode"
+    assert_nil RecordingStudioApi.registered_endpoint(:"#{at}_list_conversations")
   end
 
   def test_at_cannot_be_a_recordable_resource_name

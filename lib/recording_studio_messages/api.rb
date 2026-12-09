@@ -7,8 +7,8 @@ module RecordingStudioMessages
   module Api
     module_function
 
-    def place(api:, at:, mount: nil, preset: nil, actions: nil, names: {}, descriptions: {}, tags: nil)
-      Placement.place(api:, at:, mount:, preset:, actions:, names:, descriptions:, tags:)
+    def place(api:, at:, mount: nil, preset: nil, actions: nil, names: {}, descriptions: {}, titles: {}, tags: nil)
+      Placement.place(api:, at:, mount:, preset:, actions:, names:, descriptions:, titles:, tags:)
     end
   end
 end

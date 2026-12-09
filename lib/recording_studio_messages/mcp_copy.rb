@@ -59,7 +59,7 @@ module RecordingStudioMessages
         name: entry.fetch(:name),
         type: endpoint.recordable_type.presence || MESSAGE_GROUP_TYPE,
         endpoint: endpoint.name.to_sym,
-        title: copy.fetch(:title),
+        title: endpoint.openapi.fetch(:title),
         description: copy.fetch(:description),
         input: {},
         output: Outputs.for(action)

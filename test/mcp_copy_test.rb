@@ -231,6 +231,35 @@ class McpCopyTest < Minitest::Test
     refute_includes names, "my_messages_list_my_messages"
   end
 
+  def test_placed_title_overrides_reach_mcp_tools
+    fake = FakeMcp.new
+    at = unique_at
+    place_press_center(
+      at,
+      titles: {
+        contact: "Send a Message",
+        list_conversations: "List messages",
+        rename_group: "Rename Message Label",
+        mark_read: "Mark Message as Read",
+        unread_count: "Count unread messages"
+      }
+    )
+
+    RecordingStudioMessages::McpCopy.stub(:mcp, fake) do
+      RecordingStudioMessages::McpCopy.register!
+    end
+
+    listed = fake.tools.fetch("#{at}_list_conversations")
+    assert_equal "List messages", listed[:title]
+    assert_equal :"#{at}_list_conversations", listed[:endpoint]
+    assert_equal "Rename Message Label", fake.tools.fetch("#{at}_rename_conversation").fetch(:title)
+    assert_equal "Mark Message as Read", fake.tools.fetch("#{at}_mark_read").fetch(:title)
+    assert_equal "Count unread messages", fake.tools.fetch("#{at}_unread_count").fetch(:title)
+    assert_equal "Send a Message", fake.tools.fetch("#{at}_contact").fetch(:title)
+    assert_equal "Reply to message", fake.tools.fetch("#{at}_reply_message").fetch(:title)
+    assert_equal "Start conversation", fake.tools.fetch("#{at}_start_conversation").fetch(:title)
+  end
+
   private
 
   def assert_list_tool(tool, at)
@@ -266,12 +295,13 @@ class McpCopyTest < Minitest::Test
     RecordingStudioApi.configuration.api_names.map(&:to_s).include?(name.to_s)
   end
 
-  def place_press_center(at, api: :public, actions: nil)
+  def place_press_center(at, api: :public, actions: nil, titles: {})
     kwargs = {
       api:,
       at:,
       mount: { recordable_type: "Mailbox", key: :inbox },
-      preset: :press_center
+      preset: :press_center,
+      titles:
     }
     kwargs[:actions] = actions if actions
     RecordingStudioMessages::Api.place(**kwargs)

@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-09
+
+Hosts can set MCP and OpenAPI titles when they place messages tools.
+
+### Added
+
+- `RecordingStudioMessages::Api.place` accepts `titles:`, a hash of action key to title string. Each value replaces that action's default title on the registered endpoint. OpenAPI `title` and `summary`, and MCP tool titles, read that metadata. Tool names, routes, roles, schemas, and descriptions stay as they are. An unknown action key raises `RecordingStudioApi::ConfigurationError` at placement, the same as unknown `names:` or `descriptions:` keys.
+
+### Upgrade notes
+
+Bump to **0.54.0**. There is no Messages migration. `titles:` is optional. Omit it to keep the current generic titles. Pass only the actions you want to retitle. Keys are Catalog action names (`contact`, `list_conversations`, `rename_group`, `mark_read`, `unread_count`), not advertised tool names.
+
+```ruby
+RecordingStudioMessages::Api.place(
+  api: :public,
+  at: :press_center_messages,
+  mount: { recordable_type: "PressCenter", key: :inbox },
+  preset: :press_center,
+  titles: {
+    contact: "Send a Message",
+    list_conversations: "List messages",
+    rename_group: "Rename Message Label",
+    mark_read: "Mark Message as Read",
+    unread_count: "Count unread messages"
+  }
+)
+```
+
 ## [0.53.0] - 2026-12-09
 
 Picked images and files show in the composer before they send. A message that is only an image still lands in the bubble.
