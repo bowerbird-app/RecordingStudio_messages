@@ -109,7 +109,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute Gem::Requirement.new("~> 0.8").satisfied_by?(Gem::Version.new("0.7.9"))
     refute Gem::Requirement.new("~> 0.8").satisfied_by?(Gem::Version.new("1.0.0"))
     refute_includes gemfile, "1adc7722ec58fcfeb43ff1e2e96849936a6e9411"
-    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.0", "~> 0.2")
+    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.30", "~> 0.2")
     assert_github_pin(gemfile, "recording_studio_admin", "RecordingStudio_admin", "v2.20.0", "~> 2.20")
     assert_equal "~> 2.20", gemfile_constraint(gemfile, "recording_studio_admin")
     assert_github_pin(gemfile, "recording_studio_trashable", "RecordingStudio_trashable", "v1.3.0", "~> 1.3")
@@ -156,7 +156,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_icons", "RecordingStudio_icons", "v0.5.0", "~> 0.5")
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     refute_includes gemfile, "1adc7722ec58fcfeb43ff1e2e96849936a6e9411"
-    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.0", "~> 0.2")
+    assert_github_pin(gemfile, "flat_pack", "flatpack", "v0.2.30", "~> 0.2")
     assert_includes gemfile, 'gem "view_component", "4.19.0"'
     assert_github_pin(
       gemfile,
@@ -197,10 +197,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes root_lock, "recording_studio (7.8.0)"
     assert_includes dummy_lock, "tag: v7.8.0"
     assert_includes dummy_lock, "recording_studio (7.8.0)"
-    assert_includes root_lock, "tag: v0.2.0"
-    assert_includes root_lock, "flat_pack (0.2.0)"
-    assert_includes dummy_lock, "tag: v0.2.0"
-    assert_includes dummy_lock, "flat_pack (0.2.0)"
+    assert_includes root_lock, "tag: v0.2.30"
+    assert_includes root_lock, "flat_pack (0.2.30)"
+    assert_includes dummy_lock, "tag: v0.2.30"
+    assert_includes dummy_lock, "flat_pack (0.2.30)"
     assert_includes root_lock, "view_component (4.19.0)"
     assert_includes dummy_lock, "view_component (4.19.0)"
     assert_includes dummy_lock, "remote: https://github.com/bowerbird-app/RecordingStudio_terms_and_conditions.git"
