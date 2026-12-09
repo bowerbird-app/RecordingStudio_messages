@@ -182,6 +182,13 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.55.2
+
+Messages `0.55.2` puts a Flatpack tooltip on the round unread filter. The text is "Show unread only" until the filter is on, then "Show all". The button still uses that string as its accessible name.
+
+1. Install Messages `0.55.2`. There is no Messages migration.
+2. Reload the message center. The gemspec floor stays `flat_pack >= 0.1.349`.
+
 ### Upgrading to 0.55.1
 
 Messages `0.55.1` pins Flatpack `v0.2.32`. The conversation header title fills the free width, and a long name ends in an ellipsis. A rounded composer stays a one-line pill. Wrapped text softens the corners and grows the padding so lines are not clipped. The + and send controls sit on the last line.

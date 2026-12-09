@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.2] - 2026-12-09
+
+The unread filter button shows a Flatpack tooltip.
+
+### Changed
+
+- The round unread filter sits in the same `shrink-0` Flatpack tooltip as New message, placed on the bottom. The text is `messages_unread_filter_label`: "Show unread only" until the filter is on, then "Show all". The button keeps that string as `aria-label` and `title`.
+
+### Upgrade notes
+
+Bump to **0.55.2**. There is no Messages migration. Hosts that already load Flatpack need no extra step. The gemspec floor stays `flat_pack >= 0.1.349`.
+
 ## [0.55.1] - 2026-12-09
 
 A long conversation name fills the header and ends in an ellipsis. A rounded composer stays a pill until the draft wraps.
