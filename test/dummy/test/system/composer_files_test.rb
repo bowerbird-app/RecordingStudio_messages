@@ -49,10 +49,43 @@ class ComposerFilesTest < ApplicationSystemTestCase
     assert_no_text "dropped-#{@token}"
   end
 
+  test "upload opens the file picker before and after a send" do
+    visit staff_message_center_path(group_id: @group.id)
+
+    assert_upload_opens_file_chooser
+
+    within(composer_form) do
+      fill_in "message[body]", with: "Still here #{@token}"
+    end
+    find("#{composer_form} button[type=submit]").click
+    assert_text "Still here #{@token}"
+
+    assert_upload_opens_file_chooser
+  end
+
   private
 
   def composer_form
     "form#conversation-#{@group.id}-composer"
+  end
+
+  def assert_upload_opens_file_chooser
+    browser = page.driver.browser
+    browser.execute_cdp("Page.enable")
+    browser.execute_cdp("Page.setInterceptFileChooserDialog", enabled: true)
+    browser.logs.get(:performance)
+
+    find("button[aria-label='Add a file']").click
+    find("label[for$='-files']", text: "Upload files or images").click
+
+    opened = false
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    until opened || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      opened = browser.logs.get(:performance).any? { |entry| entry.message.include?("fileChooserOpened") }
+      sleep 0.05 unless opened
+    end
+
+    assert opened, "Upload did not open the file picker"
   end
 
   def write_png(filename)

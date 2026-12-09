@@ -5,6 +5,7 @@
 <% actor = local_assigns[:actor] || (current_messages_actor if respond_to?(:current_messages_actor, true)) %>
 <% include_actions = local_assigns.fetch(:include_actions, true) %>
 <% composer_actions = include_actions ? messages_composer_actions(group_recording, actor: actor, mount: mount) : [] %>
+<% files_field_id = "#{messages_panel_composer_id(group_recording)}-files" %>
 
 <%= form_with url: form_url,
               method: :post,
@@ -18,9 +19,10 @@
               } do %>
   <%= hidden_field_tag :return_to, return_to %>
   <%= file_field_tag "message[files][]",
+        id: files_field_id,
         multiple: true,
         accept: "image/*,application/pdf,text/plain",
-        class: "hidden",
+        class: "sr-only",
         data: {
           flat_pack__chat_sender_target: "fileInput",
           recording_studio_messages__composer_target: "fileInput",
@@ -40,12 +42,18 @@
           title: messages_t("composer.add_file")
         }
       ) do |dropdown| %>
-        <% dropdown.menu_item(
-          text: messages_t("composer.upload"),
-          icon: "file",
-          type: "button",
-          data: { action: "click->flat-pack--chat-sender#openFilePicker" }
-        ) %>
+        <% dropdown.menu_html(capture do %>
+          <%= tag.label(
+            for: files_field_id,
+            class: "flex items-center gap-[var(--dropdown-item-gap)] w-full px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)] text-sm text-left rounded-[var(--dropdown-item-radius)] transition-colors duration-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring text-[var(--surface-content-color)] hover:bg-[var(--surface-muted-background-color)] cursor-pointer",
+            role: "menuitem",
+            tabindex: "0",
+            data: { flat_pack_dropdown_item: true }
+          ) do %>
+            <%= render FlatPack::Shared::IconComponent.new(name: "file", size: :sm) %>
+            <span class="flex-1"><%= messages_t("composer.upload") %></span>
+          <% end %>
+        <% end) %>
         <% composer_actions.each do |action| %>
           <% dropdown.menu_item(
             text: action.label,

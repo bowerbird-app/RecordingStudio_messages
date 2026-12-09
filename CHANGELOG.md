@@ -13,7 +13,7 @@ Picked images and files show in the composer before they send. A message that is
 
 ### Fixed
 
-- The composer listens for `change` on `message[files][]` and previews the pick in the attachments slot. An image uses `FlatPack::Chat::Attachment` with a thumbnail from `URL.createObjectURL`. The URL is revoked when that preview is removed and when the send succeeds. Another file uses a removable chip with the file name. Removing a preview rebuilds `input.files` with `DataTransfer`, so the removed file is not posted. A successful send, or the turbo stream that replaces the composer, clears the previews. The form still posts multipart. It does not call chat-sender `submit`.
+- The composer listens for `change` on `message[files][]` and previews the pick in the attachments slot. An image uses `FlatPack::Chat::Attachment` with a thumbnail from `URL.createObjectURL`. The URL is revoked when that preview is removed and when the send succeeds. Another file uses a removable chip with the file name. Removing a preview rebuilds `input.files` with `DataTransfer`, so the removed file is not posted. A successful send, or the turbo stream that replaces the composer, clears the previews. The form still posts multipart. It does not call chat-sender `submit`. **Upload files or images** is a label for that file input, so the picker opens without chat-sender or the dropdown re-dispatching the click.
 - `attach_files!` runs inside `trusted_write(action: :send_message)`, the same marker as the line. A host write policy that allows an attachment only while that marker is set no longer rolls the message back.
 - `message_attachments_for` logs the error when attachment lookup raises, then returns `[]`.
 
