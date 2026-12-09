@@ -1,7 +1,11 @@
 <% content_for :title, messages_t("inbox.my_title") %>
-<% unless messages_plain_conversation?(@group_recording, inbox: :my_messages) %>
-  <% flat_pack_page_nav(round: true, style: :default, anchor_href: main_app.root_path) %>
-<% end %>
+<% flat_pack_page_nav(
+     round: true,
+     style: :default,
+     back_href: message_centers_path,
+     back_tooltip: RecordingStudioMessages.message_center_title,
+     anchor_href: main_app.root_path
+   ) %>
 
 <%= render "recording_studio_messages/message_groups/message_center",
            group_recordings: @group_recordings,

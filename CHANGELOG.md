@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-09
+
+My Messages, a message center inbox, and the message center picker show the core page nav back chevron.
+
+### Fixed
+
+- My Messages always draws `flat_pack_page_nav`, including when the open conversation is plain. The index back link goes to the message center picker. The tooltip is the picker title (`message_center_title`, from config or `message_centers.title`). A conversation still backs to My Messages. A plain panel still hides the people list and host panel hooks.
+- A mount inbox (`message_groups#index`) backs to that same picker with the same tooltip. A conversation on that inbox still backs to the inbox.
+- The picker backs to the host root. The tooltip is `page_nav.home` ("Home").
+
+### Upgrade notes
+
+Bump to **0.52.1**. There is no Messages migration. No host change is required. The close control still goes to the host root. Plain conversations still omit the people list and host panel hooks.
+
 ## [0.52.0] - 2026-12-08
 
 The public contact dialog loads its form with the page. Each dialog on a page has its own frame.

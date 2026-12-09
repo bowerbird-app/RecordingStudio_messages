@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.52.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.52.1", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -415,7 +415,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     )
     refute_includes index, "show_access"
     assert_includes index, "content_for :title"
-    assert_includes index, "flat_pack_page_nav(round: true, style: :default"
+    assert_includes index, "flat_pack_page_nav("
+    assert_includes index, "back_href: message_centers_path"
+    assert_includes index, "RecordingStudioMessages.message_center_title"
     refute_includes index, "recording_studio_page_nav"
     refute_includes index, "FlatPack::PageTitle::Component"
     refute_includes panel, "back_href"
