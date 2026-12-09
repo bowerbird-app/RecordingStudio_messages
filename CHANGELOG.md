@@ -16,6 +16,7 @@ Enter sends one message. A rejected send leaves the draft in the field. A long d
 - The composer ignores a second submit while a send is in flight, so a repeated Enter does not post twice. A successful turbo stream still replaces the list and the composer, and the composer clears the field when that stream succeeds.
 - A rejected send (`RecordingStudioMessages::Error`) on a turbo-stream request responds with `422` and updates only `conversation-<id>-composer-error`, so the draft stays. An HTML request still redirects with the alert.
 - The message field uses Flatpack's `fp-scrollbar-hidden` (`scrollbar-width: none` and `::-webkit-scrollbar { display: none }`). It still scrolls past `max-h-32`.
+- Picked images sit in the composer as 64px square thumbnails (`h-16 w-16`, `object-cover`, `rounded`) in a wrapping row. The remove control sits on the top-right of each thumbnail. Other picked files stay chips in that row. Sent attachments still use `Chat::Attachment`.
 
 ### Upgrade notes
 

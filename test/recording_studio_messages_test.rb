@@ -743,7 +743,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer, "recording-studio-messages--composer"
     assert_includes composer, "chipTemplate"
     assert_includes composer, "imageTemplate"
-    assert_includes composer, "FlatPack::Chat::Attachment"
+    assert_includes composer, "h-16 w-16 rounded object-cover"
+    assert_includes composer, "absolute top-0.5 right-0.5"
+    refute_includes composer, "FlatPack::Chat::Attachment"
     assert_includes composer, "composer.remove_file"
     assert_includes composer, "recording_studio_messages__composer_target: \"fileInput\""
     assert_includes composer, "messages_panel_composer_id(group_recording)}-files"
@@ -788,6 +790,7 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/views/recording_studio_messages/message_groups/_message.html.erb", __dir__)
     )
     assert_includes message_partial, "recording_studio_messages/message_groups/reference_card"
+    assert_includes message_partial, "FlatPack::Chat::Attachment::Component"
     card = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_groups/_reference_card.html.erb", __dir__)
     )

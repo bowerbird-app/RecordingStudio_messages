@@ -163,6 +163,7 @@ Messages `0.54.1` sends a composer message once. A second Enter while that post 
 1. Install Messages `0.54.1`. There is no Messages migration.
 2. A turbo-stream client that expected a redirect when a send was rejected now gets `422` and a stream that updates `conversation-<id>-composer-error`.
 3. An HTML send still redirects and shows the alert.
+4. Picked images preview as 64px thumbnails. Sent attachments are unchanged.
 
 ### Upgrading to 0.54.0
 

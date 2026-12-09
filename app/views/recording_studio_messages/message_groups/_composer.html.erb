@@ -69,7 +69,7 @@
     <% composer.attachments do %>
       <div class="flex flex-wrap gap-2 empty:hidden"
            data-recording-studio-messages--composer-target="references"></div>
-      <div class="flex flex-wrap items-start gap-2 empty:hidden"
+      <div class="flex flex-wrap items-center gap-2 empty:hidden"
            data-recording-studio-messages--composer-target="files"></div>
     <% end %>
     <% composer.center do %>
@@ -92,18 +92,15 @@
     ) %>
   </template>
   <template data-recording-studio-messages--composer-target="imageTemplate">
-    <div class="inline-flex items-start gap-2" data-pending-file data-file-index="__INDEX__">
-      <%= render FlatPack::Chat::Attachment::Component.new(
-        name: "__NAME__",
-        type: :image,
-        thumbnail_url: "__URL__"
-      ) %>
+    <div class="relative h-16 w-16 shrink-0" data-pending-file data-file-index="__INDEX__">
+      <img src="__URL__" alt="__NAME__" class="h-16 w-16 rounded object-cover">
       <%= render FlatPack::Button::Component.new(
         icon: "x-mark",
         icon_only: true,
-        style: :ghost,
-        size: :sm,
+        style: :secondary,
+        size: :xs,
         type: "button",
+        class: "absolute top-0.5 right-0.5",
         aria: { label: messages_t("composer.remove_file") },
         data: { action: "click->recording-studio-messages--composer#removePendingFile" }
       ) %>
