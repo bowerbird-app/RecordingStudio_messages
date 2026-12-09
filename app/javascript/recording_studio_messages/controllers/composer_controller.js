@@ -1,9 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["references", "chipTemplate"]
+  static targets = ["references", "chipTemplate", "files", "imageTemplate", "fileInput"]
 
   connect() {
+    this.previewUrls = []
     this.onInsert = this.onInsert.bind(this)
     this.onChipRemoved = this.onChipRemoved.bind(this)
     window.addEventListener("messages:composer-insert", this.onInsert)
@@ -13,6 +14,7 @@ export default class extends Controller {
   disconnect() {
     window.removeEventListener("messages:composer-insert", this.onInsert)
     this.element.removeEventListener("chip:removed", this.onChipRemoved)
+    this.revokePreviews()
   }
 
   onInsert(event) {
@@ -62,14 +64,110 @@ export default class extends Controller {
   chipFor(title) {
     if (!this.hasChipTemplateTarget) return document.createTextNode(title || "")
 
-    const html = this.chipTemplateTarget.innerHTML.replaceAll("__TITLE__", title || "")
+    const html = this.chipTemplateTarget.innerHTML.replaceAll("__TITLE__", this.escapeHtml(title || ""))
     const wrap = document.createElement("template")
     wrap.innerHTML = html
     return wrap.content
   }
 
+  filesChanged() {
+    this.renderPendingFiles()
+  }
+
+  removePendingFile(event) {
+    event.preventDefault()
+    const row = event.currentTarget.closest("[data-pending-file]")
+    this.dropFile(Number(row?.dataset.fileIndex))
+  }
+
+  submitEnded(event) {
+    if (!event.detail?.success) return
+
+    this.clearPendingFiles()
+  }
+
   onChipRemoved(event) {
-    event.target.closest("[data-pending-reference]")?.remove()
+    const reference = event.target.closest("[data-pending-reference]")
+    if (reference) {
+      reference.remove()
+      return
+    }
+
+    const file = event.target.closest("[data-pending-file]")
+    if (!file) return
+
+    this.dropFile(Number(file.dataset.fileIndex))
+  }
+
+  renderPendingFiles() {
+    if (!this.hasFilesTarget) return
+
+    this.revokePreviews()
+    this.filesTarget.replaceChildren()
+    Array.from(this.fileInputTarget.files || []).forEach((file, index) => {
+      this.filesTarget.append(this.previewFor(file, index))
+    })
+  }
+
+  previewFor(file, index) {
+    if (file.type.startsWith("image/") && this.hasImageTemplateTarget) {
+      const url = URL.createObjectURL(file)
+      this.previewUrls.push(url)
+      return this.fillTemplate(this.imageTemplateTarget, {
+        __NAME__: file.name,
+        __URL__: url,
+        __INDEX__: String(index)
+      })
+    }
+
+    const wrap = document.createElement("div")
+    wrap.dataset.pendingFile = "true"
+    wrap.dataset.fileIndex = String(index)
+    wrap.className = "inline-flex"
+    wrap.append(this.chipFor(file.name))
+    return wrap
+  }
+
+  dropFile(index) {
+    if (!this.hasFileInputTarget || Number.isNaN(index)) return
+
+    const transfer = new DataTransfer()
+    Array.from(this.fileInputTarget.files).forEach((file, fileIndex) => {
+      if (fileIndex !== index) transfer.items.add(file)
+    })
+    this.fileInputTarget.files = transfer.files
+    this.renderPendingFiles()
+  }
+
+  clearPendingFiles() {
+    this.revokePreviews()
+    if (this.hasFilesTarget) this.filesTarget.replaceChildren()
+    if (this.hasFileInputTarget) this.fileInputTarget.value = ""
+  }
+
+  revokePreviews() {
+    ;(this.previewUrls || []).forEach((url) => URL.revokeObjectURL(url))
+    this.previewUrls = []
+  }
+
+  fillTemplate(template, replacements) {
+    let html = template.innerHTML
+    Object.entries(replacements).forEach(([key, value]) => {
+      html = html.replaceAll(key, this.escapeHtml(value))
+    })
+    const wrap = document.createElement("template")
+    wrap.innerHTML = html
+    return wrap.content
+  }
+
+  escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;"
+    }[character]))
   }
 
   existingIds() {

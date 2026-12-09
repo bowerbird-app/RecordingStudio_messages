@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-09
+
+Picked images and files show in the composer before they send. A message that is only an image still lands in the bubble.
+
+### Fixed
+
+- The composer listens for `change` on `message[files][]` and previews the pick in the attachments slot. An image uses `FlatPack::Chat::Attachment` with a thumbnail from `URL.createObjectURL`. The URL is revoked when that preview is removed and when the send succeeds. Another file uses a removable chip with the file name. Removing a preview rebuilds `input.files` with `DataTransfer`, so the removed file is not posted. A successful send, or the turbo stream that replaces the composer, clears the previews. The form still posts multipart. It does not call chat-sender `submit`.
+- `attach_files!` runs inside `trusted_write(action: :send_message)`, the same marker as the line. A host write policy that allows an attachment only while that marker is set no longer rolls the message back.
+- `message_attachments_for` logs the error when attachment lookup raises, then returns `[]`.
+
+### Upgrade notes
+
+Bump to **0.53.0**. There is no Messages migration. Add `composer.remove_file` ("Remove") to each translated locale. Hosts that already allow non-message writes without the marker see the same sends. Hosts that require `trusted_write_context` for an attachment write now allow that write during send.
+
 ## [0.52.0] - 2026-12-08
 
 The public contact dialog loads its form with the page. Each dialog on a page has its own frame.

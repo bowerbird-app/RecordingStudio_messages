@@ -103,7 +103,7 @@ class TrustedWriteTest < Minitest::Test
 
     assert_includes create_group, "trusted_write(action: :create_group, mount_recording: @mount_recording)"
     assert_includes send_persist, "trusted_write(action: :send_message, mount_recording: group_mount)"
-    assert_equal 2, send_persist.scan("trusted_write(action: :send_message").size
+    assert_equal 3, send_persist.scan("trusted_write(action: :send_message").size
     assert_includes rename_group, "trusted_write(action: :rename_group, mount_recording: mount)"
     refute_includes ensure_mount, "trusted_write"
     assert_includes delivery, "RecordingStudioMessages.create_group"

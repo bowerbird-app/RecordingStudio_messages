@@ -19,6 +19,7 @@ en:
       composer:
         add_file: Add a file
         upload: Upload files or images
+        remove_file: Remove
         placeholder: Write a message
         linked_item: Linked item
       inbox:

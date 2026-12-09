@@ -152,9 +152,17 @@ RecordingStudioMessages.send_message(
 )
 ```
 
-Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
+Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. That controller previews `message[files][]` in the composer: an image thumbnail, or a removable chip with the file name. The form still posts multipart. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.53.0
+
+Messages `0.53.0` shows picked images and files in the composer before send. The form still posts multipart. Attachment import during send runs inside the `:send_message` trusted write.
+
+1. Install Messages `0.53.0`. There is no Messages migration.
+2. Add `recording_studio.messages.composer.remove_file` ("Remove") to each translated locale.
+3. No other host change is required. A write policy that allows attachment records only while `trusted_write_context` is `:send_message` now allows that import. A policy that already allows other recordable types keeps the same sends.
 
 ### Upgrading to 0.52.0
 
@@ -947,7 +955,7 @@ is nil. Inside, it is a frozen value with `action` and `mount_recording`.
 | `action` | When it is set |
 |---|---|
 | `:create_group` | `CreateGroup` is inside `RecordingStudio.record!` for the new conversation |
-| `:send_message` | `SendMessagePersist` is inside `RecordingStudio.record!` for the line, and again while it stamps `last_message_at` on the conversation |
+| `:send_message` | `SendMessagePersist` is inside `RecordingStudio.record!` for the line, again while it stamps `last_message_at` on the conversation, and again while it imports attachments |
 | `:rename_group` | `RenameGroup` is inside `root.revise`, after the `:edit` check |
 
 The marker is restored when the block ends, including when the write raises.

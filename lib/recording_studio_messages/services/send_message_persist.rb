@@ -79,7 +79,11 @@ module RecordingStudioMessages
       end
 
       def attach_files!(message_recording)
-        @files.each { |file| attach_file!(message_recording, file) }
+        return if @files.blank?
+
+        RecordingStudioMessages.trusted_write(action: :send_message, mount_recording: group_mount) do
+          @files.each { |file| attach_file!(message_recording, file) }
+        end
       end
 
       def attach_file!(message_recording, file)
