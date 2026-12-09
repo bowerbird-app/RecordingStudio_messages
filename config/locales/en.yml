@@ -21,6 +21,7 @@ en:
         upload: Upload files or images
         remove_file: Remove
         placeholder: Write a message
+        sending: Sending
         linked_item: Linked item
       inbox:
         title: Conversations

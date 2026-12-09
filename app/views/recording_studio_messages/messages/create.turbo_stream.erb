@@ -1,15 +1,50 @@
-<%= turbo_stream.replace messages_panel_list_id(@group_recording) do %>
-  <%= render "recording_studio_messages/message_groups/message_list",
-             group_recording: @group_recording,
-             message_recordings: @message_recordings,
-             current_actor: current_messages_actor %>
-<% end %>
+<% if @client_token.present? %>
+  <% visible_references = message_references_visible(
+       [@previous_recording, @message_recording].compact,
+       actor: current_messages_actor
+     ) %>
+  <% if @previous_recording && outgoing_message?(@previous_recording, actor: current_messages_actor) %>
+    <%= turbo_stream.replace message_dom_id(@previous_recording) do %>
+      <%= render "recording_studio_messages/message_groups/message",
+                 message_recording: @previous_recording,
+                 current_actor: current_messages_actor,
+                 last_message: false,
+                 readers: [],
+                 visible_references: visible_references[@previous_recording.id.to_s] %>
+    <% end %>
+  <% end %>
+  <%= turbo_stream.remove messages_panel_empty_id(@group_recording) %>
+  <%= turbo_stream.replace pending_message_dom_id(@client_token) do %>
+    <% if message_day_break?(@previous_recording, @message_recording) %>
+      <%= render FlatPack::Chat::DateDivider::Component.new(label: message_day_label(message_timestamp(@message_recording).to_date)) %>
+    <% elsif message_time_break?(@previous_recording, @message_recording) %>
+      <%= render FlatPack::Chat::DateDivider::Component.new(label: message_clock(@message_recording)) %>
+    <% end %>
+    <%= render "recording_studio_messages/message_groups/message",
+               message_recording: @message_recording,
+               current_actor: current_messages_actor,
+               last_message: true,
+               readers: message_receipt_readers(
+                 message_seen_by(@group_recording, viewer: current_messages_actor, latest_message: @message_recording),
+                 message_recording: @message_recording
+               ),
+               visible_references: visible_references[@message_recording.id.to_s] %>
+  <% end %>
+  <%= turbo_stream.update messages_panel_composer_error_id(@group_recording) do %><% end %>
+<% else %>
+  <%= turbo_stream.replace messages_panel_list_id(@group_recording) do %>
+    <%= render "recording_studio_messages/message_groups/message_list",
+               group_recording: @group_recording,
+               message_recordings: @message_recordings,
+               current_actor: current_messages_actor %>
+  <% end %>
 
-<%= turbo_stream.replace messages_panel_composer_id(@group_recording) do %>
-  <%= render "recording_studio_messages/message_groups/composer",
-             group_recording: @group_recording,
-             form_url: messages_panel_form_url(@group_recording),
-             return_to: params[:return_to].presence || message_group_path(@group_recording),
-             mount: @group_recording.parent_recording,
-             actor: current_messages_actor %>
+  <%= turbo_stream.replace messages_panel_composer_id(@group_recording) do %>
+    <%= render "recording_studio_messages/message_groups/composer",
+               group_recording: @group_recording,
+               form_url: messages_panel_form_url(@group_recording),
+               return_to: params[:return_to].presence || message_group_path(@group_recording),
+               mount: @group_recording.parent_recording,
+               actor: current_messages_actor %>
+  <% end %>
 <% end %>

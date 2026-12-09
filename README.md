@@ -182,6 +182,16 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.0
+
+Messages `0.56.0` shows a pending bubble as soon as you send, then replaces that bubble when the Turbo Stream returns. Quick sends go out in order. A repeated `client_token` does not write a second message.
+
+1. Install Messages `0.56.0`.
+2. Run `db/migrate/20261209193000_add_client_token_to_recording_studio_messages.rb`. It adds nullable `client_token` on `recording_studio_messages` and a unique index. Existing rows stay null.
+3. Add `recording_studio.messages.composer.sending` ("Sending") to each translated locale. English ships with the gem.
+4. A send that includes `client_token` replaces `pending-<token>` and does not replace the message list. A send without that token still replaces the list and the composer.
+5. There is no new ENV. `client_token` is optional on `send_message`.
+
 ### Upgrading to 0.55.2
 
 Messages `0.55.2` puts a Flatpack tooltip on the round unread filter. The text is "Show unread only" until the filter is on, then "Show all". The button still uses that string as its accessible name.
@@ -1442,7 +1452,7 @@ The open conversation panel calls three hooks. Each takes the open conversation,
 
 A nil or blank panel-hook return omits that piece, and the panel markup stays as it is without the hook. The list toolbar hook is the same. A blank toolbar return leaves only the unread toggle. A blank list title leaves `Chat::Header` with no name. The panel passes a right-header slot only when that hook returns content (`panel.right_header` and `panel.right_header_mobile`). Each filled slot wraps the host markup in `flex items-center gap-2 whitespace-nowrap p-4`, matching Flatpack's documented `Chat::Panel` actions and `Chat::Header`'s `p-4`. Flatpack 0.1.341's right-header parts have no padding of their own. On Flatpack 0.1.341, `right_header` is `hidden sm:flex` only when `right_header_mobile` is also supplied. A lone `right_header` stays `flex` at every width. When both return content, both slots are in the DOM and CSS hides one, so their ids, Stimulus targets, and `aria-controls` targets must differ. Pass only the mobile hook and the compact actions show below `sm`.
 
-The same partial renders on the staff message center, `/my_messages`, and the `/my_messages/:id` Turbo stream that replaces the panel. A host header updates whenever that panel updates. Sending a line still replaces only the message list and composer.
+The same partial renders on the staff message center, `/my_messages`, and the `/my_messages/:id` Turbo stream that replaces the panel. A host header updates whenever that panel updates. A send that includes `client_token` replaces the pending bubble and leaves the list and composer in place. A send without that token still replaces the message list and composer.
 
 `messages_panel_after` is a sibling after the panel, still inside the `h-full` turbo frame. That frame sits in `Chat::Layout`'s `overflow-hidden` panel column, so in-flow markup is clipped. Flatpack's modal backdrop is `fixed inset-0`, so a modal is not clipped and does not add height in the frame.
 

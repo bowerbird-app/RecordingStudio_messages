@@ -120,12 +120,32 @@ module RecordingStudioMessages
       "conversation-#{group_recording.id}-messages"
     end
 
+    def messages_panel_empty_id(group_recording)
+      "conversation-#{group_recording.id}-empty"
+    end
+
     def messages_panel_composer_id(group_recording)
       "conversation-#{group_recording.id}-composer"
     end
 
     def messages_panel_composer_error_id(group_recording)
       "#{messages_panel_composer_id(group_recording)}-error"
+    end
+
+    def message_dom_id(message_recording)
+      "message-#{message_recording.id}"
+    end
+
+    def pending_message_dom_id(token)
+      "pending-#{token}"
+    end
+
+    def messages_sending_meta
+      rendered = render(FlatPack::Chat::MessageMeta::Component.new(state: :sending, class: "justify-end")).to_s
+      label = ERB::Util.html_escape(messages_t("composer.sending"))
+      stock = ERB::Util.html_escape(I18n.t("flatpack.chat.sending", default: "Sending..."))
+      swapped = rendered.include?(stock) ? rendered.sub(stock, label) : rendered
+      swapped.html_safe
     end
 
     def messages_composer_actions(group_recording, actor:, mount:)

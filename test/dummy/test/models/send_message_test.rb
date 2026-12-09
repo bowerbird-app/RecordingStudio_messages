@@ -89,11 +89,98 @@ class SendMessageTest < ActiveSupport::TestCase
     assert_match(/inbox/, error.message)
   end
 
+  test "a repeated client token returns the same message without after_send or notify" do
+    token = SecureRandom.uuid
+    calls = 0
+    saved = nil
+
+    with_after_send(->(*) { calls += 1 }) do
+      assert_enqueued_jobs 1, only: RecordingStudioMessages::NotifyGrantedActorsJob do
+        saved = RecordingStudioMessages.send_message(
+          group_recording: @group,
+          body: "Once #{token}",
+          actor: @staff,
+          client_token: token
+        )
+      end
+
+      assert_equal 1, calls
+      assert_equal token, saved.recordable.client_token
+
+      assert_no_enqueued_jobs only: RecordingStudioMessages::NotifyGrantedActorsJob do
+        again = RecordingStudioMessages.send_message(
+          group_recording: @group,
+          body: "Twice #{token}",
+          actor: @staff,
+          client_token: token
+        )
+        assert_equal saved, again
+      end
+    end
+
+    assert_equal 1, calls
+    assert_equal "Once #{token}", RecordingStudioMessages::Message.find_by!(client_token: token).body
+    assert_equal 1, RecordingStudioMessages::Message.where(client_token: token).count
+  end
+
+  test "a client token unique race returns the message the other write saved" do
+    token = SecureRandom.uuid
+    calls = 0
+    saved = nil
+
+    with_after_send(->(*) { calls += 1 }) do
+      saved = RecordingStudioMessages.send_message(
+        group_recording: @group,
+        body: "Winner #{token}",
+        actor: @staff,
+        client_token: token,
+        notify: false
+      )
+      assert_equal 1, calls
+
+      lookup = RecordingStudioMessages::Message.method(:find_by)
+      hits = 0
+      RecordingStudioMessages::Message.stub(:find_by, lambda { |*args, **kwargs|
+        hits += 1
+        next nil if hits == 1
+
+        lookup.call(*args, **kwargs)
+      }) do
+        assert_no_enqueued_jobs only: RecordingStudioMessages::NotifyGrantedActorsJob do
+          again = RecordingStudioMessages.send_message(
+            group_recording: @group,
+            body: "Loser #{token}",
+            actor: @staff,
+            client_token: token
+          )
+          assert_equal saved.id, again.id
+        end
+      end
+
+      assert_operator hits, :>=, 2
+    end
+
+    assert_equal 1, calls
+    assert_equal "Winner #{token}", RecordingStudioMessages::Message.find_by!(client_token: token).body
+  end
+
   test "membership is accessible grants and does not add participant recordables" do
     actors = RecordingStudioMessages.granted_actors(@group).map(&:email)
 
     assert_includes actors, @staff.email
     assert_includes actors, @customer.email
     refute File.exist?(Rails.root.join("../../app/models/recording_studio_messages/participant.rb"))
+  end
+
+  private
+
+  def with_after_send(hook)
+    original = RecordingStudio.capability_options(:messages, for: Workspace)
+    options = original ? original.dup : { keys: [:support] }
+    options[:after_send] = hook
+    RecordingStudio.set_capability_options(:messages, on: Workspace, **options)
+    yield
+  ensure
+    RecordingStudio.set_capability_options(:messages, on: Workspace, **original) if original
   end
 end

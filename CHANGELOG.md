@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-09
+
+The composer shows a message as soon as you send it. Enter can send the next line while the first is still going out.
+
+### Added
+
+- `client_token` on `recording_studio_messages`, with a unique index. `send_message` takes `client_token:`. The composer sets a UUID on each send. The same token returns the message already saved. `after_send` and notify do not run again. A unique-index race is rescued and returns that message.
+- Copy key `composer.sending` ("Sending").
+
+### Changed
+
+- Enter or Send clears the field when Turbo has read the form and appends a pending bubble: a Flatpack spinner, then the text, then "Sending". A picked image is a thumbnail in that bubble. The post is still one Turbo Stream form request.
+- A successful stream replaces `pending-<token>` with the message partial ("Sent {time}"), drops the previous outgoing line's status, and inserts a date or time divider when the thread would have. It does not replace the message list. A send with no token still replaces the list and the composer.
+- Any failed send (422, 5xx, or a network error) removes the pending bubble and puts the text back. There is no failed bubble. Further queued sends are not posted.
+- Several sends in a row leave in order through a client queue. An empty draft does nothing.
+
+### Upgrade notes
+
+Bump to **0.56.0**. Run `db/migrate/20261209193000_add_client_token_to_recording_studio_messages.rb`. It adds a nullable `client_token` and a unique index. Existing rows stay null. Add `composer.sending` to each translated locale. Hosts that do not pass `client_token` keep the previous list-and-composer Turbo Stream. No new ENV.
+
 ## [0.55.2] - 2026-12-09
 
 The unread filter button shows a Flatpack tooltip.

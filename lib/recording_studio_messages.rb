@@ -50,6 +50,7 @@ require "recording_studio_messages/services/message_reference_fallback"
 require "recording_studio_messages/services/visible_message_references"
 require "recording_studio_messages/services/message_references"
 require "recording_studio_messages/services/send_message_notify"
+require "recording_studio_messages/services/client_message_token"
 require "recording_studio_messages/services/send_message_persist"
 require "recording_studio_messages/services/send_message"
 

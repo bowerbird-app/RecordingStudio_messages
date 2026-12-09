@@ -62,6 +62,7 @@ fr:
         upload: Envoyer des fichiers ou des images
         remove_file: Retirer
         placeholder: Écrire un message
+        sending: Envoi
         linked_item: Élément lié
       inbox:
         title: Conversations

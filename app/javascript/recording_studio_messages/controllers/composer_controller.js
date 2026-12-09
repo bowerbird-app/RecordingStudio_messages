@@ -1,21 +1,31 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["references", "chipTemplate", "files", "imageTemplate", "fileInput"]
+  static targets = ["references", "chipTemplate", "files", "imageTemplate", "fileInput", "pendingTemplate", "token"]
+  static values = { listId: String }
 
   connect() {
     this.previewUrls = []
-    this.sending = false
+    this.queue = []
+    this.inflight = null
+    this.releasing = false
     this.onInsert = this.onInsert.bind(this)
     this.onChipRemoved = this.onChipRemoved.bind(this)
+    this.prepareSubmit = this.prepareSubmit.bind(this)
+    this.onRequestError = this.onRequestError.bind(this)
     window.addEventListener("messages:composer-insert", this.onInsert)
     this.element.addEventListener("chip:removed", this.onChipRemoved)
+    this.element.addEventListener("submit", this.prepareSubmit, true)
+    document.addEventListener("turbo:fetch-request-error", this.onRequestError)
   }
 
   disconnect() {
     window.removeEventListener("messages:composer-insert", this.onInsert)
     this.element.removeEventListener("chip:removed", this.onChipRemoved)
+    this.element.removeEventListener("submit", this.prepareSubmit, true)
+    document.removeEventListener("turbo:fetch-request-error", this.onRequestError)
     this.revokePreviews()
+    this.queue.concat(this.inflight || []).forEach((item) => this.revokeItem(item))
   }
 
   onInsert(event) {
@@ -81,24 +91,62 @@ export default class extends Controller {
     this.dropFile(Number(row?.dataset.fileIndex))
   }
 
-  // A second Enter while the first post is in flight still reaches the server.
-  // The frame aborts the first fetch, and it does not stop the write.
-  guardSubmit(event) {
-    if (this.sending) {
+  // Turbo reads the form during the submit event. Capture runs first so the
+  // token is in that read, and a second submit on this form is queued instead
+  // of aborted. The field stays until turbo:submit-start.
+  prepareSubmit(event) {
+    if (this.releasing) return
+
+    if (!this.hasDraft()) {
       event.preventDefault()
+      event.stopPropagation()
       return
     }
 
-    this.sending = true
+    if (this.inflight) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (this.inflight.cleared) this.enqueueDraft()
+      return
+    }
+
+    this.inflight = this.captureSend()
+    if (this.hasTokenTarget) this.tokenTarget.value = this.inflight.token
+  }
+
+  submitStarted() {
+    const item = this.inflight
+    if (!item) return
+
+    if (!item.shown) this.showPending(item)
+    const draft = item.preservedDraft
+    this.clearComposer()
+    item.shown = true
+    item.cleared = true
+    item.preservedDraft = null
+    if (draft) this.applyDraft(draft)
   }
 
   submitEnded(event) {
-    this.sending = false
-    if (!event.detail?.success) return
-    if (!this.successfulStream(event)) return
+    const success = Boolean(event.detail?.success) && this.successfulStream(event)
+    this.finish(success)
+  }
 
-    this.clearPendingFiles()
-    this.clearBody()
+  submitFailed(event) {
+    this.onRequestError(event)
+  }
+
+  onRequestError(event) {
+    if (!this.inflight || this.inflight.handled) return
+
+    const form = event.detail?.formSubmission?.formElement
+    if (form) {
+      if (form !== this.element) return
+    } else if (event.target !== this.element) {
+      return
+    }
+
+    this.finish(false)
   }
 
   onChipRemoved(event) {
@@ -203,16 +251,199 @@ export default class extends Controller {
     return this.element.querySelector('textarea[name="message[body]"]')
   }
 
-  clearBody() {
-    const field = this.bodyField()
-    if (!field || field.value === "") return
+  hasDraft() {
+    const body = (this.bodyField()?.value || "").trim()
+    const files = this.hasFileInputTarget && this.fileInputTarget.files?.length
+    const references = this.hasReferencesTarget && this.referencesTarget.querySelector("input")
+    return body.length > 0 || Boolean(files) || Boolean(references)
+  }
 
-    field.value = ""
-    field.dispatchEvent(new Event("input", { bubbles: true }))
+  captureDraft() {
+    return {
+      body: this.bodyField()?.value || "",
+      files: this.hasFileInputTarget ? Array.from(this.fileInputTarget.files || []) : [],
+      references: this.referenceSnapshots()
+    }
+  }
+
+  captureSend() {
+    const draft = this.captureDraft()
+    return {
+      token: crypto.randomUUID(),
+      body: draft.body,
+      files: draft.files,
+      references: draft.references,
+      imageUrls: draft.files.filter((file) => file.type.startsWith("image/")).map((file) => ({
+        name: file.name,
+        url: URL.createObjectURL(file)
+      })),
+      shown: false,
+      cleared: false,
+      handled: false
+    }
+  }
+
+  referenceSnapshots() {
+    if (!this.hasReferencesTarget) return []
+
+    return Array.from(this.referencesTarget.querySelectorAll("[data-pending-reference]")).map((row) => {
+      const value = (field) => row.querySelector(`input[name*="[${field}]"]`)?.value || ""
+      return {
+        recording_id: value("recording_id"),
+        title: value("title"),
+        url: value("url")
+      }
+    }).filter((reference) => reference.recording_id)
+  }
+
+  enqueueDraft() {
+    const item = this.captureSend()
+    this.queue.push(item)
+    this.showPending(item)
+    this.clearComposer()
+  }
+
+  showPending(item) {
+    if (!this.hasPendingTemplateTarget || item.shown) return
+
+    const html = this.pendingTemplateTarget.innerHTML
+      .replaceAll("__TOKEN__", this.escapeHtml(item.token))
+      .replaceAll("__BODY__", this.escapeHtml(item.body))
+    const wrap = document.createElement("template")
+    wrap.innerHTML = html.trim()
+    const node = wrap.content.querySelector("[data-pending-message]") || wrap.content.firstElementChild
+    if (!node) return
+
+    const images = node.querySelector("[data-pending-images]")
+    item.imageUrls.forEach((image) => {
+      const img = document.createElement("img")
+      img.src = image.url
+      img.alt = image.name
+      img.className = "h-16 w-16 rounded object-cover"
+      images?.append(img)
+    })
+
+    const list = this.messagesElement()
+    if (!list) return
+
+    document.getElementById(this.listIdValue.replace(/-messages$/, "-empty"))?.remove()
+    list.append(node)
+    item.shown = true
+    list.scrollTop = list.scrollHeight
+  }
+
+  messagesElement() {
+    const list = document.getElementById(this.listIdValue)
+    if (!list) return null
+
+    return list.querySelector("[data-flat-pack--chat-scroll-target='messages']") || list
+  }
+
+  clearComposer() {
+    const field = this.bodyField()
+    if (field && field.value !== "") {
+      field.value = ""
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+    } else if (field) {
+      field.value = ""
+    }
+    if (this.hasTokenTarget) this.tokenTarget.value = ""
+    this.clearPendingFiles()
+    if (this.hasReferencesTarget) this.referencesTarget.replaceChildren()
+  }
+
+  applyDraft(draft) {
+    const field = this.bodyField()
+    if (field) {
+      field.value = draft.body
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+    }
+    this.applyFiles(draft.files)
+    this.applyReferences(draft.references)
+  }
+
+  applySend(item) {
+    const field = this.bodyField()
+    if (field) field.value = item.body
+    if (this.hasTokenTarget) this.tokenTarget.value = item.token
+    this.applyFiles(item.files)
+    this.applyReferences(item.references)
+  }
+
+  applyFiles(files) {
+    if (!this.hasFileInputTarget) return
+
+    const transfer = new DataTransfer()
+    ;(files || []).forEach((file) => transfer.items.add(file))
+    this.fileInputTarget.files = transfer.files
+    this.renderPendingFiles()
+  }
+
+  applyReferences(references) {
+    if (!this.hasReferencesTarget) return
+
+    this.referencesTarget.replaceChildren()
+    ;(references || []).forEach((reference) => this.addReference(reference))
+  }
+
+  finish(success) {
+    const item = this.inflight
+    if (!item || item.handled) return
+
+    item.handled = true
+    if (success) {
+      this.revokeItem(item)
+      this.inflight = null
+      this.pump()
+      return
+    }
+
+    const dropped = [item, ...this.queue]
+    this.queue = []
+    this.inflight = null
+    dropped.forEach((entry) => {
+      document.getElementById(`pending-${entry.token}`)?.remove()
+      this.revokeItem(entry)
+    })
+    this.restoreDropped(dropped)
+  }
+
+  pump() {
+    if (this.inflight || this.queue.length === 0) return
+
+    const next = this.queue.shift()
+    next.preservedDraft = this.captureDraft()
+    next.handled = false
+    this.inflight = next
+    this.applySend(next)
+    this.releasing = true
+    this.element.requestSubmit()
+    this.releasing = false
+  }
+
+  restoreDropped(items) {
+    const current = this.captureDraft()
+    const texts = items.map((item) => item.body).filter((body) => body.length > 0)
+    if (current.body.length > 0) texts.push(current.body)
+
+    const field = this.bodyField()
+    if (field) {
+      field.value = texts.join("\n\n")
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+    }
+
+    this.applyFiles(items.flatMap((item) => item.files).concat(current.files))
+    this.applyReferences(items.flatMap((item) => item.references).concat(current.references))
+  }
+
+  revokeItem(item) {
+    ;(item.imageUrls || []).forEach((image) => URL.revokeObjectURL(image.url))
+    item.imageUrls = []
   }
 
   // A rejected HTML send follows a redirect and reports success. Only a
-  // turbo-stream success means the message was stored and the draft can go.
+  // turbo-stream success means the message was stored and the pending bubble
+  // can stay for the stream to replace.
   successfulStream(event) {
     const type = event.detail.fetchResponse?.contentType || ""
     return type.includes("text/vnd.turbo-stream.html")
