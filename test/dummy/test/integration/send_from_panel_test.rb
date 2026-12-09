@@ -50,6 +50,23 @@ class SendFromPanelTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Sent."
   end
 
+  test "a chat bubble shows an apostrophe once" do
+    sign_in @staff
+    group = DummyCatalog.support_group_recording
+
+    post recording_studio_messages.message_group_messages_path(group),
+         params: {
+           message: { body: "It's quieter." },
+           return_to: staff_message_center_path
+         },
+         as: :turbo_stream
+
+    assert_response :success
+    assert_includes response.body, "It&#39;s quieter."
+    refute_includes response.body, "&amp;#39;"
+    refute_includes response.body, "It&amp;#39;s quieter."
+  end
+
   test "return_to with a second slash or a backslash stays on the conversation" do
     sign_in @staff
     group = DummyCatalog.support_group_recording

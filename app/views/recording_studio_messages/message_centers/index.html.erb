@@ -1,4 +1,10 @@
 <% content_for :title, RecordingStudioMessages.message_center_title %>
-<% flat_pack_page_nav(round: true, style: :default, anchor_href: main_app.root_path) %>
+<% flat_pack_page_nav(
+     round: true,
+     style: :default,
+     back_href: main_app.root_path,
+     back_tooltip: messages_t("page_nav.home"),
+     anchor_href: main_app.root_path
+   ) %>
 
 <%= render "recording_studio_messages/message_centers/list", rows: @rows %>

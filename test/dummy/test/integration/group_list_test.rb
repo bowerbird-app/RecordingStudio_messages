@@ -107,6 +107,9 @@ class GroupListTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Open conversation"
     refute_includes response.body, "Site inbox"
     refute_includes response.body, "Did the press stills land?"
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.message_centers_path,
+                  "Messages"
   end
 
   test "inbox still shows a one-row list for the mailbox mount" do

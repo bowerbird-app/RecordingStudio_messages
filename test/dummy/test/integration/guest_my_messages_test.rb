@@ -45,7 +45,9 @@ class GuestMyMessagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "The print is ready."
     assert_includes response.body, @workspace.name
     assert_select "form[action=?]", recording_studio_messages.message_group_messages_path(@group)
-    assert_select ".flat-pack-page-nav", count: 0
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.my_messages_path,
+                  "My messages"
     refute_includes response.body, "/staff/message_center"
     refute_includes response.body, "Attach a page"
     refute_includes response.body, "dummy-thread-status"
@@ -63,8 +65,27 @@ class GuestMyMessagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "I can pick it up."
     assert_includes response.body, @workspace.name
-    assert_select ".flat-pack-page-nav", count: 0
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.my_messages_path,
+                  "My messages"
     refute_includes response.body, "Attach a page"
+  end
+
+  test "my messages index shows the picker back link when the open conversation is plain" do
+    sign_in @guest
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_includes response.body, "Print pickup"
+    assert_includes response.body, "The print is ready."
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.message_centers_path,
+                  "Messages"
+    refute_includes response.body, "Attach a page"
+    refute_includes response.body, "dummy-thread-status"
+    refute_includes response.body, "Manage access"
+    refute_includes response.body, "+ Access"
+    refute_includes response.body, recording_studio_messages.message_groups_path(mount_id: @mount.id)
   end
 
   test "a member who can view the workspace keeps my messages chrome" do
@@ -105,7 +126,9 @@ class GuestMyMessagesTest < ActionDispatch::IntegrationTest
     assert_equal recording_studio_messages.my_message_path(@group), sidebar.first["href"]
     assert_equal "page", sidebar.first["aria-current"]
     assert_includes sidebar.first.text, "Print pickup"
-    assert_select ".flat-pack-page-nav", count: 0
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.my_messages_path,
+                  "My messages"
     refute_includes response.body, "Attach a page"
   end
 

@@ -55,6 +55,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Home']"
     assert_equal modal, center_rows
     assert_equal [ "my_messages", "inbox", "support" ], center_rows.map(&:first)
     assert_includes center_rows[0].last, "My Messages"
@@ -103,6 +104,21 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Notes"
     assert_includes response.body, "Just me"
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Home']"
+
+    get recording_studio_messages.message_groups_path(mount_id: @mount.id)
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.message_centers_path,
+                  "Notes"
+
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
+                  recording_studio_messages.message_centers_path,
+                  "Notes"
 
     get "/dummy/empty_message_centers"
 
