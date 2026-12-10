@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.1] - 2026-12-10
+
+The message center picker back control returns to the previous page. A direct visit still goes home.
+
+### Changed
+
+- The picker omits `back_href`. Flatpack page nav treats that as history back and sets `fallback_url` from `anchor_href` (the host root) when history length is 1 or less or the referrer is cross-origin. The close control still goes to the host root.
+- The back tooltip is `page_nav.back` ("Back").
+
+### Upgrade notes
+
+Bump to **0.56.1**. There is no Messages migration. Add `page_nav.back` to each translated locale. `page_nav.home` is unused by the picker and can stay. The gemspec floor stays `flat_pack >= 0.1.349`.
+
 ## [0.56.0] - 2026-12-09
 
 The composer shows a message as soon as you send it. Enter can send the next line while the first is still going out.

@@ -92,6 +92,7 @@ fr:
         empty: Rien ici pour l’instant.
         default_label: Messages
       page_nav:
+        back: Retour
         home: Accueil
       panel:
         someone: Quelqu’un
