@@ -9,8 +9,10 @@ class IsolatedMcpContactController < ActionController::Metal
   include ActionView::Rendering
   include ActionView::Layouts
   include RecordingStudioMessages::PublicContactHelper
+  include RecordingStudioMessages::PublicContactMcpHelper
 
   helper RecordingStudioMessages::PublicContactHelper
+  helper RecordingStudioMessages::PublicContactMcpHelper
   helper RecordingStudioMessages::CopyHelper
   append_view_path ActionController::Base.view_paths
 
@@ -51,13 +53,20 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
     @mount = mailbox_recording.ensure_message_mount("inbox", actor: staff)
   end
 
+  test "web and mcp helpers render the same public contact form partial" do
+    web_partials = rendered_partials { render_contact_form }
+    mcp_partials = rendered_partials { render_mcp_form }
+
+    assert_includes web_partials, FORM_PARTIAL
+    assert_includes mcp_partials, FORM_PARTIAL
+  end
+
   test "web public contact form html matches the 0.56.0 snapshot" do
     html = render_contact_form
 
     assert_equal File.read(WEB_FIXTURE), normalize_contact_form(html)
     refute_includes html, "data-mcp-"
     refute_includes html, "$record."
-    assert_includes rendered_partials, FORM_PARTIAL
   end
 
   test "mcp public contact form is the same partial with host mcp tags" do
@@ -93,21 +102,6 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
     assert_match(/unknown keyword: :typo/, error.message)
   end
 
-  test "mcp form keywords without mcp true raise ArgumentError" do
-    error = assert_raises(ArgumentError) do
-      HomeController.helpers.public_contact_form(@mount, mcp_form: MCP_FORM)
-    end
-
-    assert_match(/unknown keyword: :mcp_form/, error.message)
-  end
-
-  test "omitting mcp and passing mcp false render the same html" do
-    omitted = normalize_contact_form(render_contact_form)
-    explicit = normalize_contact_form(render_contact_form(mcp: false))
-
-    assert_equal omitted, explicit
-  end
-
   test "mcp public contact form html matches the fixture" do
     html = render_mcp_form
 
@@ -117,14 +111,12 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
 
   private
 
-  def render_contact_form(mcp: nil)
-    assigns = { mount: @mount }
-    inline = if mcp.nil?
-      "<%= public_contact_form(@mount) %>"
-    else
-      "<%= public_contact_form(@mount, mcp: #{mcp.inspect}) %>"
-    end
-    HomeController.render(inline: inline, assigns: assigns, layout: false)
+  def render_contact_form
+    HomeController.render(
+      inline: "<%= public_contact_form(@mount) %>",
+      assigns: { mount: @mount },
+      layout: false
+    )
   end
 
   def render_mcp_form
@@ -133,9 +125,7 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
 
   def mcp_form_inline
     <<~ERB
-      <%= public_contact_form(
-            nil,
-            mcp: true,
+      <%= public_contact_mcp_form(
             mcp_form: #{MCP_FORM.inspect},
             mcp_record_id_key: #{MCP_RECORD_ID_KEY.inspect},
             mcp_form_class: #{MCP_FORM_CLASS.inspect},
@@ -150,7 +140,7 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
       identifiers << payload[:identifier].to_s
     end
     ActiveSupport::Notifications.subscribed(callback, "render_partial.action_view") do
-      block_given? ? yield : render_contact_form
+      yield
     end
     identifiers.map { |path| path.split("/app/views/").last }
   end

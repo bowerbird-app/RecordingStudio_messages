@@ -2,26 +2,18 @@
 
 module RecordingStudioMessages
   module PublicContactMcpHelper
+    include CopyHelper
+
     MCP_RESULT = "local"
     MCP_RECORD = "$record"
 
-    def public_contact_form_mcp_assigns(mcp, mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class:)
-      return public_contact_mcp_locals(mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class:) if mcp
-
-      unknown = { mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class: }.compact.keys
-      raise ArgumentError, unknown_mcp_keyword_message(unknown) if unknown.any?
-
-      {}
-    end
-
-    def public_contact_mcp_locals(mcp_form:, mcp_record_id_key:, mcp_form_class: nil, mcp_label_class: nil)
-      {
-        mcp: true,
-        mcp_form: mcp_form.to_s,
-        mcp_record_id_key: mcp_record_id_key.to_s,
-        mcp_form_class: mcp_form_class.presence,
-        mcp_label_class: mcp_label_class.presence
-      }
+    def public_contact_mcp_form(
+      mcp_form:, mcp_record_id_key:, mcp_form_class: nil, mcp_label_class: nil, title: nil, submit_label: nil
+    )
+      render "recording_studio_messages/public_contacts/form",
+             title: title.presence || Copy.t("contact.title"),
+             submit_label: submit_label.presence || Copy.t("contact.submit"),
+             **public_contact_mcp_locals(mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class:)
     end
 
     def public_contact_mcp_form_options(form:, form_class: nil)
@@ -51,9 +43,14 @@ module RecordingStudioMessages
 
     private
 
-    def unknown_mcp_keyword_message(names)
-      label = names.size == 1 ? "unknown keyword" : "unknown keywords"
-      "#{label}: #{names.map(&:inspect).join(', ')}"
+    def public_contact_mcp_locals(mcp_form:, mcp_record_id_key:, mcp_form_class: nil, mcp_label_class: nil)
+      {
+        mcp: true,
+        mcp_form: mcp_form.to_s,
+        mcp_record_id_key: mcp_record_id_key.to_s,
+        mcp_form_class: mcp_form_class.presence,
+        mcp_label_class: mcp_label_class.presence
+      }
     end
   end
 end

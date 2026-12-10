@@ -2,34 +2,27 @@
 
 require_relative "public_contact_tag_helper"
 require_relative "public_contact_source_helper"
-require_relative "public_contact_mcp_helper"
 
 module RecordingStudioMessages
   module PublicContactHelper
     include CopyHelper
     include PublicContactTagHelper
     include PublicContactSourceHelper
-    include PublicContactMcpHelper
 
     FRAME_ID = "public_contact"
     FRAME_ID_PATTERN = /\Apublic_contact(?:_[0-9A-Za-z-]+)?\z/
     MODAL = "modal"
 
     def public_contact_form(mount, title: nil, introduction: nil, submit_label: nil, heading: nil, tags: nil,
-                            source: nil, mcp: false, mcp_form: nil, mcp_record_id_key: nil, mcp_form_class: nil,
-                            mcp_label_class: nil)
-      mcp_assigns = public_contact_form_mcp_assigns(
-        mcp, mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class:
-      )
+                            source: nil)
       render "recording_studio_messages/public_contacts/form",
              mount: mount,
              title: title.presence || Copy.t("contact.title"),
              introduction: introduction.presence || params[:introduction].presence,
              submit_label: submit_label.presence || params[:submit_label].presence || Copy.t("contact.submit"),
              heading: heading.nil? ? show_public_contact_heading? : heading,
-             tag_token: (contact_tag_token(mount, tags) unless mcp),
-             source_token: (contact_source_token(mount, source) unless mcp),
-             **mcp_assigns
+             tag_token: contact_tag_token(mount, tags),
+             source_token: contact_source_token(mount, source)
     end
 
     def public_contact_modal(mount, title: nil, introduction: nil, submit_label: nil, tags: nil, source: nil)

@@ -1,5 +1,6 @@
 class HomeController < ApplicationController
   helper RecordingStudioMessages::PublicContactHelper
+  helper RecordingStudioMessages::PublicContactMcpHelper
   helper RecordingStudioMessages::InboxHelper
 
   def index
