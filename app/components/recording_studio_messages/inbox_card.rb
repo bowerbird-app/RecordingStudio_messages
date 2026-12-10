@@ -82,7 +82,8 @@ module RecordingStudioMessages
           text: Copy.t("inbox_card.see_all"),
           href: inbox_href,
           style: :ghost,
-          size: :sm
+          size: :sm,
+          data: { turbo_frame: "_top" }
         )
       )
     end

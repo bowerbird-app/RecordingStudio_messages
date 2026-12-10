@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The inbox card See all link sets `data-turbo-frame` to `_top`, the same as a card row, so the visit leaves a surrounding turbo-frame.
+
 ## [0.56.2] - 2026-12-10
 
 The public contact form is one partial for the web page and for an MCP Apps / MCP UI widget.

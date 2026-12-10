@@ -54,6 +54,12 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]", mount do |links|
       assert_nil links.first["aria-current"]
     end
+    assert_select "[data-inbox-card=mine] a[href=?][data-turbo-frame=_top]",
+                  recording_studio_messages.my_messages_path,
+                  text: "See all"
+    assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]",
+                  recording_studio_messages.message_groups_path(mount_id: DummyCatalog.inbox_mount_recording.id),
+                  text: "See all"
     refute_select "[data-inbox-card] a[data-turbo-stream]"
     refute_select "[data-inbox-card] a[data-turbo-frame=?]", "messages-message-center-panel"
 
