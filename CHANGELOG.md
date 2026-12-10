@@ -9,12 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.56.1] - 2026-12-10
 
-The public contact form is one partial for the web page and for a ChatGPT MCP widget.
+The public contact form is one partial for the web page and for an MCP Apps / MCP UI widget.
 
 ### Added
 
-- `mcp:` on `public_contact_form` (default `false`). `true` keeps the Messages fields and adds the MCP UI tags Presskits' contact widget uses today: `data-mcp-form="contact_press_center"`, `data-mcp-result="local"`, `data-mcp-text="press_center_id"`, `data-mcp-field` on `id`, `tag_token`, and `body`, plus `$record.press_center_id` and `$record.tag_token`. The form posts to `#`, skips the authenticity token, and is hidden so the host button can open it. Pass `nil` for the mount. MCP mode does not look up tag or source tokens and does not build a submit URL.
-- `PublicContactHelper::MCP_FORM` (`contact_press_center`) and `MCP_RESULT` (`local`).
+- `mcp:` on `public_contact_form` (default `false`). `true` skips tag and source token lookups and skips the Messages submit URL. The host passes `mcp_form:` (the widget form name) and `mcp_record_id_key:` (the `$record` key for the id field and the label span). Optional `mcp_form_class:` and `mcp_label_class:` are CSS hooks the host owns. Messages ships `id`, `tag_token`, and `body`, plus `data-mcp-result="local"`, `action="#"`, `hidden`, and no CSRF. Pass `nil` for the mount.
+- `PublicContactMcpHelper` holds those MCP locals and tags.
 
 ### Changed
 
@@ -22,13 +22,20 @@ The public contact form is one partial for the web page and for a ChatGPT MCP wi
 
 ### Upgrade notes
 
-Bump to **0.56.1**. There is no Messages migration. Presskits (or any host) should render the MCP contact form with:
+Bump to **0.56.1**. There is no Messages migration. The host names the MCP form and the record id key. CSS classes stay on the host. Presskits example:
 
 ```erb
-<%= public_contact_form(nil, mcp: true) %>
+<%= public_contact_form(
+      nil,
+      mcp: true,
+      mcp_form: "contact_press_center",
+      mcp_record_id_key: "press_center_id",
+      mcp_form_class: "presskits-mcp-card-contact",
+      mcp_label_class: "presskits-mcp-card-contact-id"
+    ) %>
 ```
 
-Or render `recording_studio_messages/public_contacts/form` with `mcp: true` and no mount. Leave the Press Centers Contact button in Presskits. Do not pass `mcp: true` on the public web page. No new ENV.
+Leave the Press Centers Contact button in Presskits. Do not pass `mcp: true` on the public web page. No new ENV.
 
 ## [0.56.0] - 2026-12-09
 
@@ -1872,7 +1879,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...HEAD
+[0.56.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.0...v0.56.1
 [0.37.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.35.0...v0.36.0
 [0.25.0]: https://github.com/bowerbird-app/RecordingStudio_messages/releases/tag/v0.25.0

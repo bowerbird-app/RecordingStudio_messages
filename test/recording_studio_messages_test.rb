@@ -51,8 +51,6 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "tag_token:"
     assert_includes helper, "source: nil"
     assert_includes helper, "source_token:"
-    assert_includes helper, "mcp: false"
-    assert_includes helper, "MCP_FORM = \"contact_press_center\""
     assert_includes api, "source: nil"
   end
 

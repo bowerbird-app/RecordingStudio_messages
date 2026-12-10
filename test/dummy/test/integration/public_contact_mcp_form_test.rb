@@ -2,13 +2,42 @@
 
 require "test_helper"
 
+class IsolatedMcpContactController < ActionController::Base
+  include RecordingStudioMessages::PublicContactHelper
+  helper RecordingStudioMessages::PublicContactHelper
+  helper RecordingStudioMessages::CopyHelper
+end
+
 class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
   FORM_PARTIAL = "recording_studio_messages/public_contacts/_form.html.erb"
   WEB_FIXTURE = Rails.root.join("test/fixtures/public_contact_form_web.html")
+  MCP_FIXTURE = Rails.root.join("test/fixtures/public_contact_form_mcp.html")
+  MCP_FORM = "host_contact"
+  MCP_RECORD_ID_KEY = "record_id"
+  MCP_FORM_CLASS = "host-mcp-form"
+  MCP_LABEL_CLASS = "host-mcp-label"
 
   setup do
-    load Rails.root.join("db/seeds.rb").to_s
-    @mount = DummyCatalog.inbox_mount_recording
+    staff = User.create!(
+      email: "mcp-form-#{SecureRandom.hex(8)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: "Mcp Form",
+      confirmed_at: Time.current
+    )
+    workspace = Workspace.create!(name: "Mcp form #{SecureRandom.hex(4)}")
+    root = RecordingStudio.create_root_recording!(workspace, actor: staff)
+    Current.actor = staff
+    RecordingStudioAccessible.bootstrap_owner_access!(recording: root, actor: staff)
+    mailbox = Mailbox.create!(name: "Mcp mailbox #{SecureRandom.hex(4)}")
+    mailbox_recording = RecordingStudio.record!(
+      action: "created",
+      recordable: mailbox,
+      root_recording: root,
+      parent_recording: root,
+      actor: staff
+    ).recording
+    @mount = mailbox_recording.ensure_message_mount("inbox", actor: staff)
   end
 
   test "web public contact form html matches the 0.56.0 snapshot" do
@@ -17,26 +46,28 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
     assert_equal File.read(WEB_FIXTURE), normalize_contact_form(html)
     refute_includes html, "data-mcp-"
     refute_includes html, "$record."
-    refute_includes html, "contact_press_center"
-    assert_includes rendered_partials(mcp: false), FORM_PARTIAL
+    assert_includes rendered_partials, FORM_PARTIAL
   end
 
-  test "mcp public contact form is the same partial with presskits tool tags" do
+  test "mcp public contact form is the same partial with host mcp tags" do
     html = nil
-    partials = rendered_partials(mcp: true) { html = render_contact_form(mcp: true) }
+    partials = rendered_partials { html = render_mcp_form }
 
     assert_includes partials, FORM_PARTIAL
     assert_mcp_contact_tags(html)
   end
 
-  test "mcp form renders with no mount" do
-    html = HomeController.render(
-      inline: "<%= public_contact_form(nil, mcp: true) %>",
+  test "mcp form renders with no mount and no engine url helpers" do
+    refute IsolatedMcpContactController.new.respond_to?(:public_contact_path)
+    refute IsolatedMcpContactController.helpers.respond_to?(:public_contact_path)
+
+    html = IsolatedMcpContactController.render(
+      inline: mcp_form_inline,
       layout: false
     )
 
     assert_mcp_contact_tags(html)
-    refute_includes html, "mount_id"
+    assert_mcp_leaks_absent(html)
   end
 
   test "omitting mcp and passing mcp false render the same html" do
@@ -44,6 +75,13 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
     explicit = normalize_contact_form(render_contact_form(mcp: false))
 
     assert_equal omitted, explicit
+  end
+
+  test "mcp public contact form html matches the fixture" do
+    html = render_mcp_form
+
+    assert_equal File.read(MCP_FIXTURE), normalize_contact_form(html)
+    assert_mcp_leaks_absent(html)
   end
 
   private
@@ -58,35 +96,54 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
     HomeController.render(inline: inline, assigns: assigns, layout: false)
   end
 
-  def rendered_partials(mcp: nil)
+  def render_mcp_form
+    HomeController.render(inline: mcp_form_inline, layout: false)
+  end
+
+  def mcp_form_inline
+    <<~ERB
+      <%= public_contact_form(
+            nil,
+            mcp: true,
+            mcp_form: #{MCP_FORM.inspect},
+            mcp_record_id_key: #{MCP_RECORD_ID_KEY.inspect},
+            mcp_form_class: #{MCP_FORM_CLASS.inspect},
+            mcp_label_class: #{MCP_LABEL_CLASS.inspect}
+          ) %>
+    ERB
+  end
+
+  def rendered_partials
     identifiers = []
     callback = lambda do |_name, _started, _finished, _unique_id, payload|
       identifiers << payload[:identifier].to_s
     end
     ActiveSupport::Notifications.subscribed(callback, "render_partial.action_view") do
-      block_given? ? yield : render_contact_form(mcp: mcp)
+      block_given? ? yield : render_contact_form
     end
     identifiers.map { |path| path.split("/app/views/").last }
   end
 
   def assert_mcp_contact_tags(html)
-    assert_includes html, %(data-mcp-form="contact_press_center")
-    assert_includes html, %(data-mcp-result="local")
-    assert_includes html, %(data-mcp-text="press_center_id")
-    assert_includes html, %(data-mcp-field="id")
-    assert_includes html, %(data-mcp-field="tag_token")
-    assert_includes html, %(data-mcp-field="body")
-    assert_includes html, %(name="id")
-    assert_includes html, %(value="$record.press_center_id")
-    assert_includes html, %(name="tag_token")
-    assert_includes html, %(value="$record.tag_token")
-    assert_includes html, %(name="body")
-    refute_includes html, "data-mcp-skip"
-    refute_includes html, 'name="authenticity_token"'
-    refute_includes html, 'name="name"'
-    refute_includes html, 'name="email"'
-    assert_includes html, "hidden"
-    assert_includes html, 'action="#"'
+    node = Nokogiri::HTML::Document.parse(html)
+    key = MCP_RECORD_ID_KEY
+    assert_select node, %(form[data-mcp-form][data-mcp-result="local"][action="#"][hidden])
+    assert_select node, %(form[data-mcp-form="#{MCP_FORM}"].#{MCP_FORM_CLASS})
+    assert_select node, %(span.#{MCP_LABEL_CLASS}[data-mcp-text="#{key}"])
+    assert_select node, %(input[name="id"][value="$record.#{key}"][data-mcp-field="id"])
+    assert_select node, %(input[name="tag_token"][value="$record.tag_token"][data-mcp-field="tag_token"])
+    assert_select node, %(textarea[name="body"][data-mcp-field="body"])
+    assert_select node, %(input[name="authenticity_token"]), count: 0
+    assert_select node, %(input[name="name"]), count: 0
+    assert_select node, %(input[name="email"]), count: 0
+    assert_select node, %(input[name="source_token"]), count: 0
+  end
+
+  def assert_mcp_leaks_absent(html)
+    refute_includes html, "source_token"
+    refute_includes html, "mount_id"
+    refute_includes html, "/recording_studio_messages"
+    refute_match(/value="(?!\$record\.tag_token)[^"]*"/, html[/<input[^>]*name="tag_token"[^>]*>/].to_s)
   end
 
   def normalize_contact_form(html)
