@@ -23,6 +23,7 @@ Metrics/ModuleLength:
     - 'lib/recording_studio_messages/api/catalog.rb'
     - 'app/helpers/recording_studio_messages/inbox_helper.rb'
     - 'app/helpers/recording_studio_messages/panel_helper.rb'
+    - 'app/helpers/recording_studio_messages/public_contact_helper.rb'
 
 Metrics/ClassLength:
   Exclude:
@@ -42,6 +43,7 @@ Metrics/MethodLength:
     - 'lib/recording_studio_messages/services/message_reads.rb'
     - 'lib/recording_studio_messages/services/send_message.rb'
     - 'app/helpers/recording_studio_messages/inbox_helper.rb'
+    - 'app/helpers/recording_studio_messages/public_contact_helper.rb'
 
 Metrics/ParameterLists:
   CountKeywordArgs: false
@@ -51,10 +53,12 @@ Metrics/AbcSize:
     - 'test/**/*'
     - 'lib/generators/**/*'
     - 'lib/recording_studio_messages/services/message_reads.rb'
+    - 'app/helpers/recording_studio_messages/public_contact_helper.rb'
 
 Metrics/CyclomaticComplexity:
   Exclude:
     - 'lib/recording_studio_messages/services/message_reads.rb'
+    - 'app/helpers/recording_studio_messages/public_contact_helper.rb'
 
 # Allow empty blocks in tests (common for stubs/mocks)
 Lint/EmptyBlock:

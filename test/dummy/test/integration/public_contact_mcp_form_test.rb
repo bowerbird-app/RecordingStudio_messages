@@ -2,10 +2,21 @@
 
 require "test_helper"
 
-class IsolatedMcpContactController < ActionController::Base
+class IsolatedMcpContactController < ActionController::Metal
+  include AbstractController::Rendering
+  include AbstractController::Helpers
+  include ActionController::Helpers
+  include ActionView::Rendering
+  include ActionView::Layouts
   include RecordingStudioMessages::PublicContactHelper
+
   helper RecordingStudioMessages::PublicContactHelper
   helper RecordingStudioMessages::CopyHelper
+  append_view_path ActionController::Base.view_paths
+
+  def self.render(...)
+    ActionController::Renderer.for(self).render(...)
+  end
 end
 
 class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
@@ -58,8 +69,12 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
   end
 
   test "mcp form renders with no mount and no engine url helpers" do
-    refute IsolatedMcpContactController.new.respond_to?(:public_contact_path)
-    refute IsolatedMcpContactController.helpers.respond_to?(:public_contact_path)
+    controller = IsolatedMcpContactController.new
+    helpers = IsolatedMcpContactController.helpers
+    %i[recording_studio_messages public_contact_path public_contact_url].each do |name|
+      refute controller.respond_to?(name), "#{name} on isolated controller"
+      refute helpers.respond_to?(name), "#{name} on isolated helpers"
+    end
 
     html = IsolatedMcpContactController.render(
       inline: mcp_form_inline,
@@ -68,6 +83,22 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
 
     assert_mcp_contact_tags(html)
     assert_mcp_leaks_absent(html)
+  end
+
+  test "unknown public_contact_form keyword still raises on the web path" do
+    error = assert_raises(ArgumentError) do
+      HomeController.helpers.public_contact_form(@mount, typo: 1)
+    end
+
+    assert_match(/unknown keyword: :typo/, error.message)
+  end
+
+  test "mcp form keywords without mcp true raise ArgumentError" do
+    error = assert_raises(ArgumentError) do
+      HomeController.helpers.public_contact_form(@mount, mcp_form: MCP_FORM)
+    end
+
+    assert_match(/unknown keyword: :mcp_form/, error.message)
   end
 
   test "omitting mcp and passing mcp false render the same html" do

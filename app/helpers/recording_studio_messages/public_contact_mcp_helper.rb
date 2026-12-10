@@ -5,10 +5,13 @@ module RecordingStudioMessages
     MCP_RESULT = "local"
     MCP_RECORD = "$record"
 
-    def public_contact_form_mode_locals(mount, tags, source, mcp, **)
-      return public_contact_mcp_locals(**) if mcp
+    def public_contact_form_mcp_assigns(mcp, mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class:)
+      return public_contact_mcp_locals(mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class:) if mcp
 
-      { tag_token: contact_tag_token(mount, tags), source_token: contact_source_token(mount, source) }
+      unknown = { mcp_form:, mcp_record_id_key:, mcp_form_class:, mcp_label_class: }.compact.keys
+      raise ArgumentError, unknown_mcp_keyword_message(unknown) if unknown.any?
+
+      {}
     end
 
     def public_contact_mcp_locals(mcp_form:, mcp_record_id_key:, mcp_form_class: nil, mcp_label_class: nil)
@@ -44,6 +47,13 @@ module RecordingStudioMessages
 
     def mcp_record_value(name)
       "#{MCP_RECORD}.#{name}"
+    end
+
+    private
+
+    def unknown_mcp_keyword_message(names)
+      label = names.size == 1 ? "unknown keyword" : "unknown keywords"
+      "#{label}: #{names.map(&:inspect).join(', ')}"
     end
   end
 end

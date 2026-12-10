@@ -23,12 +23,10 @@
         record_id_key: local_assigns.fetch(:mcp_record_id_key),
         label_class: local_assigns[:mcp_label_class]
       ) %>
-  <div class="space-y-4">
-    <%= render FlatPack::TextArea::Component.new(
-      **public_contact_input(:body, name: "body", label: messages_t("contact.body"), required: true, rows: 5, data: { mcp_field: "body" })
-    ) %>
-    <%= render FlatPack::Button::Component.new(text: submit_label, style: :primary, size: :md, type: "submit", class: "w-full") %>
-  </div>
+  <%= render FlatPack::TextArea::Component.new(
+    **public_contact_input(:body, name: "body", label: messages_t("contact.body"), required: true, rows: 5, data: { mcp_field: "body" })
+  ) %>
+  <%= render FlatPack::Button::Component.new(text: submit_label, style: :primary, size: :md, type: "submit") %>
 <% end %>
 <% else %>
 <%= form_with url: public_contact_submit_path(mount), method: :post, **public_contact_form_options do %>
