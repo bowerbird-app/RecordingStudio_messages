@@ -182,6 +182,26 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.2
+
+Messages `0.56.2` uses one public contact partial for the web page and for an MCP Apps / MCP UI widget.
+
+1. Install Messages `0.56.2`. There is no Messages migration.
+2. Include `RecordingStudioMessages::PublicContactMcpHelper` on the widget host. Render `public_contact_mcp_form(mcp_form:, mcp_record_id_key:)`. That is the same `_form.html.erb` as the public page. The widget has no Messages mount at render time. Pass the host's form name and the `$record` id key. Optional `mcp_form_class:` and `mcp_label_class:` keep the host's CSS hooks. `id` and `tag_token` come from `$record`.
+3. Leave the public web `public_contact_form(mount)` call as it is.
+4. There is no new ENV.
+
+Presskits call:
+
+```erb
+<%= public_contact_mcp_form(
+      mcp_form: "contact_press_center",
+      mcp_record_id_key: "press_center_id",
+      mcp_form_class: "presskits-mcp-card-contact",
+      mcp_label_class: "presskits-mcp-card-contact-id"
+    ) %>
+```
+
 ### Upgrading to 0.56.1
 
 Messages `0.56.1` makes the message center picker back control use browser history. The host root is the fallback when there is no in-app history. The close control still goes home. The tooltip is Back.
@@ -1282,16 +1302,16 @@ end
 
 The gem page is `recording_studio_messages.public_contact_path(mount_id: mount.id)`. `GET /public_contact` renders the form. A signed-out visitor sees name, email, and message. A signed-in person sees a badge with their name and the message field. The email stays off that screen. Posting a different email does not change who sends. A signed-in post redirects to `public_contact_sent_path`. A signed-out post on the full page redirects to Recording Studio Users' code screen. That sent screen centers the copy, with a hero icon above a larger "Message sent" and "Powered by" the site name. The page loads Flatpack's application stylesheet so primary buttons use the theme colors. The site name comes from Site Settings on that root when the host has it, otherwise the root's name. One primary button leaves the dialog. By default a signed-in sender sees "View conversation" to the new conversation. A verified code signs the sender in, so they see that button too. `public_contact_success_redirect_url` sends that same button to another URL for every sender. In the dialog, the Contact title is hidden on the sent step. The icon defaults to `rocket-launch`. Set `public_contact_sent_icon` to another heroicon name, or to an image path or URL. A value that ends in a common image extension (png, jpg, jpeg, gif, webp, svg, avif, ico), starts with `/`, `http://`, or `https://`, or is any other asset path, renders an `<img>` in that same slot at the heroicon's size. `nil` hides the slot. Refreshing that page does not send again.
 
-`public_contact_form` renders that same form on a host page. A signed-out post still leaves for Users' code screen. A signed-in post still leaves for the sent screen. Pass `mcp: true` when the host is an MCP Apps / MCP UI widget. That render is the same partial. The host passes `mcp_form:` and `mcp_record_id_key:`. Messages adds `data-mcp-field` on `id`, `tag_token`, and `body`, posts to `#`, hides the form, and skips the authenticity token. Optional `mcp_form_class:` and `mcp_label_class:` are the host's CSS hooks. Omit `mcp:` on the public web page.
+`public_contact_form` renders that same form on a host page. A signed-out post still leaves for Users' code screen. A signed-in post still leaves for the sent screen.
+
+`public_contact_mcp_form` renders that same `_form.html.erb` for an MCP Apps / MCP UI widget. Include `RecordingStudioMessages::PublicContactMcpHelper`. It needs no mount and does not look up tokens. The host passes `mcp_form:` and `mcp_record_id_key:`. Messages adds `data-mcp-field` on `id`, `tag_token`, and `body`, posts to `#`, hides the form, and skips the authenticity token. Optional `mcp_form_class:` and `mcp_label_class:` are the host's CSS hooks.
 
 ```erb
 <%= public_contact_form(mount) %>
 <%= public_contact_form(mount, title: "Contact", introduction: "We reply by email.", submit_label: "Send message") %>
 <%= public_contact_form(mount, tags: { "press_center" => press_center }) %>
 <%= public_contact_form(mount, source: { campaign: "spring" }) %>
-<%= public_contact_form(
-      nil,
-      mcp: true,
+<%= public_contact_mcp_form(
       mcp_form: "contact_press_center",
       mcp_record_id_key: "press_center_id",
       mcp_form_class: "presskits-mcp-card-contact",
@@ -1314,7 +1334,7 @@ The gem page is `recording_studio_messages.public_contact_path(mount_id: mount.i
 
 Each dialog has its own frame, so two contact dialogs on one page stay separate. A host that still renders a frame with id `public_contact` and links to it keeps working. The response uses the frame id the request asked for. Hosts that render their own frame call `public_contact_modal_frame(mount, introduction:, submit_label:, tag_token:, source_token:)` and point the button at `public_contact_mount_frame_id(mount)`. `public_contact_frame_id` still returns `public_contact`. A normal visit to `public_contact_path`, including `presentation=modal` without the frame header, still uses the centered page. The page posts are full document posts. Coming back to the host page does not restore an open dialog.
 
-Include `RecordingStudioMessages::PublicContactHelper` on the host controller that embeds either helper. The defaults are title "Contact", no introduction, and submit label "Send message". Those strings follow I18n (`recording_studio.messages.contact.*`). A submit label counts as that default only when it equals `contact.submit` in the current locale. Passing `title`, `introduction`, or `submit_label` still overrides the locale. The dialog needs Turbo on that page.
+Include `RecordingStudioMessages::PublicContactHelper` on the host controller that embeds the web form or modal. Include `RecordingStudioMessages::PublicContactMcpHelper` on the widget host. The defaults are title "Contact", no introduction, and submit label "Send message". Those strings follow I18n (`recording_studio.messages.contact.*`). A submit label counts as that default only when it equals `contact.submit` in the current locale. Passing `title`, `introduction`, or `submit_label` still overrides the locale. The dialog needs Turbo on that page.
 
 Signed-in `begin_public_contact` skips OTP, ignores the submitted email and name, and returns the conversation. The conversation does not store a generated title. A guest's submitted name is still written onto their profile, and that name is what the computed title uses.
 
