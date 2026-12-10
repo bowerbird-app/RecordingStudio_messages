@@ -182,6 +182,14 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.3
+
+Messages `0.56.3` makes the inbox card See all link open the full inbox, including when the card sits inside a surrounding turbo-frame.
+
+1. Install Messages `0.56.3`. There is no Messages migration.
+2. See all sets `data-turbo-frame` to `_top`. The href and the label stay the same. No host call change.
+3. There is no new ENV.
+
 ### Upgrading to 0.56.2
 
 Messages `0.56.2` uses one public contact partial for the web page and for an MCP Apps / MCP UI widget.
