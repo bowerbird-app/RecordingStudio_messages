@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.3] - 2026-12-10
+
+The inbox card See all link opens the full inbox from inside a surrounding turbo-frame.
+
 ### Fixed
 
 - The inbox card See all link sets `data-turbo-frame` to `_top`, the same as a card row, so the visit leaves a surrounding turbo-frame.
+
+### Upgrade notes
+
+Bump to **0.56.3**. There is no Messages migration. See all on an inbox card leaves a surrounding turbo-frame. The href and the label stay the same. No host call change. No new ENV.
 
 ## [0.56.2] - 2026-12-10
 
@@ -1883,7 +1891,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...HEAD
+[0.56.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...v0.56.3
 [0.56.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...v0.56.2
 [0.56.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.0...v0.56.1
 [0.37.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.36.0...v0.37.0
