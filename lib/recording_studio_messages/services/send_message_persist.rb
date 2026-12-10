@@ -4,21 +4,23 @@ module RecordingStudioMessages
   module Services
     class SendMessagePersist
       def initialize(group_recording:, actor:, body:, files:, url:, notify:, references:, preview: nil,
-                     notification_type: nil, recipients: nil)
+                     notification_type: nil, recipients: nil, client_token: nil)
         @group_recording = group_recording
         @actor = actor
         @body = body
         @files = files
-        @url = url
-        @notify = notify
         @references = references
-        @preview = preview
-        @notification_type = notification_type
-        @recipients = recipients
+        @client_token = client_token.to_s.strip.presence
+        @delivery = { url:, notify:, preview:, notification_type:, recipients: }
       end
 
       def call
+        found = existing_recording
+        return found if found
+
         RecordingStudioMessages::Message.transaction { write! }
+      rescue ActiveRecord::RecordNotUnique
+        existing_recording || raise
       end
 
       private
@@ -46,7 +48,7 @@ module RecordingStudioMessages
         RecordingStudioMessages.trusted_write(action: :send_message, mount_recording: group_mount) do
           RecordingStudio.record!(
             action: "created",
-            recordable: RecordingStudioMessages::Message.new(body: @body),
+            recordable: RecordingStudioMessages::Message.new(body: @body, client_token: @client_token),
             root_recording: @group_recording.root_recording || @group_recording,
             parent_recording: @group_recording,
             actor: @actor
@@ -100,17 +102,12 @@ module RecordingStudioMessages
         raise RecordingStudioMessages::Error, Copy.t("errors.attach_failed")
       end
 
+      def existing_recording
+        ClientMessageToken.new(group_recording: @group_recording, client_token: @client_token).recording
+      end
+
       def notify
-        SendMessageNotify.new(
-          group_recording: @group_recording,
-          actor: @actor,
-          url: @url,
-          notify: @notify,
-          preview: @preview,
-          body: @body,
-          notification_type: @notification_type,
-          recipients: @recipients
-        )
+        SendMessageNotify.new(group_recording: @group_recording, actor: @actor, body: @body, **@delivery)
       end
     end
   end

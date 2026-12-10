@@ -8,8 +8,9 @@ module RecordingStudioMessages
     def create
       @group_recording = find_group_recording
       authorize_group!(:edit)
-      send_current_message
-      load_thread_messages
+      @client_token = message_params[:client_token].to_s.strip.presence
+      @message_recording = send_current_message
+      prepare_send_response
       respond_after_send
     end
 
@@ -22,12 +23,19 @@ module RecordingStudioMessages
         actor: current_messages_actor,
         files: uploaded_files,
         url: panel_url,
-        references: submitted_references
+        references: submitted_references,
+        client_token: @client_token
       )
     end
 
-    def load_thread_messages
-      @message_recordings = RecordingStudioMessages.message_recordings(@group_recording)
+    def prepare_send_response
+      scope = RecordingStudioMessages.message_recordings(@group_recording)
+      if @client_token.blank?
+        @message_recordings = scope
+        return
+      end
+
+      @previous_recording = scope.where.not(id: @message_recording.id).reorder(created_at: :desc, id: :desc).first
     end
 
     def respond_after_send
@@ -38,7 +46,7 @@ module RecordingStudioMessages
     end
 
     def message_params
-      params.fetch(:message, {}).permit(:body, files: [], references: %i[recording_id title url])
+      params.fetch(:message, {}).permit(:body, :client_token, files: [], references: %i[recording_id title url])
     end
 
     def uploaded_files

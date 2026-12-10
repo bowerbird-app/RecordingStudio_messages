@@ -82,7 +82,9 @@ class ComposerFilesTest < ApplicationSystemTestCase
     find("#{composer_form} button[type=submit]").click
 
     assert_text "Thumbnails #{@token}"
+    scroll_to(find("[data-flat-pack-chat-record] img[alt='red-#{@token}']", visible: :all))
     assert_selector "[data-flat-pack-chat-record] img[alt='red-#{@token}']"
+    scroll_to(find("[data-flat-pack-chat-record] img[alt='blue-#{@token}']", visible: :all))
     assert_selector "[data-flat-pack-chat-record] img[alt='blue-#{@token}']"
     assert_text "notes-#{@token}.txt"
     assert_operator sent_image_width("red-#{@token}"), :>, 64

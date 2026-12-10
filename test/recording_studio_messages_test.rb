@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.55.2", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.0", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -651,8 +651,14 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "messages_panel_list_id"
     assert_includes helper, "def message_seen_by"
     assert_includes helper, "def message_receipt_readers"
-    assert_includes stream, "turbo_stream.replace messages_panel_list_id"
-    assert_includes stream, "turbo_stream.replace messages_panel_composer_id"
+    token_branch, fallback = stream.split("<% else %>")
+    assert_includes token_branch, "pending_message_dom_id"
+    assert_includes token_branch, "message_dom_id(@previous_recording)"
+    assert_includes token_branch, "message_day_break?"
+    assert_includes token_branch, "message_time_break?"
+    refute_includes token_branch, "messages_panel_list_id"
+    assert_includes fallback, "turbo_stream.replace messages_panel_list_id"
+    assert_includes fallback, "turbo_stream.replace messages_panel_composer_id"
     assert_includes controller, "render \"send_error\", status: :unprocessable_entity"
     error_stream = File.read(
       File.expand_path("../app/views/recording_studio_messages/messages/send_error.turbo_stream.erb", __dir__)
@@ -760,7 +766,13 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer, "tag.label"
     assert_includes composer, "for: files_field_id"
     refute_includes composer, "chat-sender#submit"
-    assert_includes composer, "guardSubmit"
+    assert_includes composer, "submitStarted"
+    assert_includes composer, "pendingTemplate"
+    assert_includes composer, "state: :sending"
+    assert_includes composer, "FlatPack::Spinner"
+    assert_includes composer, "messages_sending_meta"
+    assert_includes composer, "message[client_token]"
+    refute_includes composer, "guardSubmit"
     assert_includes composer, "fp-scrollbar-hidden"
     assert_includes composer, "messages_panel_composer_error_id"
     refute_includes composer, "openFilePicker"
@@ -787,8 +799,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes composer_js, "messages:composer-insert"
     assert_includes composer_js, "addReference"
     assert_includes composer_js, "filesChanged"
-    assert_includes composer_js, "guardSubmit"
-    assert_includes composer_js, "this.sending"
+    assert_includes composer_js, "prepareSubmit"
+    assert_includes composer_js, "this.queue"
+    refute_includes composer_js, "guardSubmit"
     assert_includes composer_js, "text/vnd.turbo-stream.html"
     assert_includes composer_js, "new DataTransfer()"
     assert_includes composer_js, "URL.createObjectURL"

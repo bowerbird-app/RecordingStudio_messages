@@ -14,6 +14,7 @@
 <% show_bubble = body_text.present? || attachments.any? %>
 
 <div
+  id="<%= message_dom_id(message_recording) %>"
   class="transition-[margin] duration-base"
   data-flat-pack-chat-record="true"
   data-flat-pack-chat-record-sender="<%= sender_name %>"

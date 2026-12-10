@@ -14,9 +14,11 @@
   id: messages_panel_list_id(group_recording)
 ) do %>
   <% if message_recordings.empty? %>
-    <%= render FlatPack::Chat::SystemMessage::Component.new do %>
-      <%= messages_t("inbox.empty_thread") %>
-    <% end %>
+    <div id="<%= messages_panel_empty_id(group_recording) %>">
+      <%= render FlatPack::Chat::SystemMessage::Component.new do %>
+        <%= messages_t("inbox.empty_thread") %>
+      <% end %>
+    </div>
   <% else %>
     <% previous = nil %>
     <% message_recordings.each do |message_recording| %>
