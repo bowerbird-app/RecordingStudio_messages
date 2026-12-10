@@ -55,7 +55,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Home']"
+    assert_picker_history_back
     assert_equal modal, center_rows
     assert_equal [ "my_messages", "inbox", "support" ], center_rows.map(&:first)
     assert_includes center_rows[0].last, "My Messages"
@@ -72,6 +72,15 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_rendered_heroicon "lifebuoy"
     assert_rendered_heroicon "inbox"
     assert_rendered_heroicon "user"
+  end
+
+  test "the picker back control uses history back with the host root as fallback" do
+    sign_in @owner
+
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_picker_history_back
   end
 
   test "a signed out visit is refused and an empty list does not error" do
@@ -104,7 +113,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Notes"
     assert_includes response.body, "Just me"
-    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Home']"
+    assert_picker_history_back
 
     get recording_studio_messages.message_groups_path(mount_id: @mount.id)
 
@@ -126,6 +135,15 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_picker_history_back
+    assert_select "nav.flat-pack-page-nav[data-flat-pack--page-nav-fallback-url-value='/'] " \
+                  "button[data-action='click->flat-pack--page-nav#back'][aria-label='Back']"
+    assert_select "nav.flat-pack-page-nav button[data-action='click->flat-pack--page-nav#back'][href]", count: 0
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Back']", count: 0
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Home']", count: 0
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
+  end
 
   def center_rows
     css_select("a[data-message-center]").map { |node| [ node["data-message-center"], node.text.squish ] }
