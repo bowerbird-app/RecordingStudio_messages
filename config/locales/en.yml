@@ -51,6 +51,7 @@ en:
         empty: Nothing here yet.
         default_label: Messages
       page_nav:
+        back: Back
         home: Home
       panel:
         someone: Someone

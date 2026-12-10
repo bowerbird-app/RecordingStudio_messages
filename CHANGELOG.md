@@ -9,33 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.56.1] - 2026-12-10
 
-The public contact form is one partial for the web page and for an MCP Apps / MCP UI widget.
-
-### Added
-
-- `mcp:` on `public_contact_form` (default `false`). `true` skips tag and source token lookups and skips the Messages submit URL. The host passes `mcp_form:` (the widget form name) and `mcp_record_id_key:` (the `$record` key for the id field and the label span). Optional `mcp_form_class:` and `mcp_label_class:` are CSS hooks the host owns. Messages ships `id`, `tag_token`, and `body`, plus `data-mcp-result="local"`, `action="#"`, `hidden`, and no CSRF. Pass `nil` for the mount.
-- `PublicContactMcpHelper` holds those MCP locals and tags.
+The message center picker back control returns to the previous page. A direct visit still goes home.
 
 ### Changed
 
-- `_form.html.erb` takes `mcp:` the same way Lists' `_add_to_list.html.erb` does (`local_assigns[:mcp] == true`). Omit it or pass `false` and the HTML matches 0.56.0.
+- The picker omits `back_href`. Flatpack page nav treats that as history back and sets `fallback_url` from `anchor_href` (the host root) when history length is 1 or less or the referrer is cross-origin. The close control still goes to the host root.
+- The back tooltip is `page_nav.back` ("Back").
 
 ### Upgrade notes
 
-Bump to **0.56.1**. There is no Messages migration. The host names the MCP form and the record id key. CSS classes stay on the host. Presskits example:
-
-```erb
-<%= public_contact_form(
-      nil,
-      mcp: true,
-      mcp_form: "contact_press_center",
-      mcp_record_id_key: "press_center_id",
-      mcp_form_class: "presskits-mcp-card-contact",
-      mcp_label_class: "presskits-mcp-card-contact-id"
-    ) %>
-```
-
-Leave the Press Centers Contact button in Presskits. Do not pass `mcp: true` on the public web page. No new ENV.
+Bump to **0.56.1**. There is no Messages migration. Add `page_nav.back` to each translated locale. `page_nav.home` is unused by the picker and can stay. The gemspec floor stays `flat_pack >= 0.1.349`.
 
 ## [0.56.0] - 2026-12-09
 
