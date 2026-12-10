@@ -187,7 +187,7 @@ The dummy staff message center proves the + item, a lazy picker with **Find a pa
 Messages `0.56.1` uses one public contact partial for the web page and for an MCP widget.
 
 1. Install Messages `0.56.1`. There is no Messages migration.
-2. On an MCP widget, render `public_contact_form(mount, mcp: true)`. That is the same `_form.html.erb` as the public page, with `data-mcp-form="contact_press_center"`.
+2. On an MCP widget, render `public_contact_form(nil, mcp: true)`. That is the same `_form.html.erb` as the public page, with `data-mcp-form="contact_press_center"`. The widget has no Messages mount at render time. `id` and `tag_token` come from `$record`.
 3. Leave the public web `public_contact_form(mount)` call as it is. Omit `mcp:` there.
 4. There is no new ENV.
 
@@ -1290,7 +1290,7 @@ The gem page is `recording_studio_messages.public_contact_path(mount_id: mount.i
 <%= public_contact_form(mount, title: "Contact", introduction: "We reply by email.", submit_label: "Send message") %>
 <%= public_contact_form(mount, tags: { "press_center" => press_center }) %>
 <%= public_contact_form(mount, source: { campaign: "spring" }) %>
-<%= public_contact_form(mount, mcp: true) %>
+<%= public_contact_form(nil, mcp: true) %>
 ```
 
 `public_contact_modal` keeps the contact steps in a dialog on the host page. The button opens a Flatpack modal. The body is a Turbo Frame whose id is `public_contact_` plus the mount id. That frame has an eager `src` for the same URL the button uses (`presentation=modal`), so the form is already loading when the page renders. The frame loads immediately, including while the dialog is hidden. The button still sets `href` and `data-turbo-frame` to that frame. A click reloads it. The form that is already there stays visible until the new step arrives, so a pending code or an expired note shows up without an empty wait. Compose and "Message sent" replace that frame. The code step draws `RecordingStudioUser::OtpCodeForm` in the same frame. The heading "Verify it's you" sits in the box. On the code step and on "Message sent" the Contact title is hidden, so the box heading is the only one. That box shows the masked email, a code field, Continue, and Resend. It does not show a terms checkbox. Resend and a wrong code stay inside Users' frame. A right code signs the person in. The modal asks that box for an HTML response so Turbo swaps the frame and the Users script can run. The modal copies `csrf_token` from `recording_studio_user:signed_in` onto the finish POST, then posts back into that same frame. The dialog stays open. A signed-in person still skips the code. That same single button leaves the dialog. Closing during the code step does not send another code. Opening the dialog again shows the code box while the pending note is still open, and does not send a second code. After "Message sent", opening it again starts a new note. An expired pending note stays in the dialog with "Send it again".

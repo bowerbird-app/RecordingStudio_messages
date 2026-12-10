@@ -1,5 +1,5 @@
 <% mcp = local_assigns[:mcp] == true
-   mount = local_assigns.fetch(:mount) %>
+   mount = mcp ? local_assigns[:mount] : local_assigns.fetch(:mount) %>
 <% title = local_assigns[:title].presence || messages_t("contact.title") %>
 <% introduction = local_assigns[:introduction] %>
 <% submit_label = local_assigns[:submit_label].presence || messages_t("contact.submit") %>

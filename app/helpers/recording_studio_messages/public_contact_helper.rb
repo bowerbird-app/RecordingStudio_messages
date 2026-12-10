@@ -19,15 +19,25 @@ module RecordingStudioMessages
     def public_contact_form(mount, title: nil, introduction: nil, submit_label: nil, heading: nil, tags: nil,
                             source: nil, mcp: false)
       render "recording_studio_messages/public_contacts/form",
-             mount: mount,
-             title: title.presence || Copy.t("contact.title"),
-             introduction: introduction.presence || params[:introduction].presence,
-             submit_label: submit_label.presence || params[:submit_label].presence || Copy.t("contact.submit"),
-             heading: heading.nil? ? show_public_contact_heading? : heading,
-             tag_token: contact_tag_token(mount, tags),
-             source_token: contact_source_token(mount, source),
-             mcp: mcp
+             **public_contact_form_locals(mount, title:, introduction:, submit_label:, heading:, tags:, source:, mcp:)
     end
+
+    def public_contact_form_locals(mount, title:, introduction:, submit_label:, heading:, tags:, source:, mcp:)
+      {
+        mount: mount,
+        title: title.presence || Copy.t("contact.title"),
+        introduction: introduction.presence || params[:introduction].presence,
+        submit_label: submit_label.presence || params[:submit_label].presence || Copy.t("contact.submit"),
+        heading: heading.nil? ? show_public_contact_heading? : heading,
+        mcp: mcp
+      }.merge(mcp ? {} : public_contact_form_tokens(mount, tags, source))
+    end
+    private :public_contact_form_locals
+
+    def public_contact_form_tokens(mount, tags, source)
+      { tag_token: contact_tag_token(mount, tags), source_token: contact_source_token(mount, source) }
+    end
+    private :public_contact_form_tokens
 
     def public_contact_modal(mount, title: nil, introduction: nil, submit_label: nil, tags: nil, source: nil)
       render "recording_studio_messages/public_contacts/modal",

@@ -13,7 +13,7 @@ The public contact form is one partial for the web page and for a ChatGPT MCP wi
 
 ### Added
 
-- `mcp:` on `public_contact_form` (default `false`). `true` keeps the Messages fields and adds the MCP UI tags Presskits' contact widget uses today: `data-mcp-form="contact_press_center"`, `data-mcp-result="local"`, `data-mcp-text="press_center_id"`, `data-mcp-field` on `id`, `tag_token`, and `body`, plus `$record.press_center_id` and `$record.tag_token`. The form posts to `#`, skips the authenticity token, and is hidden so the host button can open it.
+- `mcp:` on `public_contact_form` (default `false`). `true` keeps the Messages fields and adds the MCP UI tags Presskits' contact widget uses today: `data-mcp-form="contact_press_center"`, `data-mcp-result="local"`, `data-mcp-text="press_center_id"`, `data-mcp-field` on `id`, `tag_token`, and `body`, plus `$record.press_center_id` and `$record.tag_token`. The form posts to `#`, skips the authenticity token, and is hidden so the host button can open it. Pass `nil` for the mount. MCP mode does not look up tag or source tokens and does not build a submit URL.
 - `PublicContactHelper::MCP_FORM` (`contact_press_center`) and `MCP_RESULT` (`local`).
 
 ### Changed
@@ -25,10 +25,10 @@ The public contact form is one partial for the web page and for a ChatGPT MCP wi
 Bump to **0.56.1**. There is no Messages migration. Presskits (or any host) should render the MCP contact form with:
 
 ```erb
-<%= public_contact_form(mount, mcp: true) %>
+<%= public_contact_form(nil, mcp: true) %>
 ```
 
-Or render `recording_studio_messages/public_contacts/form` with `mcp: true`. Leave the Press Centers Contact button in Presskits. Do not pass `mcp: true` on the public web page. No new ENV.
+Or render `recording_studio_messages/public_contacts/form` with `mcp: true` and no mount. Leave the Press Centers Contact button in Presskits. Do not pass `mcp: true` on the public web page. No new ENV.
 
 ## [0.56.0] - 2026-12-09
 

@@ -26,23 +26,17 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
     partials = rendered_partials(mcp: true) { html = render_contact_form(mcp: true) }
 
     assert_includes partials, FORM_PARTIAL
-    assert_includes html, %(data-mcp-form="contact_press_center")
-    assert_includes html, %(data-mcp-result="local")
-    assert_includes html, %(data-mcp-text="press_center_id")
-    assert_includes html, %(data-mcp-field="id")
-    assert_includes html, %(data-mcp-field="tag_token")
-    assert_includes html, %(data-mcp-field="body")
-    assert_includes html, %(name="id")
-    assert_includes html, %(value="$record.press_center_id")
-    assert_includes html, %(name="tag_token")
-    assert_includes html, %(value="$record.tag_token")
-    assert_includes html, %(name="body")
-    refute_includes html, "data-mcp-skip"
-    refute_includes html, "name=\"authenticity_token\""
-    refute_includes html, "name=\"name\""
-    refute_includes html, "name=\"email\""
-    assert_includes html, "hidden"
-    assert_includes html, 'action="#"'
+    assert_mcp_contact_tags(html)
+  end
+
+  test "mcp form renders with no mount" do
+    html = HomeController.render(
+      inline: "<%= public_contact_form(nil, mcp: true) %>",
+      layout: false
+    )
+
+    assert_mcp_contact_tags(html)
+    refute_includes html, "mount_id"
   end
 
   test "omitting mcp and passing mcp false render the same html" do
@@ -73,6 +67,26 @@ class PublicContactMcpFormTest < ActionDispatch::IntegrationTest
       block_given? ? yield : render_contact_form(mcp: mcp)
     end
     identifiers.map { |path| path.split("/app/views/").last }
+  end
+
+  def assert_mcp_contact_tags(html)
+    assert_includes html, %(data-mcp-form="contact_press_center")
+    assert_includes html, %(data-mcp-result="local")
+    assert_includes html, %(data-mcp-text="press_center_id")
+    assert_includes html, %(data-mcp-field="id")
+    assert_includes html, %(data-mcp-field="tag_token")
+    assert_includes html, %(data-mcp-field="body")
+    assert_includes html, %(name="id")
+    assert_includes html, %(value="$record.press_center_id")
+    assert_includes html, %(name="tag_token")
+    assert_includes html, %(value="$record.tag_token")
+    assert_includes html, %(name="body")
+    refute_includes html, "data-mcp-skip"
+    refute_includes html, 'name="authenticity_token"'
+    refute_includes html, 'name="name"'
+    refute_includes html, 'name="email"'
+    assert_includes html, "hidden"
+    assert_includes html, 'action="#"'
   end
 
   def normalize_contact_form(html)
