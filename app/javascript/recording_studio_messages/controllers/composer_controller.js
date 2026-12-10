@@ -318,13 +318,20 @@ export default class extends Controller {
       ?.setAttribute("data-flat-pack-chat-group-status", "true")
 
     const images = node.querySelector("[data-pending-images]")
-    item.imageUrls.forEach((image) => {
-      const img = document.createElement("img")
-      img.src = image.url
-      img.alt = image.name
-      img.className = "h-16 w-16 rounded object-cover"
-      images?.append(img)
-    })
+    if (images && item.imageUrls.length === 0) {
+      images.parentElement?.remove()
+    } else {
+      item.imageUrls.forEach((image) => {
+        const frame = document.createElement("div")
+        frame.className = "max-w-sm w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--chat-attachment-border-color)]"
+        const img = document.createElement("img")
+        img.src = image.url
+        img.alt = image.name
+        img.className = "h-full w-full object-cover"
+        frame.append(img)
+        images?.append(frame)
+      })
+    }
 
     const list = this.messagesElement()
     if (!list) return

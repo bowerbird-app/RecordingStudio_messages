@@ -108,12 +108,12 @@
             show_name: false
           ) do |group| %>
             <% group.message do %>
+              <%# SentMessage keeps this block in whitespace-pre-line and only strips
+                  the ends, so the text has to be one line or a newline becomes a
+                  blank line above it. Images use the media slot, under the pill,
+                  which is where a sent image sits. %>
               <%= render FlatPack::Chat::SentMessage::Component.new(state: :sending) do |message| %>
-                <span data-pending-images class="mb-2 flex flex-wrap gap-2 empty:hidden"></span>
-                <span class="inline-flex items-center gap-2">
-                  <%= render FlatPack::Spinner::Component.new(size: :sm, label: messages_t("composer.sending")) %>
-                  <span data-pending-body>__BODY__</span>
-                </span>
+                <% message.media_attachment do %><span data-pending-images></span><% end %><span class="flex items-center gap-2"><%= render FlatPack::Spinner::Component.new(size: :sm, label: messages_t("composer.sending")) %><span data-pending-body>__BODY__</span></span>
               <% end %>
             <% end %>
             <% group.status do %>

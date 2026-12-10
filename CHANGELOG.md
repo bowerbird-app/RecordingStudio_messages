@@ -18,10 +18,14 @@ The composer shows a message as soon as you send it. Enter can send the next lin
 
 ### Changed
 
-- Enter or Send clears the field when Turbo has read the form and appends a pending bubble: a Flatpack spinner, then the text, then "Sending". A picked image is a thumbnail in that bubble. The post is still one Turbo Stream form request.
+- Enter or Send clears the field when Turbo has read the form and appends a pending bubble: a Flatpack spinner beside the text, then "Sending". A picked image sits under that text, in the same frame as a sent image. The post is still one Turbo Stream form request.
 - A successful stream replaces `pending-<token>` with the message partial ("Sent {time}"), drops the previous outgoing line's status, and inserts a date or time divider when the thread would have. It does not replace the message list. A send with no token still replaces the list and the composer.
 - Any failed send (422, 5xx, or a network error) removes the pending bubble and puts the text back. There is no failed bubble. Further queued sends are not posted.
 - Several sends in a row leave in order through a client queue. An empty draft does nothing.
+
+### Fixed
+
+- A pending bubble matches the sent bubble in height, padding, and spacing. The text is one line, with the spinner beside it. A pending image sits under the text, where a sent image sits.
 
 ### Upgrade notes
 
