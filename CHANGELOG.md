@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.2] - 2026-12-10
+
+The public contact form is one partial for the web page and for an MCP Apps / MCP UI widget.
+
+### Added
+
+- `public_contact_mcp_form(mcp_form:, mcp_record_id_key:, mcp_form_class: nil, mcp_label_class: nil, title: nil, submit_label: nil)` on `PublicContactMcpHelper`. It renders the same `public_contacts/_form` partial with `mcp: true`. It needs no mount and does not look up tag or source tokens. The host passes `mcp_form:` (the widget form name) and `mcp_record_id_key:` (the `$record` key for the id field and the label span). Optional `mcp_form_class:` and `mcp_label_class:` are CSS hooks the host owns. Messages ships `id`, `tag_token`, and `body`, plus `data-mcp-result="local"`, `action="#"`, `hidden`, and no CSRF.
+- `public_contact_form` is unchanged from 0.56.1.
+
+### Changed
+
+- `_form.html.erb` takes `mcp:` the same way Lists' `_add_to_list.html.erb` does (`local_assigns[:mcp] == true`). The web helper omits it, so the HTML matches 0.56.0.
+
+### Upgrade notes
+
+Bump to **0.56.2**. There is no Messages migration. Include `RecordingStudioMessages::PublicContactMcpHelper` on the widget host. Pass the host's form name and record id key. CSS classes stay on the host. Leave the public web `public_contact_form(mount)` call as it is. No new ENV.
+
 ## [0.56.1] - 2026-12-10
 
 The message center picker back control returns to the previous page. A direct visit still goes home.
@@ -1862,7 +1879,9 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...HEAD
+[0.56.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...v0.56.2
+[0.56.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.0...v0.56.1
 [0.37.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.35.0...v0.36.0
 [0.25.0]: https://github.com/bowerbird-app/RecordingStudio_messages/releases/tag/v0.25.0

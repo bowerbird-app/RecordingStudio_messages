@@ -1,18 +1,34 @@
-<% mount = local_assigns.fetch(:mount) %>
+<% mcp = local_assigns[:mcp] == true
+   mount = mcp ? local_assigns[:mount] : local_assigns.fetch(:mount) %>
 <% title = local_assigns[:title].presence || messages_t("contact.title") %>
 <% introduction = local_assigns[:introduction] %>
 <% submit_label = local_assigns[:submit_label].presence || messages_t("contact.submit") %>
 <% heading = local_assigns.fetch(:heading, true) %>
-<% actor = public_contact_actor %>
+<% actor = public_contact_actor unless mcp %>
 
-<% if heading %>
+<% if heading && !mcp %>
   <% content_for :title, title %>
   <%= render FlatPack::Heading::Component.new(text: title, level: 1, size: :xl) %>
 <% end %>
-<% if introduction.present? %>
+<% if !mcp && introduction.present? %>
   <p><%= introduction %></p>
 <% end %>
 
+<% if mcp %>
+<%= form_with url: "#", method: :post, **public_contact_mcp_form_options(
+      form: local_assigns.fetch(:mcp_form),
+      form_class: local_assigns[:mcp_form_class]
+    ) do %>
+  <%= public_contact_mcp_fields(
+        record_id_key: local_assigns.fetch(:mcp_record_id_key),
+        label_class: local_assigns[:mcp_label_class]
+      ) %>
+  <%= render FlatPack::TextArea::Component.new(
+    **public_contact_input(:body, name: "body", label: messages_t("contact.body"), required: true, rows: 5, data: { mcp_field: "body" })
+  ) %>
+  <%= render FlatPack::Button::Component.new(text: submit_label, style: :primary, size: :md, type: "submit") %>
+<% end %>
+<% else %>
 <%= form_with url: public_contact_submit_path(mount), method: :post, **public_contact_form_options do %>
   <%= public_contact_modal_fields(introduction: introduction, submit_label: submit_label) %>
   <% if local_assigns[:tag_token].present? %>
@@ -39,4 +55,5 @@
     ) %>
     <%= render FlatPack::Button::Component.new(text: submit_label, style: :primary, size: :md, type: "submit", class: "w-full") %>
   </div>
+<% end %>
 <% end %>
