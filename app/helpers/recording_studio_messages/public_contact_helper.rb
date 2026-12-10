@@ -12,9 +12,12 @@ module RecordingStudioMessages
     FRAME_ID = "public_contact"
     FRAME_ID_PATTERN = /\Apublic_contact(?:_[0-9A-Za-z-]+)?\z/
     MODAL = "modal"
+    MCP_FORM = "contact_press_center"
+    MCP_RESULT = "local"
+    MCP_RECORD = "$record"
 
     def public_contact_form(mount, title: nil, introduction: nil, submit_label: nil, heading: nil, tags: nil,
-                            source: nil)
+                            source: nil, mcp: false)
       render "recording_studio_messages/public_contacts/form",
              mount: mount,
              title: title.presence || Copy.t("contact.title"),
@@ -22,7 +25,8 @@ module RecordingStudioMessages
              submit_label: submit_label.presence || params[:submit_label].presence || Copy.t("contact.submit"),
              heading: heading.nil? ? show_public_contact_heading? : heading,
              tag_token: contact_tag_token(mount, tags),
-             source_token: contact_source_token(mount, source)
+             source_token: contact_source_token(mount, source),
+             mcp: mcp
     end
 
     def public_contact_modal(mount, title: nil, introduction: nil, submit_label: nil, tags: nil, source: nil)
@@ -57,10 +61,22 @@ module RecordingStudioMessages
       modal_presentation? && public_contact_frame?(request.headers["Turbo-Frame"])
     end
 
-    def public_contact_form_options
+    def public_contact_form_options(mcp: false)
+      return mcp_form_options if mcp
       return { data: { turbo_frame: public_contact_requested_frame_id } } if modal_frame_request?
 
       { local: true, data: { turbo: false } }
+    end
+
+    def public_contact_mcp_fields
+      token = PublicContact::TagToken::PARAM
+      id_value = mcp_record_value("press_center_id")
+      token_value = mcp_record_value("tag_token")
+      safe_join([
+                  tag.span("", data: { mcp_text: "press_center_id" }),
+                  hidden_field_tag(:id, id_value, data: { mcp_field: "id" }),
+                  hidden_field_tag(token, token_value, data: { mcp_field: "tag_token" })
+                ])
     end
 
     def public_contact_modal_fields(introduction: params[:introduction], submit_label: params[:submit_label])
@@ -119,6 +135,21 @@ module RecordingStudioMessages
 
     def show_public_contact_heading?
       !modal_frame_request?
+    end
+
+    def mcp_form_options
+      {
+        local: true,
+        authenticity_token: false,
+        html: {
+          hidden: true,
+          data: { mcp_form: MCP_FORM, mcp_result: MCP_RESULT }
+        }
+      }
+    end
+
+    def mcp_record_value(name)
+      "#{MCP_RECORD}.#{name}"
     end
 
     def hidden_introduction(introduction)

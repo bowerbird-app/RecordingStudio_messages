@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.1", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -51,6 +51,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "tag_token:"
     assert_includes helper, "source: nil"
     assert_includes helper, "source_token:"
+    assert_includes helper, "mcp: false"
+    assert_includes helper, "MCP_FORM = \"contact_press_center\""
     assert_includes api, "source: nil"
   end
 

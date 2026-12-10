@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.1] - 2026-12-10
+
+The public contact form is one partial for the web page and for a ChatGPT MCP widget.
+
+### Added
+
+- `mcp:` on `public_contact_form` (default `false`). `true` keeps the Messages fields and adds the MCP UI tags Presskits' contact widget uses today: `data-mcp-form="contact_press_center"`, `data-mcp-result="local"`, `data-mcp-text="press_center_id"`, `data-mcp-field` on `id`, `tag_token`, and `body`, plus `$record.press_center_id` and `$record.tag_token`. The form posts to `#`, skips the authenticity token, and is hidden so the host button can open it.
+- `PublicContactHelper::MCP_FORM` (`contact_press_center`) and `MCP_RESULT` (`local`).
+
+### Changed
+
+- `_form.html.erb` takes `mcp:` the same way Lists' `_add_to_list.html.erb` does (`local_assigns[:mcp] == true`). Omit it or pass `false` and the HTML matches 0.56.0.
+
+### Upgrade notes
+
+Bump to **0.56.1**. There is no Messages migration. Presskits (or any host) should render the MCP contact form with:
+
+```erb
+<%= public_contact_form(mount, mcp: true) %>
+```
+
+Or render `recording_studio_messages/public_contacts/form` with `mcp: true`. Leave the Press Centers Contact button in Presskits. Do not pass `mcp: true` on the public web page. No new ENV.
+
 ## [0.56.0] - 2026-12-09
 
 The composer shows a message as soon as you send it. Enter can send the next line while the first is still going out.

@@ -1,32 +1,33 @@
-<% mount = local_assigns.fetch(:mount) %>
+<% mcp = local_assigns[:mcp] == true
+   mount = local_assigns.fetch(:mount) %>
 <% title = local_assigns[:title].presence || messages_t("contact.title") %>
 <% introduction = local_assigns[:introduction] %>
 <% submit_label = local_assigns[:submit_label].presence || messages_t("contact.submit") %>
 <% heading = local_assigns.fetch(:heading, true) %>
 <% actor = public_contact_actor %>
 
-<% if heading %>
+<% if heading && !mcp %>
   <% content_for :title, title %>
   <%= render FlatPack::Heading::Component.new(text: title, level: 1, size: :xl) %>
 <% end %>
-<% if introduction.present? %>
+<% if !mcp && introduction.present? %>
   <p><%= introduction %></p>
 <% end %>
 
-<%= form_with url: public_contact_submit_path(mount), method: :post, **public_contact_form_options do %>
+<%= form_with url: (mcp ? "#" : public_contact_submit_path(mount)), method: :post, **public_contact_form_options(mcp: mcp) do %>
   <%= public_contact_modal_fields(introduction: introduction, submit_label: submit_label) %>
-  <% if local_assigns[:tag_token].present? %>
-    <%= hidden_field_tag(RecordingStudioMessages::PublicContact::TagToken::PARAM, local_assigns[:tag_token]) %>
+  <% if mcp || local_assigns[:tag_token].present? %>
+    <%= mcp ? public_contact_mcp_fields : hidden_field_tag(RecordingStudioMessages::PublicContact::TagToken::PARAM, local_assigns[:tag_token]) %>
   <% end %>
   <% if local_assigns[:source_token].present? %>
     <%= hidden_field_tag(RecordingStudioMessages::PublicContact::SourceToken::PARAM, local_assigns[:source_token]) %>
   <% end %>
   <div class="space-y-4">
-    <% if actor %>
+    <% if !mcp && actor %>
       <% if actor.respond_to?(:name) && actor.name.present? %>
         <%= render FlatPack::Badge::Component.new(text: actor.name, size: :sm) %>
       <% end %>
-    <% else %>
+    <% elsif !mcp %>
       <%= render FlatPack::TextInput::Component.new(
         **public_contact_input(:name, name: "name", label: messages_t("contact.name"), required: true, maxlength: 120, autocomplete: "name")
       ) %>
@@ -35,7 +36,7 @@
       ) %>
     <% end %>
     <%= render FlatPack::TextArea::Component.new(
-      **public_contact_input(:body, name: "body", label: messages_t("contact.body"), required: true, rows: 5)
+      **public_contact_input(:body, name: "body", label: messages_t("contact.body"), required: true, rows: 5, **(mcp ? { data: { mcp_field: "body" } } : {}))
     ) %>
     <%= render FlatPack::Button::Component.new(text: submit_label, style: :primary, size: :md, type: "submit", class: "w-full") %>
   </div>
