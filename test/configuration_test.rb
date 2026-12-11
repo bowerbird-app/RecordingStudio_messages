@@ -60,6 +60,10 @@ class ConfigurationTest < Minitest::Test
     assert_nil configuration.public_contact_success_redirect_label
     assert_equal false, configuration.read_receipts
     assert_equal 15.minutes, configuration.time_break_after
+    assert_equal 5, configuration.public_contact_rate_limit
+    assert_equal 1.hour, configuration.public_contact_rate_window
+    assert_equal 3, configuration.public_contact_ip_rate_limit
+    assert_equal 1.hour, configuration.public_contact_ip_rate_window
     assert_nil configuration.layout
     assert_instance_of RecordingStudio::Hooks, configuration.hooks
   ensure
@@ -138,6 +142,47 @@ class ConfigurationTest < Minitest::Test
     resolved = RecordingStudio::Layout.resolve(callable, controller: controller)
     assert_equal controller, seen
     assert_equal "pages", resolved
+  end
+
+  def test_public_contact_ip_rate_settings_validate_like_the_mount_rate_settings
+    assert_equal 3, @configuration.public_contact_ip_rate_limit
+    assert_equal 1.hour, @configuration.public_contact_ip_rate_window
+
+    @configuration.public_contact_rate_limit = nil
+    @configuration.public_contact_ip_rate_limit = nil
+    assert_equal 5, @configuration.public_contact_rate_limit
+    assert_equal 3, @configuration.public_contact_ip_rate_limit
+
+    @configuration.public_contact_rate_limit = ""
+    @configuration.public_contact_ip_rate_limit = ""
+    assert_equal 5, @configuration.public_contact_rate_limit
+    assert_equal 3, @configuration.public_contact_ip_rate_limit
+
+    @configuration.public_contact_rate_limit = "4"
+    @configuration.public_contact_ip_rate_limit = "4"
+    assert_equal 4, @configuration.public_contact_rate_limit
+    assert_equal 4, @configuration.public_contact_ip_rate_limit
+
+    @configuration.public_contact_rate_limit = 6
+    @configuration.public_contact_ip_rate_limit = 6
+    assert_equal 6, @configuration.public_contact_rate_limit
+    assert_equal 6, @configuration.public_contact_ip_rate_limit
+
+    assert_raises(ArgumentError) { @configuration.public_contact_rate_limit = "nope" }
+    assert_raises(ArgumentError) { @configuration.public_contact_ip_rate_limit = "nope" }
+    assert_equal 6, @configuration.public_contact_rate_limit
+    assert_equal 6, @configuration.public_contact_ip_rate_limit
+
+    [nil, "", 45.minutes, "90", "abc"].each do |value|
+      @configuration.public_contact_rate_window = value
+      @configuration.public_contact_ip_rate_window = value
+      assert_equal @configuration.public_contact_rate_window, @configuration.public_contact_ip_rate_window
+    end
+    assert_equal 0.seconds, @configuration.public_contact_ip_rate_window
+
+    @configuration.merge!(public_contact_ip_rate_limit: 2, public_contact_ip_rate_window: 10.minutes)
+    assert_equal 2, @configuration.public_contact_ip_rate_limit
+    assert_equal 10.minutes, @configuration.public_contact_ip_rate_window
   end
 
   def test_engine_controllers_do_not_hardcode_a_recording_studio_layout

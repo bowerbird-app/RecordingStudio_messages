@@ -101,6 +101,7 @@ en:
         not_enabled: Public contact is not enabled on this mount.
         sign_in_to_contact: Sign in to contact this press center.
         public_contact_rate_limited: "You've sent too many messages to this press center. Try again later."
+        public_contact_ip_rate_limited: "Too many messages from your network. Please try again later."
         write_or_attach: Write something or attach something
         cannot_send_conversation: You cannot send to this conversation
         attach_failed: Could not attach that file

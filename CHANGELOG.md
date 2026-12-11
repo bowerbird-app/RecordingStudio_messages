@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.6] - 2026-12-11
+
+Guest public contact refuses another start from the same client address before it creates an account or sends a code.
+
+### Added
+
+- `config.public_contact_ip_rate_limit` (default 3) and `config.public_contact_ip_rate_window` (default 1 hour). A guest start inserts one row in `recording_studio_messages_public_contact_ip_attempts`. The count is that address inside the window, across press centers. Signed-in sends are not counted. The stored value is an HMAC-SHA256 digest from `Rails.application.key_generator`. The raw address is not stored.
+- Over the limit, the in-frame contact form renders again with "Too many messages from your network. Please try again later." The status is 429. The typed name, email, and message stay in the form. No account is created and no code email is sent.
+
+### Upgrade notes
+
+Bump to **0.56.6**. Run `db/migrate/20261211120000_create_recording_studio_messages_public_contact_ip_attempts.rb`. The table is `recording_studio_messages_public_contact_ip_attempts`. Leave the two new settings unset for 3 guest starts per hour per client address, or set them. Add `errors.public_contact_ip_rate_limited` to each translated locale.
+
+The limit uses `request.remote_ip` only. The host decides which proxies to trust (`config.action_dispatch.trusted_proxies`). A host behind Cloudflare must trust that proxy so `remote_ip` is the visitor, not the edge. This gem does not read `X-Forwarded-For` or `CF-Connecting-IP` itself.
+
 ## [0.56.3] - 2026-12-10
 
 The inbox card See all link opens the full inbox from inside a surrounding turbo-frame.
@@ -1891,7 +1906,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...HEAD
+[0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...v0.56.6
 [0.56.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...v0.56.3
 [0.56.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...v0.56.2
 [0.56.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.0...v0.56.1

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -389,6 +389,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
     t.jsonb "tags", default: {}, null: false
     t.index ["message_group_id"], name: "index_public_contact_intents_on_message_group", unique: true, where: "(message_group_id IS NOT NULL)"
     t.check_constraint "message_group_id IS NULL AND body IS NOT NULL AND char_length(body) >= 1 AND char_length(body) <= 10000 OR message_group_id IS NOT NULL AND body IS NULL", name: "contact_intent_state"
+  end
+
+  create_table "recording_studio_messages_public_contact_ip_attempts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "ip_digest", limit: 64, null: false
+    t.index ["ip_digest", "created_at"], name: "index_public_contact_ip_attempts_on_digest_and_time"
   end
 
   create_table "recording_studio_messages_public_contact_sends", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

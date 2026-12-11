@@ -8,9 +8,10 @@ module RecordingStudioMessages
       def queue_verification(mount:, name:, email:, text:, request:, session:, tags:, source:)
         require_otp_request!(request)
         checked_email = normalize_email(email)
+        details = contact_details(checked_email, name, text, tags)
+        PublicContactIpAttempt.claim!(request.remote_ip)
         user = account_for(checked_email)
         ensure_recipient!(mount, user, tags: tags)
-        details = contact_details(checked_email, name, text, tags)
         signed_source = challenge_source(user, source)
         Outcome.new(intent: remember_intent(mount, user, request, session, details, source: signed_source))
       end
