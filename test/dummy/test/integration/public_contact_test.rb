@@ -769,6 +769,65 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     assert_equal 0, RecordingStudioMessages::Message.count
   end
 
+  test "a refused verification email keeps the form and a retry sends the code" do
+    email = "refused-code@example.com"
+    reports = []
+
+    with_memory_cache do
+      with_code_delivery_reports(reports) do
+        with_code_delivery_error(Errno::ECONNREFUSED) do
+          assert_no_difference -> { accounts_for(email) } do
+            assert_no_difference -> { intents_for(email) } do
+              post_mount_contact(email: email)
+            end
+          end
+        end
+      end
+
+      assert_code_form_kept(email: email)
+      assert_equal [ Errno::ECONNREFUSED ], reports.map { |report| report[:error_class] }
+      assert_equal [ true ], reports.map { |report| report[:handled] }
+
+      assert_difference -> { accounts_for(email) }, 1 do
+        assert_difference -> { intents_for(email) }, 1 do
+          post_mount_contact(email: email)
+        end
+      end
+    end
+
+    assert_redirected_to contact_path(presentation: "modal")
+    get response.location, headers: { "Turbo-Frame" => mount_frame_id }
+    assert_response :success
+    assert_select "turbo-frame[id='#{mount_frame_id}'] [data-public-contact-step=verify]"
+  end
+
+  test "an SMTP authentication failure re-renders the contact form in the mount frame" do
+    email = "smtp-code@example.com"
+    name = "Grace Hopper"
+    body = "The hopper is stuck."
+
+    with_code_delivery_error(Net::SMTPAuthenticationError) do
+      post_mount_contact(email: email, name: name, body: body)
+    end
+
+    assert_equal 0, accounts_for(email)
+    assert_equal 0, intents_for(email)
+    assert_code_form_kept(email: email, name: name, body: body)
+  end
+
+  test "a programmer error while sending the code is not shown as the form" do
+    email = "boom-code@example.com"
+
+    assert_raises(RuntimeError) do
+      with_code_delivery_error(RuntimeError) do
+        post_mount_contact(email: email)
+      end
+    end
+
+    assert_equal 0, accounts_for(email)
+    assert_equal 0, intents_for(email)
+  end
+
   test "a per-mount frame request keeps verify and expired in that frame" do
     frame = "public_contact_#{@mount.id}"
     headers = { "Turbo-Frame" => frame }
@@ -2052,6 +2111,63 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     params = { presentation: "modal", email: email, body: body }
     params[:name] = name unless name.nil?
     post contact_path, params: params, headers: headers, env: { "REMOTE_ADDR" => ip }
+  end
+
+  def mount_frame_id
+    "public_contact_#{@mount.id}"
+  end
+
+  def post_mount_contact(email:, name: "Ada Lovelace", body: "Please send the quieter crop.")
+    post contact_path,
+         params: { presentation: "modal", name: name, email: email, body: body },
+         headers: { "Turbo-Frame" => mount_frame_id }
+  end
+
+  def accounts_for(email)
+    User.where(email: email.downcase).count
+  end
+
+  def intents_for(email)
+    RecordingStudioMessages::PublicContactIntent.where(email: email.downcase).count
+  end
+
+  def assert_code_form_kept(email:, name: "Ada Lovelace", body: "Please send the quieter crop.")
+    assert_response :unprocessable_entity
+    frame_selector = "turbo-frame[id='#{mount_frame_id}']"
+    frame = css_select(frame_selector).first
+    assert frame, "mount frame missing"
+    assert_select "#{frame_selector} [role=alert]",
+                  text: "We couldn't send your verification code. Please try again."
+    assert_select "#{frame_selector} input[name=name][value=?]", name
+    assert_select "#{frame_selector} input[name=email][value=?]", email
+    assert_select "#{frame_selector} textarea[name=body]", text: body
+    assert_select "#{frame_selector} form"
+    refute_includes frame.to_html, "Content missing"
+  end
+
+  def with_code_delivery_error(error_class)
+    RecordingStudioUser::AuthMailer.stub(:deliver, ->(*) { raise error_class, "delivery failed" }) do
+      yield
+    end
+  end
+
+  def with_code_delivery_reports(reports)
+    subscriber = Object.new
+    subscriber.define_singleton_method(:report) do |error, handled:, **|
+      reports << { error_class: error.class, handled: handled }
+    end
+    Rails.error.subscribe(subscriber)
+    yield
+  ensure
+    Rails.error.unsubscribe(subscriber) if subscriber
+  end
+
+  def with_memory_cache
+    previous = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = previous
   end
 
   def modal_message(email: "Ada@Example.com")

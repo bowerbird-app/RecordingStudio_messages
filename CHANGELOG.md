@@ -22,6 +22,19 @@ Bump to **0.56.6**. Run `db/migrate/20261211120000_create_recording_studio_messa
 
 The limit uses `request.remote_ip` only. The host decides which proxies to trust (`config.action_dispatch.trusted_proxies`). A host behind Cloudflare must trust that proxy so `remote_ip` is the visitor, not the edge. This gem does not read `X-Forwarded-For` or `CF-Connecting-IP` itself.
 
+## [0.56.5] - 2026-12-11
+
+A failed verification-code email stays on the public contact form.
+
+### Fixed
+
+- When sending a public contact verification code raises `Errno::ECONNREFUSED`, `Net::OpenTimeout`, `Net::ReadTimeout`, or a `Net::SMTPError`, the contact form renders again inside the `public_contact_<mount id>` turbo frame with status 422. The alert reads "We couldn't send your verification code. Please try again." The guest's name, email, and message stay in the fields.
+- That failure rolls back the new account, the code, and the pending contact, drops the send-limit cache entries from the attempt, and reports the error with `Rails.error.report(error, handled: true)`. The same email can be submitted again.
+
+### Upgrade notes
+
+Bump to **0.56.5**. There is no Messages migration. No host call change. No new ENV.
+
 ## [0.56.4] - 2026-12-11
 
 See all on the inbox card still leaves a dashboard widget turbo-frame, and a framed click now proves it.
@@ -1919,7 +1932,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not enable Message types in this slice
 
 [Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...HEAD
-[0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.4...v0.56.6
+[0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.5...v0.56.6
+[0.56.5]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.4...v0.56.5
 [0.56.4]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...v0.56.4
 [0.56.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...v0.56.3
 [0.56.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...v0.56.2
