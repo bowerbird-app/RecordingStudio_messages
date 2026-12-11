@@ -96,6 +96,7 @@ en:
         confirm_email: Confirm that email, then try again.
         return_denied: That link expired. Start again.
         rate_limited: Give it a minute, then try again.
+        send_code: We couldn't send your verification code. Please try again.
         users_required: Public contact needs Recording Studio Users email codes.
         no_recipient: Nobody can receive this message.
         not_enabled: Public contact is not enabled on this mount.

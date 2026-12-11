@@ -8,11 +8,21 @@ module RecordingStudioMessages
       def queue_verification(mount:, name:, email:, text:, request:, session:, tags:, source:)
         require_otp_request!(request)
         checked_email = normalize_email(email)
-        user = account_for(checked_email)
+        intent = ActiveRecord::Base.transaction(requires_new: true) do
+          stage_contact(
+            mount: mount, email: checked_email, name: name, text: text,
+            request: request, tags: tags, source: source
+          )
+        end
+        session[SESSION_KEY] = intent.id
+        Outcome.new(intent: intent)
+      end
+
+      def stage_contact(mount:, email:, name:, text:, request:, tags:, source:)
+        user = account_for(email)
         ensure_recipient!(mount, user, tags: tags)
-        details = contact_details(checked_email, name, text, tags)
-        signed_source = challenge_source(user, source)
-        Outcome.new(intent: remember_intent(mount, user, request, session, details, source: signed_source))
+        details = contact_details(email, name, text, tags)
+        remember_intent(mount, user, request, details, source: challenge_source(user, source))
       end
 
       def require_otp_request!(request)
@@ -28,15 +38,13 @@ module RecordingStudioMessages
         }
       end
 
-      def remember_intent(mount, user, request, session, details, source:)
+      def remember_intent(mount, user, request, details, source:)
         issued = send_challenge!(details.fetch(:email), request, source: source)
-        intent = PublicContactIntent.create!(
+        PublicContactIntent.create!(
           details.merge(
             mount_recording_id: mount.id, user_id: user.id, otp_challenge_id: issued.challenge_id
           )
         )
-        session[SESSION_KEY] = intent.id
-        intent
       end
 
       def challenge_source(user, source)

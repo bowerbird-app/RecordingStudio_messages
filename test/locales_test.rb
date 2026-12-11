@@ -47,6 +47,7 @@ class LocalesTest < Minitest::Test
       assert_equal "Give this conversation a name.", Copy.t("errors.enter_title")
       assert_equal "Sent.", Copy.t("flashes.sent")
       assert_equal "Enter your name.", Copy.t("errors.enter_name")
+      assert_equal "We couldn't send your verification code. Please try again.", Copy.t("errors.send_code")
       assert_equal "Powered by Quiet Crop", Copy.t("contact.powered_by", name: "Quiet Crop")
     end
   end

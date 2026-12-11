@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.5] - 2026-12-11
+
+A failed verification-code email stays on the public contact form.
+
+### Fixed
+
+- When sending a public contact verification code raises `Errno::ECONNREFUSED`, `Net::OpenTimeout`, `Net::ReadTimeout`, or a `Net::SMTPError`, the contact form renders again inside the `public_contact_<mount id>` turbo frame with status 422. The alert reads "We couldn't send your verification code. Please try again." The guest's name, email, and message stay in the fields.
+- That failure rolls back the new account, the code, and the pending contact, drops the send-limit cache entries from the attempt, and reports the error with `Rails.error.report(error, handled: true)`. The same email can be submitted again.
+
+### Upgrade notes
+
+Bump to **0.56.5**. There is no Messages migration. No host call change. No new ENV.
+
 ## [0.56.3] - 2026-12-10
 
 The inbox card See all link opens the full inbox from inside a surrounding turbo-frame.
@@ -1891,7 +1904,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.5...HEAD
+[0.56.5]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.4...v0.56.5
 [0.56.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...v0.56.3
 [0.56.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...v0.56.2
 [0.56.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.0...v0.56.1
