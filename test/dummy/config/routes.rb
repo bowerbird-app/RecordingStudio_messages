@@ -26,6 +26,7 @@ Rails.application.routes.draw do
   namespace :dummy do
     get "page_picker", to: "page_picker#show", as: :page_picker
     get "inbox_cards", to: "inbox_cards#show", as: :inbox_cards
+    get "inbox_widget", to: "inbox_cards#widget", as: :inbox_widget
     get "empty_message_centers", to: "empty_message_centers#show", as: :empty_message_centers
   end
   get "/inbox", to: "customer/inboxes#show", as: :inbox
