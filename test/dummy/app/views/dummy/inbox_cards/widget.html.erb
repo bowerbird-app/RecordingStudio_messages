@@ -1,0 +1,10 @@
+<% content_for :title, t("dummy.inbox_widget.title") %>
+<% flat_pack_page_nav(round: true, style: :default) %>
+
+<%= turbo_frame_tag "recording_studio_dashboard_home_press_center_messages" do %>
+  <%= messages_inbox_card(
+        title: t("dummy.inbox_widget.press_center_messages"),
+        actor: @actor,
+        mount: @mount
+      ) %>
+<% end %>

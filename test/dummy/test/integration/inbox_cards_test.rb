@@ -72,6 +72,22 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Site inbox"
   end
 
+  test "see all inside a dashboard widget frame targets the top" do
+    sign_in @staff
+    get dummy_inbox_widget_path
+
+    assert_response :success
+    frame = "recording_studio_dashboard_home_press_center_messages"
+    href = recording_studio_messages.message_groups_path(mount_id: DummyCatalog.inbox_mount_recording.id)
+    row = recording_studio_messages.message_group_path(DummyCatalog.inbox_group_recording)
+
+    assert_select "turbo-frame##{frame}" do
+      assert_select "a[href=?][data-turbo-frame=_top]", href, text: "See all"
+      assert_select "a[href=?][data-turbo-frame=_top]", row
+    end
+    refute_select "turbo-frame##{frame} a[data-turbo-frame=?]", "messages-message-center-panel"
+  end
+
   test "my messages sidebar rows still request a turbo stream" do
     sign_in @staff
     mine = recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
