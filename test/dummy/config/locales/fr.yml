@@ -167,6 +167,9 @@ fr:
       title: Cartes de messages
       mine: Mes messages
       team: Boîte d’équipe
+    inbox_widget:
+      title: Messages du centre de presse
+      press_center_messages: Messages du centre de presse
     composer:
       attach_page: Joindre une page
       find_a_page: Trouver une page
