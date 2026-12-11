@@ -57,6 +57,7 @@ require "recording_studio_messages/services/send_message"
 module RecordingStudioMessages
   class Error < StandardError; end
   class NotAuthorized < Error; end
+  class PublicContactIpLimited < Error; end
 
   MESSAGE_MOUNT_TYPE = "RecordingStudioMessages::MessageMount"
   MESSAGE_GROUP_TYPE = "RecordingStudioMessages::MessageGroup"

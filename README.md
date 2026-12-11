@@ -182,6 +182,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.6
+
+Messages `0.56.6` limits guest public contact by client address, before an account is created or a code email is sent.
+
+1. Install Messages `0.56.6`. Run `db/migrate/20261211120000_create_recording_studio_messages_public_contact_ip_attempts.rb`. The table is `recording_studio_messages_public_contact_ip_attempts`.
+2. Leave `public_contact_ip_rate_limit` and `public_contact_ip_rate_window` unset for 3 guest starts per hour per client address, or set them. Signed-in sends are not counted. The mount cap (`public_contact_rate_limit`) is unchanged.
+3. Add `errors.public_contact_ip_rate_limited` ("Too many messages from your network. Please try again later.") to each translated locale.
+4. The count uses `request.remote_ip` only. This gem does not read `X-Forwarded-For` or `CF-Connecting-IP`. The host decides which proxies to trust (`config.action_dispatch.trusted_proxies`). A host behind Cloudflare must trust that proxy so `remote_ip` is the visitor, not the edge.
+
 ### Upgrading to 0.56.5
 
 Messages `0.56.5` keeps a failed verification-code email on the public contact form.
@@ -1430,10 +1439,14 @@ RecordingStudioMessages.configure do |config|
   config.public_contact_success_redirect_label = nil
   config.public_contact_rate_limit = 5
   config.public_contact_rate_window = 1.hour
+  config.public_contact_ip_rate_limit = 3
+  config.public_contact_ip_rate_window = 1.hour
 end
 ```
 
 `PublicContact.fulfill!` counts each fulfilled send in `recording_studio_messages_public_contact_sends`. The web form and the API share that count. The default is 5 messages per mount per hour. Completing the same `PublicContactIntent` again does not count a second time. Over the limit, the form and the API both say "You've sent too many messages to this press center. Try again later." The API status is 422.
+
+A guest start is also counted in `recording_studio_messages_public_contact_ip_attempts`, before an account is created and before a code email is sent. The default is 3 starts per `public_contact_ip_rate_window` (1 hour) for one client address, across press centers. Signed-in sends are not counted. The stored value is an HMAC-SHA256 of `request.remote_ip`, keyed with `Rails.application.key_generator`. The raw address is not stored. Over that limit, the in-frame form renders again with "Too many messages from your network. Please try again later." The status is 429. The typed fields stay. The host decides which proxies to trust so `remote_ip` is the visitor. A host behind Cloudflare must set `config.action_dispatch.trusted_proxies`. This gem does not read `X-Forwarded-For` or `CF-Connecting-IP`.
 
 ### Contact over the API
 

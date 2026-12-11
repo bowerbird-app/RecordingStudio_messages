@@ -70,6 +70,11 @@ module RecordingStudioMessages
       @mount = RecordingStudio::Recording.unscoped.find_by(id: @intent.mount_recording_id)
     end
 
+    def ip_rate_limited(error)
+      flash.now[:alert] = error.message
+      render(@mount.present? ? :show : :denied, status: :too_many_requests)
+    end
+
     def contact_error(error)
       return render_expired_contact if modal_frame_request? && @intent&.expired?
 

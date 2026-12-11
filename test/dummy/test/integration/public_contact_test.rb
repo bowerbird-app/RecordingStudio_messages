@@ -1805,6 +1805,110 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     assert_equal 0, RecordingStudioMessages::PublicContactIntent.count
   end
 
+  test "guest contact from one address stops before another account or code email" do
+    frame = "public_contact_#{@mount.id}"
+    with_contact_config(public_contact_ip_rate_limit: 2, public_contact_ip_rate_window: 1.hour) do
+      deliveries_before = ActionMailer::Base.deliveries.size
+      post_guest_from("203.0.113.10", email: "under-limit@example.com")
+      assert_response :redirect
+      assert User.exists?(email: "under-limit@example.com")
+      assert_operator ActionMailer::Base.deliveries.size, :>, deliveries_before
+
+      post_guest_from("203.0.113.10", email: "still-under@example.com")
+      assert_response :redirect
+
+      users_before = User.count
+      notices_before = otp_notification_count
+      deliveries_before = ActionMailer::Base.deliveries.size
+      blocked_email = "blocked-guest@example.com"
+      assert_no_difference -> { RecordingStudioMessages::PublicContactIntent.count } do
+        assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+          assert_no_enqueued_jobs do
+            post_guest_from(
+              "203.0.113.10",
+              email: blocked_email,
+              name: "Blocked Guest",
+              body: "Please keep this"
+            )
+          end
+        end
+      end
+
+      assert_response :too_many_requests
+      assert_equal users_before, User.count
+      assert_equal notices_before, otp_notification_count
+      assert_equal deliveries_before, ActionMailer::Base.deliveries.size
+      refute User.exists?(email: blocked_email)
+      assert_select "turbo-frame[id=?]", frame
+      assert_select "turbo-frame##{frame} [role=alert]", text: /Too many messages from your network/
+      assert_select "turbo-frame##{frame} input[name=name][value=?]", "Blocked Guest"
+      assert_select "turbo-frame##{frame} input[name=email][value=?]", blocked_email
+      assert_includes response.body, "Please keep this"
+
+      attempts = RecordingStudioMessages::PublicContactIpAttempt.order(:created_at).pluck(:ip_digest)
+      assert_equal 2, attempts.size
+      assert_equal 1, attempts.uniq.size
+      refute_includes attempts.first, "203.0.113"
+      assert_match(/\A[0-9a-f]{64}\z/, attempts.first)
+
+      post_guest_from("203.0.113.11", email: "other-ip@example.com")
+      assert_response :redirect
+      assert User.exists?(email: "other-ip@example.com")
+      other = RecordingStudioMessages::PublicContactIpAttempt.order(:created_at).last.ip_digest
+      refute_equal attempts.first, other
+    end
+  end
+
+  test "the guest limit follows the address remote_ip reports" do
+    with_contact_config(public_contact_ip_rate_limit: 1) do
+      post_guest_from("203.0.113.50", email: "via-proxy-a@example.com", forwarded_for: "198.51.100.8")
+      assert_response :redirect
+
+      users_before = User.count
+      deliveries_before = ActionMailer::Base.deliveries.size
+      post_guest_from("203.0.113.50", email: "via-proxy-a-again@example.com", forwarded_for: "198.51.100.8")
+      assert_response :too_many_requests
+      assert_equal users_before, User.count
+      assert_equal deliveries_before, ActionMailer::Base.deliveries.size
+      refute User.exists?(email: "via-proxy-a-again@example.com")
+
+      post_guest_from("203.0.113.50", email: "via-proxy-b@example.com", forwarded_for: "198.51.100.9")
+      assert_response :redirect
+      assert User.exists?(email: "via-proxy-b@example.com")
+    end
+  end
+
+  test "the guest address window lets a later start through" do
+    with_contact_config(public_contact_ip_rate_limit: 1, public_contact_ip_rate_window: 1.hour) do
+      travel_to Time.zone.parse("2026-12-11 09:00:00 UTC") do
+        post_guest_from("203.0.113.20", email: "window-first@example.com")
+        assert_response :redirect
+
+        post_guest_from("203.0.113.20", email: "window-blocked@example.com")
+        assert_response :too_many_requests
+        refute User.exists?(email: "window-blocked@example.com")
+
+        travel 61.minutes
+        post_guest_from("203.0.113.20", email: "window-next@example.com")
+        assert_response :redirect
+        assert User.exists?(email: "window-next@example.com")
+      end
+    end
+  end
+
+  test "a signed-in send does not use the guest address limit" do
+    with_contact_config(public_contact_ip_rate_limit: 1) do
+      post_guest_from("203.0.113.40", email: "guest-cap@example.com")
+      assert_response :redirect
+      assert_equal 1, RecordingStudioMessages::PublicContactIpAttempt.count
+
+      sign_in @staff
+      post_guest_from("203.0.113.40", email: "ignored@example.com", body: "Signed in after the cap.", name: nil)
+      assert_redirected_to recording_studio_messages.public_contact_sent_path(presentation: "modal")
+      assert_equal 1, RecordingStudioMessages::PublicContactIpAttempt.count
+    end
+  end
+
   test "modal restart keeps a source token" do
     token = contact_source_token(campaign: "spring")
 
@@ -1998,6 +2102,15 @@ class PublicContactTest < ActionDispatch::IntegrationTest
 
   def modal_headers
     { "Turbo-Frame" => RecordingStudioMessages::PublicContactHelper::FRAME_ID }
+  end
+
+  def post_guest_from(ip, email:, name: "Ada Lovelace", body: "Please send the quieter crop.", forwarded_for: nil)
+    frame = "public_contact_#{@mount.id}"
+    headers = { "Turbo-Frame" => frame }
+    headers["X-Forwarded-For"] = forwarded_for if forwarded_for
+    params = { presentation: "modal", email: email, body: body }
+    params[:name] = name unless name.nil?
+    post contact_path, params: params, headers: headers, env: { "REMOTE_ADDR" => ip }
   end
 
   def mount_frame_id

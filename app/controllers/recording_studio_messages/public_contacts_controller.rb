@@ -16,6 +16,7 @@ module RecordingStudioMessages
 
     rescue_from ActiveRecord::RecordNotFound, with: :missing_contact
     rescue_from RecordingStudioMessages::Error, with: :contact_error
+    rescue_from RecordingStudioMessages::PublicContactIpLimited, with: :ip_rate_limited
 
     def show
       @mount = enabled_mount

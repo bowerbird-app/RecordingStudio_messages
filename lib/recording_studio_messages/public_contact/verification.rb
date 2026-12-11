@@ -8,14 +8,17 @@ module RecordingStudioMessages
       def queue_verification(mount:, name:, email:, text:, request:, session:, tags:, source:)
         require_otp_request!(request)
         checked_email = normalize_email(email)
-        intent = ActiveRecord::Base.transaction(requires_new: true) do
-          stage_contact(
-            mount: mount, email: checked_email, name: name, text: text,
-            request: request, tags: tags, source: source
-          )
-        end
+        contact_details(checked_email, name, text, tags)
+        PublicContactIpAttempt.claim!(request.remote_ip)
+        intent = open_contact(mount:, email: checked_email, name:, text:, request:, tags:, source:)
         session[SESSION_KEY] = intent.id
         Outcome.new(intent: intent)
+      end
+
+      def open_contact(mount:, email:, name:, text:, request:, tags:, source:)
+        ActiveRecord::Base.transaction(requires_new: true) do
+          stage_contact(mount:, email:, name:, text:, request:, tags:, source:)
+        end
       end
 
       def stage_contact(mount:, email:, name:, text:, request:, tags:, source:)

@@ -1,10 +1,16 @@
 # frozen_string_literal: true
 
+require_relative "configuration/public_contact_rates"
+
 module RecordingStudioMessages
   class Configuration
+    include PublicContactRates
+
     DEFAULT_TIME_BREAK_AFTER = 15.minutes
     DEFAULT_PUBLIC_CONTACT_RATE_LIMIT = 5
     DEFAULT_PUBLIC_CONTACT_RATE_WINDOW = 1.hour
+    DEFAULT_PUBLIC_CONTACT_IP_RATE_LIMIT = 3
+    DEFAULT_PUBLIC_CONTACT_IP_RATE_WINDOW = 1.hour
 
     attr_accessor :api_key, :enable_feature_x, :timeout,
                   :admin_notification_root,
@@ -27,26 +33,6 @@ module RecordingStudioMessages
 
     def time_break_after=(value)
       @time_break_after = coerce_time_break_after(value)
-    end
-
-    def public_contact_rate_limit
-      return DEFAULT_PUBLIC_CONTACT_RATE_LIMIT if @public_contact_rate_limit.nil?
-
-      @public_contact_rate_limit
-    end
-
-    def public_contact_rate_limit=(value)
-      @public_contact_rate_limit = value.blank? ? DEFAULT_PUBLIC_CONTACT_RATE_LIMIT : Integer(value)
-    end
-
-    def public_contact_rate_window
-      return DEFAULT_PUBLIC_CONTACT_RATE_WINDOW if @public_contact_rate_window.nil?
-
-      @public_contact_rate_window
-    end
-
-    def public_contact_rate_window=(value)
-      @public_contact_rate_window = coerce_rate_window(value)
     end
 
     def layout=(value)
@@ -113,13 +99,6 @@ module RecordingStudioMessages
       return value if value.is_a?(ActiveSupport::Duration)
 
       value.to_i.minutes
-    end
-
-    def coerce_rate_window(value)
-      return DEFAULT_PUBLIC_CONTACT_RATE_WINDOW if value.blank?
-      return value if value.is_a?(ActiveSupport::Duration)
-
-      value.to_i.seconds
     end
   end
 end
