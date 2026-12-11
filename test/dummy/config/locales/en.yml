@@ -12,6 +12,9 @@ en:
       title: Inbox cards
       mine: My messages
       team: Team inbox
+    inbox_widget:
+      title: Press center messages
+      press_center_messages: Press center messages
     composer:
       attach_page: Attach a page
       find_a_page: Find a page

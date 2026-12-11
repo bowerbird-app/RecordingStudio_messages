@@ -191,6 +191,14 @@ Messages `0.56.6` limits guest public contact by client address, before an accou
 3. Add `errors.public_contact_ip_rate_limited` ("Too many messages from your network. Please try again later.") to each translated locale.
 4. The count uses `request.remote_ip` only. This gem does not read `X-Forwarded-For` or `CF-Connecting-IP`. The host decides which proxies to trust (`config.action_dispatch.trusted_proxies`). A host behind Cloudflare must trust that proxy so `remote_ip` is the visitor, not the edge.
 
+### Upgrading to 0.56.4
+
+Messages `0.56.4` keeps the inbox card See all link and each card row on `data-turbo-frame="_top"`.
+
+1. Install Messages `0.56.4`. There is no Messages migration.
+2. A dashboard widget frame does not contain the message center. See all and the card rows leave that frame. The href and the label stay the same. No host call change.
+3. There is no new ENV.
+
 ### Upgrading to 0.56.3
 
 Messages `0.56.3` makes the inbox card See all link open the full inbox, including when the card sits inside a surrounding turbo-frame.

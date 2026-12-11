@@ -22,6 +22,18 @@ Bump to **0.56.6**. Run `db/migrate/20261211120000_create_recording_studio_messa
 
 The limit uses `request.remote_ip` only. The host decides which proxies to trust (`config.action_dispatch.trusted_proxies`). A host behind Cloudflare must trust that proxy so `remote_ip` is the visitor, not the edge. This gem does not read `X-Forwarded-For` or `CF-Connecting-IP` itself.
 
+## [0.56.4] - 2026-12-11
+
+See all on the inbox card still leaves a dashboard widget turbo-frame, and a framed click now proves it.
+
+### Fixed
+
+- The inbox card See all link, and each conversation row on that card, keep `data-turbo-frame` set to `_top`. A lazy dashboard widget frame such as `recording_studio_dashboard_home_press_center_messages` no longer keeps the visit. The message center has no matching frame, so without `_top` Turbo shows "Content missing" in the widget.
+
+### Upgrade notes
+
+Bump to **0.56.4**. There is no Messages migration. See all and the card rows already targeted `_top` in 0.56.3. The href and the label stay the same. No host call change. No new ENV.
+
 ## [0.56.3] - 2026-12-10
 
 The inbox card See all link opens the full inbox from inside a surrounding turbo-frame.
@@ -1907,7 +1919,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not enable Message types in this slice
 
 [Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...HEAD
-[0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...v0.56.6
+[0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.4...v0.56.6
+[0.56.4]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...v0.56.4
 [0.56.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.2...v0.56.3
 [0.56.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.1...v0.56.2
 [0.56.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.0...v0.56.1
