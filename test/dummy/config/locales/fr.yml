@@ -137,6 +137,7 @@ fr:
         confirm_email: Confirmez cet e-mail, puis réessayez.
         return_denied: Ce lien a expiré. Commencez à nouveau.
         rate_limited: Attendez une minute, puis réessayez.
+        send_code: Nous n'avons pas pu envoyer votre code de vérification. Réessayez.
         users_required: Le contact public a besoin des codes e-mail Recording Studio Users.
         no_recipient: Personne ne peut recevoir ce message.
         not_enabled: Le contact public n’est pas activé sur ce bureau.

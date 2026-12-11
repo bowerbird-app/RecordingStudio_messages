@@ -55,7 +55,7 @@ module RecordingStudioMessages
       end
 
       def send_challenge!(email, request, source: nil)
-        result = RecordingStudioUser.start_otp_challenge!(**challenge_arguments(email, request, source))
+        result = issue_challenge!(email, request, source)
         return result if result.issued?
         raise Error, Copy.t("errors.rate_limited") if result.throttled?
 
