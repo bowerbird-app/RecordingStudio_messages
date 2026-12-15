@@ -32,6 +32,24 @@ include RecordingStudio::Capabilities::Messages.to(
 )
 ```
 
+## [0.56.7] - 2026-12-15
+
+My messages uses one empty state when the list is empty.
+
+### Fixed
+
+- Hovering an outgoing message that already shows Sent or seen no longer stacks a second time under the bubble. Earlier lines still reveal their hover time. After a new send, the previous outgoing line gets its hover time back.
+
+### Changed
+
+- With no conversations, the panel shows Flatpack Empty State titled "No messages" and the sentence "They show up when you contact a site, when someone contacts you, or when someone starts a conversation with you."
+- With the unread-only filter on and nothing unread, the title is "No unread messages right now". The same sentence stays under it. The old "Nothing here yet." system line is gone on this page.
+- My messages, message groups, the message center picker, and public contact page nav no longer pass a hard-coded host-root close. The close X appears only when the page is opened with `return_to`. History back on the picker still falls back to the host root.
+
+### Upgrade notes
+
+Bump to **0.56.7**. There is no Messages migration. No host call change. No new ENV. Add `inbox.empty`, `inbox.empty_unread`, and `inbox.empty_hint` to each translated locale. Dummy French currently keeps the English strings. Hosts that want the close X must pass `return_to`.
+
 ## [0.56.6] - 2026-12-11
 
 Guest public contact refuses another start from the same client address before it creates an account or sends a code.
@@ -1957,7 +1975,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not enable Message types in this slice
 
 [Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...HEAD
-[0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...v0.56.8
+[0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.7...v0.56.8
+[0.56.7]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...v0.56.7
 [0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.5...v0.56.6
 [0.56.5]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.4...v0.56.5
 [0.56.4]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...v0.56.4

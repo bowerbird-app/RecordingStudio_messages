@@ -10,8 +10,16 @@
                plain: local_assigns[:plain],
                show_people: local_assigns.fetch(:show_people, true) %>
   <% else %>
-    <%= render FlatPack::Chat::SystemMessage::Component.new do %>
-      <%= messages_t("inbox.empty_panel") %>
+    <% if local_assigns[:inbox] == :my_messages %>
+      <% unread_only = ActiveModel::Type::Boolean.new.cast(local_assigns[:unread_filter]) %>
+      <%= render FlatPack::EmptyState::Component.new(
+            title: messages_t(unread_only ? "inbox.empty_unread" : "inbox.empty"),
+            description: messages_t("inbox.empty_hint")
+          ) %>
+    <% else %>
+      <%= render FlatPack::Chat::SystemMessage::Component.new do %>
+        <%= messages_t("inbox.empty_panel") %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

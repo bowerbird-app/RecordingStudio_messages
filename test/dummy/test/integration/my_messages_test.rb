@@ -308,6 +308,73 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     assert_includes css_select("[data-flat-pack--chat-layout-target='sidebar']").text, "Newer page 0"
   end
 
+  test "page nav omits the close X unless return_to is passed" do
+    sign_in @customer
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.my_messages_path(return_to: "/")
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
+
+    get recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.my_message_path(DummyCatalog.support_group_recording, return_to: "/")
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
+  end
+
+  test "an empty list with no filter shows the no messages empty state" do
+    sign_in empty_inbox_user
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_select ".fp-empty-state", count: 1
+    assert_select ".fp-empty-state h3", text: "No messages"
+    assert_select ".fp-empty-state p",
+                  text: "They show up when you contact a site, when someone contacts you, " \
+                        "or when someone starts a conversation with you."
+    refute_includes response.body, "Nothing here yet."
+    refute_includes response.body, "No unread messages right now"
+  end
+
+  test "unread only with nothing unread shows the unread empty state" do
+    user = empty_inbox_user
+    Current.actor = @staff
+    group = RecordingStudioMessages.create_group(
+      DummyCatalog.support_mount_recording,
+      title: "Already opened",
+      actor: @staff
+    )
+    grant_view!(group, user)
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Hello",
+      actor: @staff,
+      notify: false
+    )
+    RecordingStudioMessages.mark_read(group_recording: group, actor: user)
+
+    sign_in user
+    get recording_studio_messages.my_messages_path(unread: 1)
+
+    assert_response :success
+    assert_select ".fp-empty-state", count: 1
+    assert_select ".fp-empty-state h3", text: "No unread messages right now"
+    assert_select ".fp-empty-state p",
+                  text: "They show up when you contact a site, when someone contacts you, " \
+                        "or when someone starts a conversation with you."
+    refute_includes response.body, "Nothing here yet."
+    refute_select ".fp-empty-state h3", text: "No messages"
+  end
+
   test "stranger cannot open a conversation from my messages" do
     stranger = User.create!(
       email: "my-stranger-#{SecureRandom.hex(4)}@example.com",
@@ -324,6 +391,16 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def empty_inbox_user
+    User.create!(
+      email: "empty-inbox-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: "Empty Inbox",
+      confirmed_at: Time.current
+    )
+  end
 
   def seeded_unread_conversation(title, notify: false)
     group = RecordingStudioMessages.create_group(

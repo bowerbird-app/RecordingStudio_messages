@@ -66,6 +66,7 @@ class MessageTimestampsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Sent 2:30 PM"
     assert_includes response.body, "data-flat-pack-chat-group-status"
     refute_includes response.body, "data-messages-seen-for"
+    refute_includes css_select("#message-#{message.id}").map(&:to_s).join, "fp-chat-timestamp-reveal"
 
     sign_in @viewer
     Current.actor = @viewer
@@ -75,6 +76,7 @@ class MessageTimestampsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Sent 2:30 PM"
     refute_includes response.body, "data-flat-pack-chat-group-status"
     refute_includes response.body, "data-messages-seen-for"
+    assert_includes css_select("#message-#{message.id}").map(&:to_s).join, "fp-chat-timestamp-reveal"
     assert_includes css_select(".fp-chat-timestamp").map(&:to_s).join, "2:30 PM"
 
     sign_in @owner
@@ -85,6 +87,28 @@ class MessageTimestampsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Sent 2:30 PM"
     seen = css_select("[data-flat-pack-chat-group-status='true'] [data-messages-seen-for='#{message.id}']")
     assert_equal 1, seen.size
+    refute_includes css_select("#message-#{message.id}").map(&:to_s).join, "fp-chat-timestamp-reveal"
+  end
+
+  test "earlier outgoing lines keep a hover timestamp when the last line shows Sent" do
+    group = open_conversation
+    earlier = send_line(group, "First crop is in.")
+    latest = send_line(group, "Second crop is in.")
+    stamp(earlier, Time.zone.parse("2026-11-10 14:30"))
+    stamp(latest, Time.zone.parse("2026-11-10 14:35"))
+    sign_in @owner
+    Current.actor = @owner
+
+    get recording_studio_messages.message_group_path(group)
+
+    assert_response :success
+    earlier_html = css_select("#message-#{earlier.id}").map(&:to_s).join
+    latest_html = css_select("#message-#{latest.id}").map(&:to_s).join
+    assert_includes earlier_html, "fp-chat-timestamp-reveal"
+    refute_includes earlier_html, "data-flat-pack-chat-group-status"
+    refute_includes latest_html, "fp-chat-timestamp-reveal"
+    assert_includes latest_html, "Sent 2:35 PM"
+    assert_includes latest_html, "data-flat-pack-chat-group-status"
   end
 
   test "does not insert a time divider when the gap is 15 minutes or less" do
@@ -172,6 +196,7 @@ class MessageTimestampsTest < ActionDispatch::IntegrationTest
     seen = css_select("[data-flat-pack-chat-group-status='true'] [data-messages-seen-for='#{message.id}']")
     assert_equal 1, seen.size
     assert_equal 1, css_select("[data-messages-seen-for]").size
+    refute_includes css_select("#message-#{message.id}").map(&:to_s).join, "fp-chat-timestamp-reveal"
   end
 
   test "gap dividers use the loaded thread and do not query per message" do

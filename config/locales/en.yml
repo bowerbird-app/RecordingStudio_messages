@@ -29,6 +29,9 @@ en:
         older: Older conversations
         filter_unread_only: Show unread only
         filter_show_all: Show all
+        empty: No messages
+        empty_unread: No unread messages right now
+        empty_hint: They show up when you contact a site, when someone contacts you, or when someone starts a conversation with you.
         empty_thread: Nothing here yet. Write the first line.
         empty_panel: Nothing here yet.
         new: New message

@@ -70,6 +70,9 @@ fr:
         older: Conversations plus anciennes
         filter_unread_only: Afficher les non lues
         filter_show_all: Tout afficher
+        empty: No messages
+        empty_unread: No unread messages right now
+        empty_hint: They show up when you contact a site, when someone contacts you, or when someone starts a conversation with you.
         empty_thread: Rien ici pour l’instant. Écrivez la première ligne.
         empty_panel: Rien ici pour l’instant.
         new: Nouveau message
