@@ -353,6 +353,24 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes my_messages_controller, "unless turbo_frame_request?"
     assert_includes my_messages_controller, "format.turbo_stream"
     assert_includes my_messages_controller, "inbox_member?"
+    my_messages_index = File.read(
+      File.expand_path("../app/views/recording_studio_messages/my_messages/index.html.erb", __dir__)
+    )
+    my_messages_show = File.read(
+      File.expand_path("../app/views/recording_studio_messages/my_messages/show.html.erb", __dir__)
+    )
+    message_centers_index = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_centers/index.html.erb", __dir__)
+    )
+    public_contact_step = File.read(
+      File.expand_path("../app/views/recording_studio_messages/public_contacts/_step.html.erb", __dir__)
+    )
+    refute_includes my_messages_index, "anchor_href"
+    refute_includes my_messages_show, "anchor_href"
+    refute_includes message_centers_index, "anchor_href"
+    refute_includes public_contact_step, "anchor_href"
+    assert_includes message_centers_index, "fallback_url: origin.presence || main_app.root_path"
+    assert_includes message_centers_index, 'tooltip: messages_t("page_nav.back")'
     my_messages_stream = File.read(
       File.expand_path("../app/views/recording_studio_messages/my_messages/show.turbo_stream.erb", __dir__)
     )
@@ -428,6 +446,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes index, "flat_pack_page_nav("
     assert_includes index, "back_href: message_centers_path"
     assert_includes index, "RecordingStudioMessages.message_center_title"
+    refute_includes index, "anchor_href"
+    refute_includes show, "anchor_href"
     refute_includes index, "recording_studio_page_nav"
     refute_includes index, "FlatPack::PageTitle::Component"
     refute_includes panel, "back_href"

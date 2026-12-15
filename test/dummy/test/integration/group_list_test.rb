@@ -110,6 +110,25 @@ class GroupListTest < ActionDispatch::IntegrationTest
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
                   "Messages"
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.message_groups_path(mount_id: mount.id, return_to: "/")
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
+
+    get recording_studio_messages.message_group_path(DummyCatalog.support_group_recording)
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.message_group_path(
+      DummyCatalog.support_group_recording,
+      return_to: "/"
+    )
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
   end
 
   test "inbox still shows a one-row list for the mailbox mount" do

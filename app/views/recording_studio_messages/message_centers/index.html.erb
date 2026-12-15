@@ -1,9 +1,11 @@
 <% content_for :title, RecordingStudioMessages.message_center_title %>
-<% flat_pack_page_nav(
-     round: true,
-     style: :default,
-     back_tooltip: messages_t("page_nav.back"),
-     anchor_href: main_app.root_path
-   ) %>
+<% origin = FlatPack::ReturnTo.origin_url(self) %>
+<% flat_pack_page_nav(round: true, style: :default) do |nav| %>
+  <% nav.with_back(
+       tooltip: messages_t("page_nav.back"),
+       fallback_url: origin.presence || main_app.root_path
+     ) %>
+  <% nav.with_close(href: origin) if origin.present? %>
+<% end %>
 
 <%= render "recording_studio_messages/message_centers/list", rows: @rows %>

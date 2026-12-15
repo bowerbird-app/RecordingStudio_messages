@@ -15,10 +15,11 @@ My messages uses one empty state when the list is empty.
 
 - With no conversations, the panel shows Flatpack Empty State titled "No messages" and the sentence "They show up when you contact a site or support, when someone contacts you, or when someone starts a conversation with you."
 - With the unread-only filter on and nothing unread, the title is "No unread messages right now". The same sentence stays under it. The old "Nothing here yet." system line is gone on this page.
+- My messages, message groups, the message center picker, and public contact page nav no longer pass a hard-coded host-root close. The close X appears only when the page is opened with `return_to`. History back on the picker still falls back to the host root.
 
 ### Upgrade notes
 
-Bump to **0.56.7**. There is no Messages migration. No host call change. No new ENV. Add `inbox.empty`, `inbox.empty_unread`, and `inbox.empty_hint` to each translated locale. Dummy French currently keeps the English strings.
+Bump to **0.56.7**. There is no Messages migration. No host call change. No new ENV. Add `inbox.empty`, `inbox.empty_unread`, and `inbox.empty_hint` to each translated locale. Dummy French currently keeps the English strings. Hosts that want the close X must pass `return_to`.
 
 ## [0.56.6] - 2026-12-11
 

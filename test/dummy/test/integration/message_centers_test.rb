@@ -142,6 +142,19 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "nav.flat-pack-page-nav button[data-action='click->flat-pack--page-nav#back'][href]", count: 0
     assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Back']", count: 0
     assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Home']", count: 0
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+  end
+
+  test "the picker close X appears only when return_to is passed" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.message_centers_path(return_to: "/")
+
+    assert_response :success
     assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
   end
 

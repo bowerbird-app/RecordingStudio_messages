@@ -308,6 +308,29 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     assert_includes css_select("[data-flat-pack--chat-layout-target='sidebar']").text, "Newer page 0"
   end
 
+  test "page nav omits the close X unless return_to is passed" do
+    sign_in @customer
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.my_messages_path(return_to: "/")
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
+
+    get recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get recording_studio_messages.my_message_path(DummyCatalog.support_group_recording, return_to: "/")
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
+  end
+
   test "an empty list with no filter shows the no messages empty state" do
     sign_in empty_inbox_user
     get recording_studio_messages.my_messages_path
