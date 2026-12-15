@@ -23,7 +23,7 @@ The picker lists message centers that already exist and that the current person 
 
 `message_center_picker` renders a Messages button and a small modal together. The button is a link to `/message_centers`. With JavaScript, the click opens the modal instead of leaving the page. The page and the modal use the same list.
 
-My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list. An empty list uses Flatpack Empty State: "No messages", or "No unread messages right now" when the unread-only filter is on. One sentence under the title explains that conversations appear when you contact a site or support, when someone contacts you, or when someone starts a conversation with you.
+My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list. An empty list uses Flatpack Empty State: "No messages", or "No unread messages right now" when the unread-only filter is on. One sentence under the title explains that conversations appear when you contact a site, when someone contacts you, or when someone starts a conversation with you.
 
 Register a mount key when you want a name, icon, hint, link, order, access check, or a group title rule. `parent_type:` is optional. A more specific parent type wins over a key-only entry. A hint or link can be a string or a proc. The hint proc receives the parent recording. The link proc receives the mount recording. An access proc receives the actor and the mount recording. `group_title:` is a proc that receives the group recording and the viewer. See Group names.
 

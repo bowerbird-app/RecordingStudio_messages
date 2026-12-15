@@ -13,7 +13,7 @@ My messages uses one empty state when the list is empty.
 
 ### Changed
 
-- With no conversations, the panel shows Flatpack Empty State titled "No messages" and the sentence "They show up when you contact a site or support, when someone contacts you, or when someone starts a conversation with you."
+- With no conversations, the panel shows Flatpack Empty State titled "No messages" and the sentence "They show up when you contact a site, when someone contacts you, or when someone starts a conversation with you."
 - With the unread-only filter on and nothing unread, the title is "No unread messages right now". The same sentence stays under it. The old "Nothing here yet." system line is gone on this page.
 - My messages, message groups, the message center picker, and public contact page nav no longer pass a hard-coded host-root close. The close X appears only when the page is opened with `return_to`. History back on the picker still falls back to the host root.
 

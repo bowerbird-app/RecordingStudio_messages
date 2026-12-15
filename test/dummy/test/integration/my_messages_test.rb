@@ -339,7 +339,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     assert_select ".fp-empty-state", count: 1
     assert_select ".fp-empty-state h3", text: "No messages"
     assert_select ".fp-empty-state p",
-                  text: "They show up when you contact a site or support, when someone contacts you, " \
+                  text: "They show up when you contact a site, when someone contacts you, " \
                         "or when someone starts a conversation with you."
     refute_includes response.body, "Nothing here yet."
     refute_includes response.body, "No unread messages right now"
@@ -369,7 +369,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     assert_select ".fp-empty-state", count: 1
     assert_select ".fp-empty-state h3", text: "No unread messages right now"
     assert_select ".fp-empty-state p",
-                  text: "They show up when you contact a site or support, when someone contacts you, " \
+                  text: "They show up when you contact a site, when someone contacts you, " \
                         "or when someone starts a conversation with you."
     refute_includes response.body, "Nothing here yet."
     refute_select ".fp-empty-state h3", text: "No messages"

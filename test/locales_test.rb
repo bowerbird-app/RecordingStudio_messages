@@ -57,7 +57,7 @@ class LocalesTest < Minitest::Test
       assert_equal "No messages", Copy.t("inbox.empty")
       assert_equal "No unread messages right now", Copy.t("inbox.empty_unread")
       assert_equal(
-        "They show up when you contact a site or support, when someone contacts you, " \
+        "They show up when you contact a site, when someone contacts you, " \
         "or when someone starts a conversation with you.",
         Copy.t("inbox.empty_hint")
       )
