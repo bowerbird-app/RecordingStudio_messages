@@ -52,6 +52,18 @@ class LocalesTest < Minitest::Test
     end
   end
 
+  def test_my_messages_empty_state_copy
+    I18n.with_locale(:en) do
+      assert_equal "No messages", Copy.t("inbox.empty")
+      assert_equal "No unread messages right now", Copy.t("inbox.empty_unread")
+      assert_equal(
+        "They show up when you contact a site or support, when someone contacts you, " \
+        "or when someone starts a conversation with you.",
+        Copy.t("inbox.empty_hint")
+      )
+    end
+  end
+
   def test_plural_notice_and_preference_copy
     I18n.with_locale(:en) do
       assert_equal "1 unread", Copy.t("inbox_card.unread", count: 1)

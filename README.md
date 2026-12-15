@@ -23,7 +23,7 @@ The picker lists message centers that already exist and that the current person 
 
 `message_center_picker` renders a Messages button and a small modal together. The button is a link to `/message_centers`. With JavaScript, the click opens the modal instead of leaving the page. The page and the modal use the same list.
 
-My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list.
+My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list. An empty list uses Flatpack Empty State: "No messages", or "No unread messages right now" when the unread-only filter is on. One sentence under the title explains that conversations appear when you contact a site or support, when someone contacts you, or when someone starts a conversation with you.
 
 Register a mount key when you want a name, icon, hint, link, order, access check, or a group title rule. `parent_type:` is optional. A more specific parent type wins over a key-only entry. A hint or link can be a string or a proc. The hint proc receives the parent recording. The link proc receives the mount recording. An access proc receives the actor and the mount recording. `group_title:` is a proc that receives the group recording and the viewer. See Group names.
 
@@ -181,6 +181,14 @@ RecordingStudioMessages.send_message(
 Pin `recording_studio_messages/controllers` in the host importmap so `recording-studio-messages--composer` loads. The dummy pin sits next to the Admin pin. **Upload files or images** is a label for `message[files][]`. That controller previews the pick: an image thumbnail, or a removable chip with the file name. The form still posts multipart. Message bodies auto-link `http` and `https` only. The helper escapes first, then wraps. `javascript:` and `data:` stay text.
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
+
+### Upgrading to 0.56.7
+
+Messages `0.56.7` replaces the My messages "Nothing here yet." line with Flatpack Empty State.
+
+1. Install Messages `0.56.7`. There is no Messages migration.
+2. Add `inbox.empty` ("No messages"), `inbox.empty_unread` ("No unread messages right now"), and `inbox.empty_hint` to each translated locale. Dummy French currently keeps the English strings.
+3. There is no new ENV. No host call change.
 
 ### Upgrading to 0.56.6
 

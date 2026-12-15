@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.6", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.7", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -387,6 +387,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes list_toolbar, "unread_badge"
     assert_includes message_center, "panel_frame"
     assert_includes panel_frame, "messages_message_center_panel_id"
+    assert_includes panel_frame, "FlatPack::EmptyState::Component"
+    assert_includes panel_frame, "inbox.empty_unread"
+    assert_includes panel_frame, "inbox.empty_hint"
     assert_includes panel, "membership_locked_for_group?"
     assert_includes panel, "messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)"
     assert_includes panel, "messages_panel_right_header(group_recording, actor: current_actor, mount:"
