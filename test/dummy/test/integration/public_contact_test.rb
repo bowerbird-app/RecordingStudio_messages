@@ -362,6 +362,12 @@ class PublicContactTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Contact"
     assert_select "h1.fp-heading.fp-heading--xl", text: "Contact"
     assert_includes response.body, "fp-heading--xl"
+    assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
+
+    get contact_path(return_to: "/")
+
+    assert_response :success
+    assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
   end
 
   test "code page is the Users screen with a masked email" do
