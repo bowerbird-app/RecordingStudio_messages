@@ -182,6 +182,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.8
+
+Messages `0.56.8` lets a mount hide Access UI without locking membership, and lets a host set empty-thread copy.
+
+1. Install Messages `0.56.8`. There is no Messages migration.
+2. Leave `hide_access` and `empty_thread` unset to keep previous screens.
+3. Pass `hide_access: [:press]` (or `true` for every key on that `Messages.to`) to hide **+ Access** / avatars. Grants, `membership_locked`, and My messages are unchanged.
+4. Pass `empty_thread: { title:, hint: }` with i18n keys or strings when the empty conversation should not use "Nothing here yet. Write the first line." Hint is optional. Put host copy in the host locales. Messages does not ship press-center empty text.
+
 ### Upgrading to 0.56.6
 
 Messages `0.56.6` limits guest public contact by client address, before an account is created or a code email is sent.
@@ -1056,6 +1065,26 @@ locked, the panel hides **+ Access** / avatars, and Accessible manage/grant/
 update/revoke for conversations under that mount is denied (including direct
 manage-access URLs). Conversation view and send auth are unchanged.
 
+Hide Access UI without locking membership when people already inherit access
+from the team (for example a press center). `hide_access` uses the same shape
+as `membership_locked`. It does not refuse grants and it does not drop
+conversations from My messages.
+
+```ruby
+include RecordingStudio::Capabilities::Messages.to(
+  keys: [:press],
+  access: :inherited,
+  hide_access: [:press],
+  empty_thread: {
+    title: "press_centers.messages.empty_title",
+    hint: "press_centers.messages.empty_hint"
+  }
+)
+```
+
+`empty_thread:` is optional. Omit it to keep "Nothing here yet. Write the first
+line." `title` and `hint` may be i18n keys or strings. Hint is optional.
+
 Pass `recipients:` and `after_send:` on the same `Messages.to` call when a send
 should choose who is notified or run host work after the line is saved. The
 `recipients:` callable is notify-only. It does not change `create_group` grants.
@@ -1507,7 +1536,7 @@ form
 
 The pending row expires 24 hours after `begin`. An expired row does not send. Once the conversation exists, the body is cleared and `message_group_id` is set in the same write as the group, the grants, and the message. A retry of that intent returns the conversation. It cannot send twice. The form does not accept attachments.
 
-Header faces come from `recording_studio_accessible_avatars`. That helper shows **+ Access** only when the grant list is empty. On a `membership_locked` mount the header omits that control and Accessible refuses membership changes (see Enablement).
+Header faces come from `recording_studio_accessible_avatars`. That helper shows **+ Access** only when the grant list is empty. On a `membership_locked` mount the header omits that control and Accessible refuses membership changes (see Enablement). On a `hide_access` mount the header omits that control and Accessible still allows grants.
 
 ## Overridable helpers
 

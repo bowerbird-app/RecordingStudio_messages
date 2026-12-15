@@ -14,9 +14,13 @@
   id: messages_panel_list_id(group_recording)
 ) do %>
   <% if message_recordings.empty? %>
+    <% empty_thread = RecordingStudioMessages.empty_thread_copy(group_recording) %>
     <div id="<%= messages_panel_empty_id(group_recording) %>">
       <%= render FlatPack::Chat::SystemMessage::Component.new do %>
-        <%= messages_t("inbox.empty_thread") %>
+        <%= empty_thread.title %>
+        <% if empty_thread.hint.present? %>
+          <div><%= empty_thread.hint %></div>
+        <% end %>
       <% end %>
     </div>
   <% else %>

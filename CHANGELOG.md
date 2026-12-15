@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.8] - 2026-12-15
+
+Press-center message centers can hide Access UI without locking membership, and hosts can set empty-thread copy per mount.
+
+### Added
+
+- `hide_access` on `RecordingStudio::Capabilities::Messages.to`, the same shape as `membership_locked` (`true`, `false`, or an array of mount keys). It hides Accessible avatars / **+ Access** on conversations under those mounts. It does not lock grants, does not wrap Accessible authorization, and does not change `membership_locked` or `exclude_locked_mounts`. Conversations still appear in My messages.
+- `empty_thread:` on the same `Messages.to` call. A hash of `title:` and optional `hint:` (i18n keys or strings) replaces the empty conversation copy. Omit it to keep "Nothing here yet. Write the first line." Messages does not ship press-center empty copy.
+
+### Upgrade notes
+
+Bump to **0.56.8**. There is no Messages migration. Leave both options unset to keep previous screens. On a mount that inherits team access and should not show **+ Access**, pass `hide_access:` for that key. Pass `empty_thread:` when the empty conversation should say something else. Add any new i18n keys on the host. No new ENV.
+
+```ruby
+include RecordingStudio::Capabilities::Messages.to(
+  keys: [:press],
+  access: :inherited,
+  hide_access: [:press],
+  empty_thread: {
+    title: "press_centers.messages.empty_title",
+    hint: "press_centers.messages.empty_hint"
+  }
+)
+```
+
 ## [0.56.6] - 2026-12-11
 
 Guest public contact refuses another start from the same client address before it creates an account or sends a code.
@@ -1931,7 +1956,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...HEAD
+[0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...v0.56.8
 [0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.5...v0.56.6
 [0.56.5]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.4...v0.56.5
 [0.56.4]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.3...v0.56.4
