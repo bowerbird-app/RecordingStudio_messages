@@ -5,6 +5,7 @@
 <% reference_slots = Array(local_assigns[:visible_references]) %>
 <% sender = message_sender_for(message_recording) %>
 <% outgoing = outgoing_message?(message_recording, actor: current_actor) %>
+<% show_status = last_message && outgoing %>
 <% direction = outgoing ? :outgoing : :incoming %>
 <% sender_name = message_sender_name(sender) %>
 <% bubble = outgoing ? FlatPack::Chat::SentMessage::Component : FlatPack::Chat::ReceivedMessage::Component %>
@@ -35,7 +36,7 @@
       <% group.message do %>
         <%= render bubble.new(
           timestamp: sent_at,
-          reveal_timestamp: true
+          reveal_timestamp: !show_status
         ) do |message| %>
           <% attachments.each do |attachment_recording| %>
             <% attachment = attachment_recording.recordable %>
@@ -72,7 +73,7 @@
                    direction: direction %>
       <% end %>
     <% end %>
-    <% if last_message && outgoing %>
+    <% if show_status %>
       <% group.status do %>
         <% if readers.any? %>
           <%= render "recording_studio_messages/message_groups/message_seen",

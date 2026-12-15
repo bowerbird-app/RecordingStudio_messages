@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 My messages uses one empty state when the list is empty.
 
+### Fixed
+
+- Hovering an outgoing message that already shows Sent or seen no longer stacks a second time under the bubble. Earlier lines still reveal their hover time. After a new send, the previous outgoing line gets its hover time back.
+
 ### Changed
 
 - With no conversations, the panel shows Flatpack Empty State titled "No messages" and the sentence "They show up when you contact a site, when someone contacts you, or when someone starts a conversation with you."

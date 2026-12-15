@@ -65,6 +65,14 @@ class OptimisticSendTest < ActionDispatch::IntegrationTest
     assert_includes response.body, body
     assert_includes response.body, "Sent "
     assert_includes response.body, I18n.l(Time.zone.today, format: "%-d %b %Y")
+    previous_html = css_select(%(turbo-stream[target="message-#{previous.id}"])).map(&:inner_html).join
+    landed_html = css_select(%(turbo-stream[target="pending-#{token}"])).map(&:inner_html).join
+    assert_includes previous_html, "fp-chat-timestamp-reveal"
+    refute_includes previous_html, "data-flat-pack-chat-group-status"
+    refute_includes previous_html, "Sent "
+    refute_includes landed_html, "fp-chat-timestamp-reveal"
+    assert_includes landed_html, "data-flat-pack-chat-group-status"
+    assert_includes landed_html, "Sent "
   end
 
   test "a 422 leaves the composer so the draft can be restored" do

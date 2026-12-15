@@ -699,9 +699,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     )
     refute_includes message, "state: :sent"
     refute_includes message, "MessageMeta"
-    assert_includes message, "reveal_timestamp: true"
+    assert_includes message, "reveal_timestamp: !show_status"
     assert_includes message, "FlatPack::Chat::SentAt::Component"
-    assert_includes message, "last_message && outgoing"
+    assert_includes message, "show_status = last_message && outgoing"
     assert_includes message, "group.status"
     assert_includes message, "message_receipt_readers"
     assert_includes message, "message_groups/message_seen"
