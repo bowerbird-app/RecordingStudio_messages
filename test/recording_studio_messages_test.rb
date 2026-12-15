@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.7", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.8", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -409,6 +409,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_frame, "inbox.empty_unread"
     assert_includes panel_frame, "inbox.empty_hint"
     assert_includes panel, "membership_locked_for_group?"
+    assert_includes panel, "hide_access_for_group?"
     assert_includes panel, "messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)"
     assert_includes panel, "messages_panel_right_header(group_recording, actor: current_actor, mount:"
     assert_includes panel, "messages_panel_right_header_mobile(group_recording, actor: current_actor, mount:"
@@ -623,6 +624,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes readme, "Do not add a Notifications → Messages dependency"
     assert_includes readme, "docs/cursor-skills.md"
     assert_includes readme, "membership_locked: [:support]"
+    assert_includes readme, "hide_access: [:press]"
+    assert_includes readme, "empty_thread:"
     assert_includes readme, "access: :inherited"
     assert_includes readme, "contacts:"
     assert_includes readme, "after_send:"
@@ -647,9 +650,18 @@ class RecordingStudioMessagesTest < Minitest::Test
 
     assert_includes api, "membership_lock"
     assert_includes api, "def membership_locked?"
+    assert_includes api, "def hide_access?"
+    assert_includes api, "def hide_access_for_group?"
+    assert_includes api, "def empty_thread_copy"
     assert_includes api, "def allow_membership_change"
     assert_includes api, "MembershipLock.install_authorizer_wrap!"
     assert_includes lock, "membership_locked"
+    assert_includes File.read(
+      File.expand_path("../lib/recording_studio_messages/hide_access.rb", __dir__)
+    ), "hide_access"
+    assert_includes File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_groups/_message_list.html.erb", __dir__)
+    ), "empty_thread_copy"
     assert_includes lock, "access_management_authorizer"
     assert_includes lock, "allow_membership_change"
     assert_includes create_group_people, "allow_membership_change"

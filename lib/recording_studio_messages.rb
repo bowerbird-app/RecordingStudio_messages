@@ -15,6 +15,8 @@ require "recording_studio_messages/admin"
 require "recording_studio_messages/configuration"
 require "recording_studio/capabilities/messages"
 require "recording_studio_messages/membership_lock"
+require "recording_studio_messages/hide_access"
+require "recording_studio_messages/empty_thread"
 require "recording_studio_messages/trusted_write"
 require "recording_studio_messages/mount_access"
 require "recording_studio_messages/send_hooks"
@@ -272,6 +274,18 @@ module RecordingStudioMessages
 
     def membership_locked_for_group?(group_recording)
       MembershipLock.membership_locked_for_group?(group_recording)
+    end
+
+    def hide_access?(mount_recording)
+      HideAccess.hide_access?(mount_recording)
+    end
+
+    def hide_access_for_group?(group_recording)
+      HideAccess.hide_access_for_group?(group_recording)
+    end
+
+    def empty_thread_copy(group_recording)
+      EmptyThread.copy_for_group(group_recording)
     end
 
     def allow_membership_change(&)
