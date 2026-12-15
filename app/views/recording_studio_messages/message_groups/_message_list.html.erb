@@ -15,13 +15,11 @@
 ) do %>
   <% if message_recordings.empty? %>
     <% empty_thread = RecordingStudioMessages.empty_thread_copy(group_recording) %>
-    <div id="<%= messages_panel_empty_id(group_recording) %>">
-      <%= render FlatPack::Chat::SystemMessage::Component.new do %>
-        <%= empty_thread.title %>
-        <% if empty_thread.hint.present? %>
-          <div><%= empty_thread.hint %></div>
-        <% end %>
-      <% end %>
+    <div id="<%= messages_panel_empty_id(group_recording) %>" class="flex min-h-full items-center justify-center">
+      <%= render FlatPack::EmptyState::Component.new(
+            title: empty_thread.title,
+            description: empty_thread.hint.presence
+          ) %>
     </div>
   <% else %>
     <% previous = nil %>

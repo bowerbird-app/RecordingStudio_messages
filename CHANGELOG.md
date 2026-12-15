@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.9] - 2026-12-15
+
+An empty conversation uses the same Flatpack Empty State as My messages.
+
+### Changed
+
+- An empty thread (any mount, including press-center Messages) renders `FlatPack::EmptyState` with `empty_thread` title and optional hint. The old Chat system line is gone. Live send still removes the empty wrapper.
+
+### Upgrade notes
+
+Bump to **0.56.9**. There is no Messages migration. Empty-thread copy is unchanged. Hosts that restyle Chat system messages for the empty thread should restyle Empty State instead. No new ENV.
+
 ## [0.56.8] - 2026-12-15
 
 Press-center message centers can hide Access UI without locking membership, and hosts can set empty-thread copy per mount.
@@ -1974,7 +1986,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...HEAD
+[0.56.9]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...v0.56.9
 [0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.7...v0.56.8
 [0.56.7]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...v0.56.7
 [0.56.6]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.5...v0.56.6

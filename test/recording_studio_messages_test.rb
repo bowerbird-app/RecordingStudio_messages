@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.8", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.9", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -659,9 +659,14 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes File.read(
       File.expand_path("../lib/recording_studio_messages/hide_access.rb", __dir__)
     ), "hide_access"
-    assert_includes File.read(
+    message_list = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_groups/_message_list.html.erb", __dir__)
-    ), "empty_thread_copy"
+    )
+    assert_includes message_list, "empty_thread_copy"
+    assert_includes message_list, "FlatPack::EmptyState::Component"
+    assert_includes message_list, "empty_thread.title"
+    assert_includes message_list, "empty_thread.hint.presence"
+    refute_includes message_list, "FlatPack::Chat::SystemMessage::Component"
     assert_includes lock, "access_management_authorizer"
     assert_includes lock, "allow_membership_change"
     assert_includes create_group_people, "allow_membership_change"
