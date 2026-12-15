@@ -31,6 +31,9 @@ class EmptyThreadTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, DEFAULT
+    assert_select ".fp-empty-state", count: 1
+    assert_select ".fp-empty-state h3", text: DEFAULT
+    refute_includes response.body, "chat-message-system-text-color"
     copy = RecordingStudioMessages.empty_thread_copy(DummyCatalog.empty_group_recording)
     assert_equal DEFAULT, copy.title
     assert_nil copy.hint
@@ -61,9 +64,11 @@ class EmptyThreadTest < ActionDispatch::IntegrationTest
       }
     )
 
+    assert_includes html, "fp-empty-state"
     assert_includes html, "Quiet inbox."
     assert_includes html, "Start a line when you are ready."
     refute_includes html, DEFAULT
+    refute_includes html, "chat-message-system-text-color"
   end
 
   test "empty_thread title without hint keeps the default off and omits a hint line" do

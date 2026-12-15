@@ -182,6 +182,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.9
+
+Messages `0.56.9` shows Flatpack Empty State on an empty conversation, the same component as an empty My messages list.
+
+1. Install Messages `0.56.9`. There is no Messages migration.
+2. Empty-thread copy is unchanged (`inbox.empty_thread`, or `empty_thread:` on `Messages.to`).
+3. Hosts that restyle Chat system messages for the empty thread should restyle Empty State instead.
+4. There is no new ENV. No other host call change.
+
 ### Upgrading to 0.56.8
 
 Messages `0.56.8` lets a mount hide Access UI without locking membership, and lets a host set empty-thread copy.
