@@ -38,7 +38,6 @@ class LocalesTest < Minitest::Test
       assert_equal "Nothing here yet. Write the first line.", Copy.t("inbox.empty_thread")
       assert_equal "My messages", Copy.t("inbox.my_title")
       assert_equal "Back", Copy.t("page_nav.back")
-      assert_equal "Pick a message center", Copy.t("message_centers.pick_title")
       assert_equal "Home", Copy.t("page_nav.home")
       assert_equal "Older conversations", Copy.t("inbox.older")
       assert_equal "Show unread only", Copy.t("inbox.filter_unread_only")

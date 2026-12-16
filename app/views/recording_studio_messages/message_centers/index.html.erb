@@ -1,4 +1,4 @@
-<%= messages_register_center_page_nav(current_key: @selected_row&.key) %>
+<%= messages_register_center_page_nav %>
 <% content_for :title, RecordingStudioMessages.message_center_title %>
 <% origin = FlatPack::ReturnTo.origin_url(self) %>
 <% flat_pack_page_nav(round: true, style: :default) do |nav| %>
@@ -18,13 +18,9 @@
         data: { message_centers_split: true }
       ) do |layout| %>
     <% layout.sidebar do %>
-      <%= render "recording_studio_messages/message_centers/list",
-                 rows: @rows,
-                 selected_key: @selected_row&.key,
-                 frame_id: RecordingStudioMessages::MessageCenterHelper::FRAME_ID %>
+      <%= render "recording_studio_messages/message_centers/list", rows: @rows %>
     <% end %>
     <% layout.panel do %>
-      <%= render "recording_studio_messages/message_centers/pane" %>
     <% end %>
   <% end %>
 <% end %>

@@ -182,6 +182,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.13
+
+Messages `0.56.13` keeps the full-page message centers index as two columns, leaves column 2 blank, and opens a center with a plain row link.
+
+1. Install Messages `0.56.13`. There is no Messages migration.
+2. `GET /message_centers` is the `340px` split list. Column 2 stays empty, including with `?center=`.
+3. A row click is `row.href` with no Turbo Frame (My Messages or the mount inbox), as in `0.56.9`.
+4. Drop `recording_studio.messages.message_centers.pick_title` if you translated it. Page-nav dropdown links still use `?center=`. The Messages picker modal is unchanged. No host call change. No new ENV.
+
 ### Upgrading to 0.56.12
 
 Messages `0.56.12` puts other centers in one Flatpack page-nav dropdown (index and thread show), leaves a plain GET of `/message_centers` as the two-column list plus a pick empty state, and keeps one Accessible face group in the thread header.
