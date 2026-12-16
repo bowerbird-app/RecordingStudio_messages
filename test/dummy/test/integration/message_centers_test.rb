@@ -66,9 +66,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_plain_center_row @mount.id.to_s, "/staff/message_center"
     assert_plain_center_row @inbox.id.to_s, "/inbox"
     assert_plain_center_row "my_messages", recording_studio_messages.my_messages_path
-    assert_select "[data-message-centers-split] a[data-message-center=?] span.fp-type-pill", @mount.id.to_s, text: "1"
-    assert_select "[data-message-centers-split] a[data-message-center=?] span.fp-type-pill", @inbox.id.to_s, count: 0
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages] span.fp-type-pill", count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=?] span.fp-type-pill", @mount.id.to_s, text: "1"
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=?] span.fp-type-pill", @inbox.id.to_s, count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=my_messages] span.fp-type-pill", count: 0
     assert_rendered_heroicon "lifebuoy"
     assert_rendered_heroicon "inbox"
     assert_rendered_heroicon "user"
@@ -88,8 +88,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages]"
+    assert_two_column_centers_grid
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=my_messages]"
     assert_select "a[data-message-center-picker=true][data-modal-id=?][href=?]",
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
                   recording_studio_messages.message_centers_path
@@ -187,12 +187,11 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID}"
     assert_blank_centers_column
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
-    assert_select "[data-message-centers-split] a[data-message-center][data-turbo-frame]", count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=my_messages][aria-current=page]", count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center][data-turbo-frame]", count: 0
     assert_plain_center_row @inbox.id.to_s, "/inbox"
     refute_select "[data-message-centers-stack]"
-    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_includes response.body, "grid-template-columns: 340px"
+    assert_two_column_centers_grid
   end
 
   test "the centers list is outside the chat card" do
@@ -200,9 +199,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages]"
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=my_messages]"
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
+    refute_select "turbo-frame#messages-message-centers .flat-pack--chat-panel"
   end
 
   test "centers list does not wrap in Card padding lg" do
@@ -210,17 +209,17 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    refute_select "[data-message-centers-split] [data-fp-card-padding]"
+    refute_select "turbo-frame#messages-message-centers [data-fp-card-padding]"
   end
 
-  test "the centers column uses Chat::Layout sidebar width 340px" do
+  test "the centers page is a two-column Grid with an empty second item" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_includes response.body, "grid-template-columns: 340px minmax(0, 1fr)"
-    refute_select "[data-fp-grid-cols]"
+    assert_two_column_centers_grid
+    refute_includes response.body, "grid-template-columns: 340px"
+    refute_select "[data-controller='flat-pack--chat-layout']"
   end
 
   test "selecting another center does not fill column 2" do
@@ -229,15 +228,15 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @inbox.id.to_s, count: 0
-    refute_select "[data-message-centers-split]", text: /Needs a reply/
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=?][aria-current=page]", @inbox.id.to_s, count: 0
+    refute_select "turbo-frame#messages-message-centers", text: /Needs a reply/
 
     get recording_studio_messages.message_centers_path(center: @mount.id)
 
     assert_response :success
     assert_blank_centers_column
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s, count: 0
-    refute_select "[data-message-centers-split]", text: /Needs a reply/
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=?][aria-current=page]", @mount.id.to_s, count: 0
+    refute_select "turbo-frame#messages-message-centers", text: /Needs a reply/
   end
 
   test "an empty mount inbox shows empty state in the threads list and pane" do
@@ -257,9 +256,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
-    refute_select "[data-message-centers-split] .fp-inline-edit"
-    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
+    refute_select "turbo-frame#messages-message-centers .fp-inline-edit"
+    refute_select "turbo-frame#messages-message-centers [data-flat-pack-chat-panel-part=header]"
   end
 
   test "a message center with no threads uses empty_thread copy and omits header and composer" do
@@ -292,10 +291,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] .fp-empty-state"
-    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
-    refute_select "[data-message-centers-split] .fp-inline-edit"
+    refute_select "turbo-frame#messages-message-centers .fp-empty-state"
+    refute_select "turbo-frame#messages-message-centers [data-flat-pack-chat-panel-part=header]"
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
+    refute_select "turbo-frame#messages-message-centers .fp-inline-edit"
 
     quiet = user("Quiet")
     sign_in quiet
@@ -311,9 +310,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] .fp-empty-state"
-    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    refute_select "turbo-frame#messages-message-centers .fp-empty-state"
+    refute_select "turbo-frame#messages-message-centers [data-flat-pack-chat-panel-part=header]"
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
   ensure
     if original
       RecordingStudio.set_capability_options(:messages, on: Mailbox, **original)
@@ -335,8 +334,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    refute_select "turbo-frame#messages-message-centers [data-flat-pack-chat-panel-part=header]"
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
 
     quiet = user("Quiet")
     sign_in quiet
@@ -357,8 +356,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split]", text: /Needs a reply/
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    refute_select "turbo-frame#messages-message-centers", text: /Needs a reply/
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
   end
 
   test "unread filter on My Messages is unchanged" do
@@ -391,8 +390,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    refute_select "turbo-frame#messages-message-centers .flat-pack--chat-panel"
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
   end
 
   test "a host picker page-nav item still opens the modal and is not replaced" do
@@ -467,7 +466,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    refute_select "[data-message-centers-split]", text: /Needs a reply/
+    refute_select "turbo-frame#messages-message-centers", text: /Needs a reply/
   end
 
   test "two mounts that share a registry key stay distinct" do
@@ -481,7 +480,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_plain_center_row @mount.id.to_s, "/staff/message_center"
     assert_plain_center_row other_mount.id.to_s, "/staff/message_center"
-    assert_select "[data-message-centers-split] a[data-message-center=support]", count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=support]", count: 0
     assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
@@ -537,12 +536,11 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_includes response.body, "grid-template-columns: 340px"
-    assert_select "[data-message-centers-split] a[data-message-center]"
+    assert_two_column_centers_grid
+    assert_select "turbo-frame#messages-message-centers a[data-message-center]"
     assert_blank_centers_column
-    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
-    refute_select "[data-message-centers-split]", text: /Needs a reply/
+    refute_select "turbo-frame#messages-message-centers .flat-pack--chat-panel"
+    refute_select "turbo-frame#messages-message-centers", text: /Needs a reply/
     assert_select "a[data-message-center-picker=true][data-modal-id=?]",
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID
     assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
@@ -555,14 +553,14 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_blank_centers_column
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
-    refute_select "[data-message-centers-split]", text: /Needs a reply/
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=my_messages][aria-current=page]", count: 0
+    refute_select "turbo-frame#messages-message-centers", text: /Needs a reply/
 
     get recording_studio_messages.message_centers_path(center: "support")
 
     assert_response :success
     assert_blank_centers_column
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=my_messages][aria-current=page]", count: 0
   end
 
   test "the centers page does not run host panel header hooks" do
@@ -580,17 +578,28 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "#dummy-thread-status"
   end
 
+  def assert_two_column_centers_grid
+    assert_select "turbo-frame#messages-message-centers > div.grid.md\\:grid-cols-2"
+    assert_select "turbo-frame#messages-message-centers > div.grid > .fp-grid__item", count: 2
+    assert_select "turbo-frame#messages-message-centers > div.grid > .fp-grid__item:first-child a[data-message-center]"
+    assert_select "turbo-frame#messages-message-centers > div.grid > .fp-grid__item:nth-child(2) a", count: 0
+    assert_select "turbo-frame#messages-message-centers > div.grid > .fp-grid__item:nth-child(2) .fp-empty-state",
+                  count: 0
+    refute_select "turbo-frame#messages-message-centers [data-controller='flat-pack--chat-layout']"
+    refute_includes response.body, 'sidebar_width: "340px"'
+  end
+
   def assert_blank_centers_column
     refute_select "[data-message-centers-pane]"
-    refute_select "[data-message-centers-split] .fp-empty-state"
-    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
-    refute_select "[data-message-centers-split] textarea[name='message[body]']"
-    assert_select "[data-message-centers-split] a[data-message-center][data-turbo-frame]", count: 0
+    refute_select "turbo-frame#messages-message-centers .fp-empty-state"
+    refute_select "turbo-frame#messages-message-centers .flat-pack--chat-panel"
+    refute_select "turbo-frame#messages-message-centers textarea[name='message[body]']"
+    assert_select "turbo-frame#messages-message-centers a[data-message-center][data-turbo-frame]", count: 0
   end
 
   def assert_plain_center_row(key, href)
-    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]", key, href
-    assert_select "[data-message-centers-split] a[data-message-center=?][data-turbo-frame]", key, count: 0
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=?][href=?]", key, href
+    assert_select "turbo-frame#messages-message-centers a[data-message-center=?][data-turbo-frame]", key, count: 0
   end
 
   def assert_one_empty_center(title)
@@ -611,7 +620,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
   end
 
   def assert_no_thread_list_sidebar
-    if css_select("[data-message-centers-split]").any?
+    if css_select("turbo-frame#messages-message-centers").any?
       refute_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar]"
     else
       refute_select "[data-flat-pack--chat-layout-target=sidebar]"
@@ -631,7 +640,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
   end
 
   def picker_center_rows
-    css_select("[data-message-centers-split] a[data-message-center]").map { |node|
+    css_select("turbo-frame#messages-message-centers a[data-message-center]").map { |node|
       [ node["data-message-center"], node.text.squish ]
     }
   end
