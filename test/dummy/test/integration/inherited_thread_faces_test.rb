@@ -54,6 +54,30 @@ class InheritedThreadFacesTest < ActionDispatch::IntegrationTest
     assert_one_panel_face_group
   end
 
+  test "a hide_access inherited owner sees one face group on the full-page show" do
+    original_options = RecordingStudio.capability_options(:messages, for: Mailbox)
+    RecordingStudio.set_capability_options(
+      :messages,
+      on: Mailbox,
+      **original_options.merge(hide_access: [:inbox])
+    )
+
+    sign_in @owner
+    get recording_studio_messages.message_group_path(@group)
+
+    assert_inherited_thread
+    assert RecordingStudioMessages.hide_access?(@mount)
+    assert_response :success
+    assert_one_panel_face_group
+    refute_includes response.body, "Manage access"
+    refute_includes response.body, "+ Access"
+    assert_includes response.body, "Inherited body"
+  ensure
+    if original_options
+      RecordingStudio.set_capability_options(:messages, on: Mailbox, **original_options)
+    end
+  end
+
   test "a manager sees one inherited face group on My Messages" do
     sign_in @owner
     get recording_studio_messages.my_message_path(@group)

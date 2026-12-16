@@ -221,7 +221,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_groups_path(mount_id: @inbox.id)
 
     assert_response :success
-    assert_empty_center_columns("No messages")
+    assert_one_empty_center("No messages")
     refute_includes response.body, "Nothing here yet."
     refute_select "textarea[name='message[body]']"
     refute_select "[data-flat-pack-chat-panel-part=header]"
@@ -232,7 +232,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path(center: @inbox.id)
 
     assert_response :success
-    assert_empty_center_columns("No messages")
+    assert_one_empty_center("No messages")
     refute_includes response.body, "Nothing here yet."
     refute_select "[data-message-centers-pane] textarea[name='message[body]']"
     refute_select "[data-message-centers-pane] .fp-inline-edit"
@@ -259,7 +259,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_groups_path(mount_id: @inbox.id)
 
     assert_response :success
-    assert_empty_center_copy
+    assert_one_empty_center_copy
     assert_centered_empty_pane("No messages yet.")
     refute_select "[data-flat-pack-chat-panel-part=header]"
     refute_select "textarea[name='message[body]']"
@@ -308,13 +308,35 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an empty center and unread My Messages render one EmptyState and no thread list" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path(center: @inbox.id)
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] .fp-empty-state", count: 1
+    refute_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar]"
+    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+
+    quiet = user("Quiet")
+    sign_in quiet
+    get recording_studio_messages.my_messages_path(unread: 1)
+
+    assert_response :success
+    assert_select ".fp-empty-state", count: 1
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
+    assert_select "a[aria-label=?][aria-pressed=true]", "Show all"
+    refute_select "[data-flat-pack-chat-panel-part=header]"
+    refute_select "textarea[name='message[body]']"
+  end
+
   test "unread filter with no unread threads shows empty state in the threads list and pane" do
     sign_in @owner
     RecordingStudioMessages.mark_read(group_recording: @group, actor: @owner)
     get recording_studio_messages.message_centers_path(center: @mount.id, unread: 1)
 
     assert_response :success
-    assert_empty_center_columns("No unread messages right now")
+    assert_one_empty_center("No unread messages right now")
     refute_includes response.body, "Nothing here yet."
     refute_select "[data-message-centers-pane] textarea[name='message[body]']"
     refute_select "[data-message-centers-pane]", text: /Needs a reply/
@@ -485,26 +507,25 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "#dummy-thread-status"
   end
 
-  def assert_empty_center_columns(title)
+  def assert_one_empty_center(title)
     hint = "They show up when you contact a site, when someone contacts you, " \
            "or when someone starts a conversation with you."
-    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state h3", text: title
-    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state h3", text: title
-    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state p", text: hint
-    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state p", text: hint
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
+    assert_select ".fp-empty-state", count: 1
+    assert_select ".fp-empty-state h3", text: title
+    assert_select ".fp-empty-state p", text: hint
   end
 
-  def assert_empty_center_copy
-    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state h3", text: "No messages yet."
-    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state h3", text: "No messages yet."
-    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state p",
-                  text: "Journalists can reach you from the public page."
-    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state p",
+  def assert_one_empty_center_copy
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
+    assert_select ".fp-empty-state", count: 1
+    assert_select ".fp-empty-state h3", text: "No messages yet."
+    assert_select ".fp-empty-state p",
                   text: "Journalists can reach you from the public page."
   end
 
   def assert_centered_empty_pane(title)
-    assert_centered_pane_in("[data-flat-pack--chat-layout-target=panel]", title)
+    assert_select ".flex.min-h-full.items-center.justify-center .fp-empty-state h3", text: title
   end
 
   def assert_centered_pane_in(scope, title)

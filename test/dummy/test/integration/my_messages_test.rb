@@ -336,7 +336,8 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.my_messages_path
 
     assert_response :success
-    assert_select ".fp-empty-state", count: 2
+    assert_select ".fp-empty-state", count: 1
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
     assert_select ".fp-empty-state h3", text: "No messages"
     assert_select ".fp-empty-state p",
                   text: "They show up when you contact a site, when someone contacts you, " \
@@ -366,7 +367,8 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.my_messages_path(unread: 1)
 
     assert_response :success
-    assert_select ".fp-empty-state", count: 2
+    assert_select ".fp-empty-state", count: 1
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
     assert_select ".fp-empty-state h3", text: "No unread messages right now"
     assert_select ".fp-empty-state p",
                   text: "They show up when you contact a site, when someone contacts you, " \
