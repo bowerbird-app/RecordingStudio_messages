@@ -24,7 +24,6 @@ module RecordingStudioMessages
           end
         end
         card.body(padding: :none) { conversation_list }
-        card.footer(padding: :sm) { open_inbox }
       end
     end
 
@@ -41,7 +40,14 @@ module RecordingStudioMessages
     end
 
     def heading
-      render(FlatPack::Heading::Component.new(text: @source.title, level: 2, size: :sm))
+      render(FlatPack::Heading::Component.new(level: 2, size: :sm)) do
+        render(
+          FlatPack::Link::Component.new(
+            href: inbox_href,
+            data: { turbo_frame: "_top" }
+          )
+        ) { @source.title }
+      end
     end
 
     def unread_badge
@@ -74,18 +80,6 @@ module RecordingStudioMessages
       return arguments unless link.is_a?(Hash)
 
       arguments.merge(link_arguments: link.merge(data: { turbo_frame: "_top" }))
-    end
-
-    def open_inbox
-      render(
-        FlatPack::Button::Component.new(
-          text: Copy.t("inbox_card.see_all"),
-          href: inbox_href,
-          style: :ghost,
-          size: :sm,
-          data: { turbo_frame: "_top" }
-        )
-      )
     end
 
     def inbox_href
