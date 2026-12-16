@@ -30,7 +30,9 @@ class MessageCenterPickerModalTest < ApplicationSystemTestCase
     visit recording_studio_messages.message_centers_path
 
     assert_selector "[data-message-centers-split]"
-    assert_selector "[data-message-centers-list] a[data-message-center=my_messages]"
+    assert_selector "[data-message-centers-split] a[data-message-center=my_messages]"
+    assert_no_selector "[data-message-centers-split] .fp-empty-state"
+    assert_no_selector "[data-message-centers-pane]"
     assert_current_path recording_studio_messages.message_centers_path
   end
 

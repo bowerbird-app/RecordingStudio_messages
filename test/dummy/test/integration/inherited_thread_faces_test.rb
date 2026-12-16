@@ -36,13 +36,16 @@ class InheritedThreadFacesTest < ActionDispatch::IntegrationTest
     Current.actor = @previous_actor
   end
 
-  test "a manager sees one inherited face group on the picker pane" do
+  test "a manager does not see the thread on the message centers page" do
     sign_in @owner
     get recording_studio_messages.message_centers_path(center: @mount.id)
 
     assert_inherited_thread
     assert_response :success
-    assert_one_panel_face_group
+    refute_select "[data-message-centers-pane]"
+    refute_select "[data-message-centers-split] .fp-empty-state"
+    refute_includes response.body, "Inherited thread"
+    refute_includes css_select("[data-message-centers-split]").text, "Inherited body"
   end
 
   test "a manager sees one inherited face group on the full-page show" do
@@ -87,13 +90,15 @@ class InheritedThreadFacesTest < ActionDispatch::IntegrationTest
     assert_one_panel_face_group
   end
 
-  test "a viewer sees one inherited face group on the picker pane" do
+  test "a viewer does not see the thread on the message centers page" do
     sign_in @viewer
     get recording_studio_messages.message_centers_path(center: @mount.id)
 
     assert_inherited_thread
     assert_response :success
-    assert_one_panel_face_group
+    refute_select "[data-message-centers-pane]"
+    refute_select "[data-message-centers-split] .fp-empty-state"
+    refute_includes css_select("[data-message-centers-split]").text, "Inherited thread"
     refute_includes response.body, "Manage access"
     refute_includes response.body, "+ Access"
   end

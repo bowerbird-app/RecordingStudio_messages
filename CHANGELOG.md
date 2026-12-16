@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.13] - 2026-12-16
+
+The full-page message centers index is still two columns. Column 2 is blank. A row click is a plain link into that center.
+
+### Changed
+
+- `GET /message_centers` keeps Flatpack `Chat::Layout` `:split` from `md` with a `340px` sidebar. The second column is empty. There is no Empty State card and no selected pane.
+- Center rows on that page use `row.href` with no `data-turbo-frame`. That is the same full-page open as Messages `0.56.9` (My Messages or the mount inbox).
+- `?center=` does not load a pane into column 2. Page-nav dropdown links still use `message_centers_path(center:)`. The Messages way-in still opens the picker modal.
+
+### Upgrade notes
+
+Bump to **0.56.13**. There is no Messages migration. No host call change. No new ENV. Hosts that opened a center by linking `GET /message_centers?center=` now land on the two-column list with a blank second column. Tap a row (or open My Messages / the mount inbox URL) to see threads. The `recording_studio.messages.message_centers.pick_title` locale key is gone.
+
 ## [0.56.12] - 2026-12-16
 
 Centers in the page nav are one Flatpack dropdown. A plain GET of the message centers page keeps the two-column layout with no thread list. Thread headers still show one Accessible face group.
@@ -2030,7 +2044,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.12...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.13...HEAD
+[0.56.13]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.12...v0.56.13
 [0.56.12]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...v0.56.12
 [0.56.11]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.10...v0.56.11
 [0.56.10]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...v0.56.10

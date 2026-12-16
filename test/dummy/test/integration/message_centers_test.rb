@@ -63,14 +63,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_includes picker_center_rows[1].last, "Picker mailbox"
     assert_includes picker_center_rows[1].last, "Notes for this site"
     assert_includes picker_center_rows[2].last, @workspace.name
-    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
-                  @mount.id.to_s,
-                  recording_studio_messages.message_centers_path(center: @mount.id)
-    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
-                  @inbox.id.to_s,
-                  recording_studio_messages.message_centers_path(center: @inbox.id)
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][href=?]",
-                  recording_studio_messages.message_centers_path(center: "my_messages")
+    assert_plain_center_row @mount.id.to_s, "/staff/message_center"
+    assert_plain_center_row @inbox.id.to_s, "/inbox"
+    assert_plain_center_row "my_messages", recording_studio_messages.my_messages_path
     assert_select "[data-message-centers-split] a[data-message-center=?] span.fp-type-pill", @mount.id.to_s, text: "1"
     assert_select "[data-message-centers-split] a[data-message-center=?] span.fp-type-pill", @inbox.id.to_s, count: 0
     assert_select "[data-message-centers-split] a[data-message-center=my_messages] span.fp-type-pill", count: 0
@@ -94,7 +89,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages]"
     assert_select "a[data-message-center-picker=true][data-modal-id=?][href=?]",
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
                   recording_studio_messages.message_centers_path
@@ -191,19 +186,12 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID}"
+    assert_blank_centers_column
     assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
-    assert_select "[data-message-centers-split] a[data-message-center=inbox][aria-current=page]", count: 0
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][data-turbo-frame=?][data-turbo-action=advance]",
-                  RecordingStudioMessages::MessageCenterHelper::FRAME_ID
-    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
-                  @inbox.id.to_s,
-                  recording_studio_messages.message_centers_path(center: @inbox.id)
-    refute_select "[data-message-centers-pane]", text: /Needs a reply/
-    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "Pick a message center"
+    assert_select "[data-message-centers-split] a[data-message-center][data-turbo-frame]", count: 0
+    assert_plain_center_row @inbox.id.to_s, "/inbox"
     refute_select "[data-message-centers-stack]"
-    assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
     assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']", count: 0
     assert_includes response.body, "grid-template-columns: 340px"
   end
 
@@ -212,20 +200,17 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split] [data-message-centers-list] a[data-message-center=my_messages]"
-    assert_select "[data-message-centers-list] [data-controller='flat-pack--chat-layout']", count: 0
-    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']", count: 0
-    assert_select "[data-message-centers-pane] .fp-empty-state", count: 1
-    refute_select "[data-message-centers-pane] .flat-pack--chat-panel"
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages]"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
   end
 
-  test "centers list, thread list, and pane do not wrap in Card padding lg" do
+  test "centers list does not wrap in Card padding lg" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    refute_select "[data-message-centers-list] [data-fp-card-padding]"
-    refute_select "[data-message-centers-pane] [data-fp-card-padding]"
+    refute_select "[data-message-centers-split] [data-fp-card-padding]"
   end
 
   test "the centers column uses Chat::Layout sidebar width 340px" do
@@ -238,24 +223,21 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "[data-fp-grid-cols]"
   end
 
-  test "selecting another center swaps the pane and the selected row" do
+  test "selecting another center does not fill column 2" do
     sign_in @owner
     get recording_studio_messages.message_centers_path(center: @inbox.id)
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @inbox.id.to_s
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
-    assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID} [data-message-centers-pane]"
-    refute_select "[data-message-centers-pane]", text: /Needs a reply/
-    assert_select "[data-message-centers-pane] .fp-empty-state"
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
-    refute_select "[data-message-centers-pane] .fp-inline-edit"
+    assert_blank_centers_column
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @inbox.id.to_s, count: 0
+    refute_select "[data-message-centers-split]", text: /Needs a reply/
 
     get recording_studio_messages.message_centers_path(center: @mount.id)
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s
-    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_blank_centers_column
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s, count: 0
+    refute_select "[data-message-centers-split]", text: /Needs a reply/
   end
 
   test "an empty mount inbox shows empty state in the threads list and pane" do
@@ -269,16 +251,15 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "[data-flat-pack-chat-panel-part=header]"
   end
 
-  test "a center with no threads shows empty state in the threads list and pane" do
+  test "a center with no threads stays a blank column 2 on the centers page" do
     sign_in @owner
     get recording_studio_messages.message_centers_path(center: @inbox.id)
 
     assert_response :success
-    assert_one_empty_center("No messages")
-    refute_includes response.body, "Nothing here yet."
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
-    refute_select "[data-message-centers-pane] .fp-inline-edit"
-    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    refute_select "[data-message-centers-split] .fp-inline-edit"
+    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
   end
 
   test "a message center with no threads uses empty_thread copy and omits header and composer" do
@@ -310,13 +291,11 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path(center: @inbox.id)
 
     assert_response :success
-    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No messages yet."
-    assert_select "[data-message-centers-pane] .fp-empty-state p",
-                  text: "Journalists can reach you from the public page."
-    assert_centered_pane_in("[data-message-centers-pane]", "No messages yet.")
-    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
-    refute_select "[data-message-centers-pane] .fp-inline-edit"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] .fp-empty-state"
+    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    refute_select "[data-message-centers-split] .fp-inline-edit"
 
     quiet = user("Quiet")
     sign_in quiet
@@ -331,10 +310,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path(center: "my_messages")
 
     assert_response :success
-    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No messages"
-    assert_centered_pane_in("[data-message-centers-pane]", "No messages")
-    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] .fp-empty-state"
+    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
   ensure
     if original
       RecordingStudio.set_capability_options(:messages, on: Mailbox, **original)
@@ -350,15 +329,14 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an empty center and unread My Messages render one EmptyState and no thread list" do
+  test "an empty center on the centers page does not fill column 2" do
     sign_in @owner
     get recording_studio_messages.message_centers_path(center: @inbox.id)
 
     assert_response :success
-    assert_select "[data-message-centers-pane] .fp-empty-state", count: 1
-    refute_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar]"
-    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] [data-flat-pack-chat-panel-part=header]"
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
 
     quiet = user("Quiet")
     sign_in quiet
@@ -372,75 +350,49 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "textarea[name='message[body]']"
   end
 
-  test "unread filter with no unread threads shows empty state in the threads list and pane" do
+  test "unread query on the centers page does not fill column 2" do
     sign_in @owner
     RecordingStudioMessages.mark_read(group_recording: @group, actor: @owner)
     get recording_studio_messages.message_centers_path(center: @mount.id, unread: 1)
 
     assert_response :success
-    assert_one_empty_center("No unread messages right now")
-    refute_includes response.body, "Nothing here yet."
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
-    refute_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split]", text: /Needs a reply/
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
   end
 
-  test "unread filter on the split pane stays on message centers" do
+  test "unread filter on My Messages is unchanged" do
     sign_in @owner
-    get recording_studio_messages.message_centers_path(center: "my_messages")
+    get recording_studio_messages.my_messages_path
 
     assert_response :success
-    assert_select "[data-message-centers-pane] a[aria-label=?][aria-pressed=false][data-turbo-frame=?][data-turbo-action=advance]",
-                  "Show unread only",
-                  RecordingStudioMessages::MessageCenterHelper::FRAME_ID
-    assert_select "[data-message-centers-pane] a[aria-label=?][href=?]",
-                  "Show unread only",
-                  recording_studio_messages.message_centers_path(
-                    center: "my_messages",
-                    unread: 1,
-                    thread: @group.id
-                  )
+    assert_select "a[aria-label=?][aria-pressed=false]", "Show unread only"
 
-    get recording_studio_messages.message_centers_path(center: "my_messages", unread: 1)
+    get recording_studio_messages.my_messages_path(unread: 1)
 
     assert_response :success
-    assert_select "[data-message-centers-pane] a[aria-label=?][aria-pressed=true][aria-current=page]", "Show all"
-    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_select "a[aria-label=?][aria-pressed=true][aria-current=page]", "Show all"
+    assert_includes response.body, "Needs a reply"
 
-    get recording_studio_messages.message_centers_path(center: @inbox.id, unread: 1)
+    get recording_studio_messages.message_groups_path(mount_id: @inbox.id, unread: 1)
 
     assert_response :success
-    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No unread messages right now"
-    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    assert_select ".fp-empty-state h3", text: "No unread messages right now"
+    refute_select "textarea[name='message[body]']"
   end
 
-  test "unread filter on the centers page keeps the selected thread" do
-    read = conversation("Already seen")
-    RecordingStudioMessages.mark_read(group_recording: read, actor: @owner)
-    still_unread = conversation("Still waiting", from: user("Later"))
+  test "thread query on the centers page does not fill column 2" do
+    conversation("Already seen")
+    RecordingStudioMessages.mark_read(group_recording: @group, actor: @owner)
+    conversation("Still waiting", from: user("Later"))
 
     sign_in @owner
     get recording_studio_messages.message_centers_path(center: @mount.id, thread: @group.id)
 
     assert_response :success
-    href = recording_studio_messages.message_centers_path(
-      center: @mount.id,
-      unread: 1,
-      thread: @group.id
-    )
-    assert_select "[data-message-centers-pane] a[aria-label=?][href=?][data-turbo-frame=?]",
-                  "Show unread only",
-                  href,
-                  RecordingStudioMessages::MessageCenterHelper::FRAME_ID
-
-    get href
-
-    assert_response :success
-    assert_select "[data-message-centers-pane] .flat-pack--chat-panel", text: /Needs a reply/
-    assert_select "[data-message-centers-pane] textarea[name='message[body]']"
-    assert_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Needs a reply/
-    assert_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Still waiting/
-    refute_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Already seen/
-    assert_select "[data-message-centers-pane] a[aria-label=?][href*='thread=#{@group.id}']", "Show all"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
   end
 
   test "a host picker page-nav item still opens the modal and is not replaced" do
@@ -503,7 +455,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select ".fp-button-group__overflow"
   end
 
-  test "a page nav mount link opens the picker pane" do
+  test "a page nav mount link stays on the centers page with a blank column 2" do
     sign_in @owner
     get recording_studio_messages.my_messages_path
 
@@ -514,8 +466,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get href
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s
-    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split]", text: /Needs a reply/
   end
 
   test "two mounts that share a registry key stay distinct" do
@@ -527,12 +479,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
-                  @mount.id.to_s,
-                  recording_studio_messages.message_centers_path(center: @mount.id)
-    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
-                  other_mount.id.to_s,
-                  recording_studio_messages.message_centers_path(center: other_mount.id)
+    assert_plain_center_row @mount.id.to_s, "/staff/message_center"
+    assert_plain_center_row other_mount.id.to_s, "/staff/message_center"
     assert_select "[data-message-centers-split] a[data-message-center=support]", count: 0
     assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
@@ -544,8 +492,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path(center: other_mount.id)
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", other_mount.id.to_s
-    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s, count: 0
+    assert_blank_centers_column
+    assert_plain_center_row other_mount.id.to_s, "/staff/message_center"
+    assert_plain_center_row @mount.id.to_s, "/staff/message_center"
   end
 
   test "other centers sit in one page-nav dropdown" do
@@ -583,51 +532,65 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   text: @workspace.name
   end
 
-  test "a plain GET of message centers has no thread list and one pick empty state" do
+  test "a plain GET of message centers has a blank column 2 and a picker modal" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
 
     assert_response :success
     assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
     assert_includes response.body, "grid-template-columns: 340px"
-    assert_select "[data-message-centers-list] a[data-message-center]"
-    assert_select "[data-message-centers-pane] .fp-empty-state", count: 1
-    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "Pick a message center"
-    assert_select "[data-message-centers-pane] .flex.min-h-full.items-center.justify-center .fp-empty-state"
-    refute_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar]"
-    refute_select "[data-message-centers-pane] .flat-pack--chat-panel"
-    refute_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_select "[data-message-centers-split] a[data-message-center]"
+    assert_blank_centers_column
+    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
+    refute_select "[data-message-centers-split]", text: /Needs a reply/
     assert_select "a[data-message-center-picker=true][data-modal-id=?]",
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID
+    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
   end
 
-  test "a forged center param falls back to My Messages" do
+  test "a forged center param does not fill column 2" do
     sign_in @owner
 
     get recording_studio_messages.message_centers_path(center: "messages")
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]"
-    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_blank_centers_column
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
+    refute_select "[data-message-centers-split]", text: /Needs a reply/
 
     get recording_studio_messages.message_centers_path(center: "support")
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]"
+    assert_blank_centers_column
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
   end
 
-  test "the picker pane does not run host panel header hooks" do
+  test "the centers page does not run host panel header hooks" do
     sign_in @owner
 
     get recording_studio_messages.message_centers_path(center: @mount.id)
 
     assert_response :success
+    assert_blank_centers_column
     assert_select "#dummy-thread-status", count: 0
 
     get recording_studio_messages.message_groups_path(mount_id: @mount.id)
 
     assert_response :success
     assert_select "#dummy-thread-status"
+  end
+
+  def assert_blank_centers_column
+    refute_select "[data-message-centers-pane]"
+    refute_select "[data-message-centers-split] .fp-empty-state"
+    refute_select "[data-message-centers-split] .flat-pack--chat-panel"
+    refute_select "[data-message-centers-split] textarea[name='message[body]']"
+    assert_select "[data-message-centers-split] a[data-message-center][data-turbo-frame]", count: 0
+  end
+
+  def assert_plain_center_row(key, href)
+    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]", key, href
+    assert_select "[data-message-centers-split] a[data-message-center=?][data-turbo-frame]", key, count: 0
   end
 
   def assert_one_empty_center(title)

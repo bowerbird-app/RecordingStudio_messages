@@ -93,7 +93,6 @@ fr:
         mine_hint: Messages personnels
         empty: Rien ici pour l’instant.
         default_label: Messages
-        pick_title: Choisissez un centre de messages
       page_nav:
         back: Retour
         home: Accueil

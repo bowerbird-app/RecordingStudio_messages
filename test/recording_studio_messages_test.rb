@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.12", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.13", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -396,6 +396,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
     assert_includes message_centers_index, 'sidebar_width: "340px"'
     assert_includes message_centers_index, "split_breakpoint: :md"
+    refute_includes message_centers_index, "frame_id:"
+    refute_includes message_centers_index, "message_centers/pane"
     refute_includes message_centers_index, "data-message-centers-stack"
     refute_includes message_centers_index, "grid-cols-[340px_minmax(0,1fr)]"
     assert_includes message_centers_index, "messages_register_center_page_nav"
@@ -465,11 +467,19 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes empty_inbox, "flex min-h-full items-center justify-center"
     refute_includes panel_frame, "FlatPack::Chat::SystemMessage::Component"
     refute_includes panel_frame, "inbox.empty_panel"
-    pane = File.read(
+    refute File.exist?(
       File.expand_path("../app/views/recording_studio_messages/message_centers/_pane.html.erb", __dir__)
     )
-    assert_includes pane, 'messages_t("message_centers.pick_title")'
-    assert_includes pane, "FlatPack::EmptyState::Component"
+    refute File.exist?(
+      File.expand_path("../app/controllers/recording_studio_messages/center_thread.rb", __dir__)
+    )
+    message_centers_controller = File.read(
+      File.expand_path("../app/controllers/recording_studio_messages/message_centers_controller.rb", __dir__)
+    )
+    refute_includes message_centers_controller, "load_selected_pane"
+    refute_includes message_centers_controller, "@selected_row"
+    refute_includes message_centers_controller, "include CenterThread"
+    refute_includes message_centers_controller, "include InboxList"
     assert_includes panel, "membership_locked_for_group?"
     refute_includes panel, "hide_access_for_group?"
     assert_includes panel_helper, "hide_access_for_group?"
