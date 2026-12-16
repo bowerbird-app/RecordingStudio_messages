@@ -224,6 +224,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_empty_center_columns("No messages")
     refute_includes response.body, "Nothing here yet."
     refute_select "textarea[name='message[body]']"
+    refute_select "[data-flat-pack-chat-panel-part=header]"
   end
 
   test "a center with no threads shows empty state in the threads list and pane" do
@@ -235,6 +236,56 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Nothing here yet."
     refute_select "[data-message-centers-pane] textarea[name='message[body]']"
     refute_select "[data-message-centers-pane] .fp-inline-edit"
+    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
+  end
+
+  test "a message center with no threads uses empty_thread copy and omits header and composer" do
+    original = RecordingStudio.capability_options(:messages, for: Mailbox)
+    RecordingStudio.set_capability_options(
+      :messages,
+      on: Mailbox,
+      keys: [ :inbox ],
+      public_contact: [ :inbox ],
+      access: :inherited,
+      empty_thread: {
+        title: "No messages yet.",
+        hint: "Journalists can reach you from the public page."
+      },
+      contacts: DummyCatalog::CONTACTS
+    )
+    RecordingStudioMessages.create_group(@inbox, title: "Your press center", actor: @owner)
+
+    sign_in @owner
+    get recording_studio_messages.message_groups_path(mount_id: @inbox.id)
+
+    assert_response :success
+    assert_empty_center_copy
+    refute_select "[data-flat-pack-chat-panel-part=header]"
+    refute_select "textarea[name='message[body]']"
+    refute_select ".fp-inline-edit"
+
+    get recording_studio_messages.message_centers_path(center: @inbox.id)
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No messages yet."
+    assert_select "[data-message-centers-pane] .fp-empty-state p",
+                  text: "Journalists can reach you from the public page."
+    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    refute_select "[data-message-centers-pane] .fp-inline-edit"
+  ensure
+    if original
+      RecordingStudio.set_capability_options(:messages, on: Mailbox, **original)
+    else
+      RecordingStudio.set_capability_options(
+        :messages,
+        on: Mailbox,
+        keys: [ :inbox ],
+        public_contact: [ :inbox ],
+        access: :inherited,
+        contacts: DummyCatalog::CONTACTS
+      )
+    end
   end
 
   test "unread filter with no unread threads shows empty state in the threads list and pane" do
@@ -421,6 +472,15 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state h3", text: title
     assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state p", text: hint
     assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state p", text: hint
+  end
+
+  def assert_empty_center_copy
+    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state h3", text: "No messages yet."
+    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state h3", text: "No messages yet."
+    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state p",
+                  text: "Journalists can reach you from the public page."
+    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state p",
+                  text: "Journalists can reach you from the public page."
   end
 
   def center_rows

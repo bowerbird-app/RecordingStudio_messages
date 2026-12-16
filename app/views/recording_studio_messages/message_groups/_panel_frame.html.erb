@@ -1,5 +1,7 @@
 <%= turbo_frame_tag messages_message_center_panel_id, class: "block h-full min-h-0" do %>
-  <% if local_assigns[:group_recording] %>
+  <% if local_assigns[:group_recording] && (
+        local_assigns[:open_thread] || Array(local_assigns[:message_recordings]).any?
+      ) %>
     <%= render "recording_studio_messages/message_groups/panel",
                group_recording: local_assigns[:group_recording],
                message_recordings: local_assigns[:message_recordings],

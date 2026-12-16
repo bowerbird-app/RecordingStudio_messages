@@ -440,6 +440,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_center, "panel_frame"
     assert_includes panel_frame, "messages_message_center_panel_id"
     assert_includes panel_frame, "empty_inbox"
+    assert_includes panel_frame, "open_thread"
     refute_includes panel_frame, "FlatPack::Chat::SystemMessage::Component"
     refute_includes panel_frame, "inbox.empty_panel"
     assert_includes panel, "membership_locked_for_group?"
