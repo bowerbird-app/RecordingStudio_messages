@@ -182,6 +182,14 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.11
+
+Messages `0.56.11` turns the inbox card title into the inbox link and removes See all.
+
+1. Install Messages `0.56.11`. There is no Messages migration.
+2. The title uses `FlatPack::Link` with `data-turbo-frame="_top"`, the same href See all used. The footer is gone.
+3. Drop unused `inbox_card.see_all` locale keys. No host call change. No new ENV.
+
 ### Upgrading to 0.56.9
 
 Messages `0.56.9` shows Flatpack Empty State on an empty conversation, the same component as an empty My messages list.
@@ -1345,7 +1353,7 @@ messages_inbox_card(title: "Team inbox", actor: current_actor, mount: mount)
 
 `RecordingStudioMessages::InboxCard.new` takes the same keywords. Pass `title:` and either `mine: true` or `mount:`. `limit:` defaults to 3.
 
-`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: the title, an unread badge when the count is above zero, those rows from `messages_inbox_rows` and `InboxPage`, and a link to the full inbox. `mine: true` links to My messages. `mount:` links to that mount's conversation index. A row on the card opens that conversation as a full page (`data-turbo-frame="_top"`). See all uses that same full-page frame. The same rows inside My messages and a message center keep their in-place links. The unread badge uses `unread_count` for `mine: true` and the unread list for a mount. A group with no messages is not a row and is not part of that count.
+`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: a linked title, an unread badge when the count is above zero, and those rows from `messages_inbox_rows` and `InboxPage`. `mine: true` links the title to My messages. `mount:` links it to that mount's conversation index. The title and each row open as a full page (`data-turbo-frame="_top"`). The same rows inside My messages and a message center keep their in-place links. The unread badge uses `unread_count` for `mine: true` and the unread list for a mount. A group with no messages is not a row and is not part of that count.
 
 `mine: true` means direct grants. On a mount using `access: :members`, team members also hold direct grants, so the same thread can appear in both a `mine` card and that mount's card. Hosts that want a clean split use `access: :inherited` on the shared inbox mount.
 

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.11] - 2026-12-16
+
+Inbox dashboard cards use the title as the inbox link. The See all footer is gone.
+
+### Changed
+
+- Every inbox card (`InboxCard`, including press-center dashboard widgets) links the card title to the full inbox. The link uses `FlatPack::Link` inside `FlatPack::Heading` in the card header, with `data-turbo-frame="_top"`. There is no See all footer.
+
+### Upgrade notes
+
+Bump to **0.56.11**. There is no Messages migration. Hosts that restyle the See all footer should restyle the title link instead. Remove unused `inbox_card.see_all` locale keys. No host call change. No new ENV.
+
 ## [0.56.9] - 2026-12-15
 
 An empty conversation uses the same Flatpack Empty State as My messages.
@@ -1986,7 +1998,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...HEAD
+[0.56.11]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...v0.56.11
 [0.56.9]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...v0.56.9
 [0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.7...v0.56.8
 [0.56.7]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...v0.56.7

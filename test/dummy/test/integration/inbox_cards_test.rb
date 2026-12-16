@@ -54,12 +54,14 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]", mount do |links|
       assert_nil links.first["aria-current"]
     end
-    assert_select "[data-inbox-card=mine] a[href=?][data-turbo-frame=_top]",
+    assert_select "[data-inbox-card=mine] h2 a[href=?][data-turbo-frame=_top]",
                   recording_studio_messages.my_messages_path,
-                  text: "See all"
-    assert_select "[data-inbox-card=mount] a[href=?][data-turbo-frame=_top]",
+                  text: "My messages"
+    assert_select "[data-inbox-card=mount] h2 a[href=?][data-turbo-frame=_top]",
                   recording_studio_messages.message_groups_path(mount_id: DummyCatalog.inbox_mount_recording.id),
-                  text: "See all"
+                  text: "Team inbox"
+    refute_select "[data-inbox-card] footer"
+    refute_includes response.body, "See all"
     refute_select "[data-inbox-card] a[data-turbo-stream]"
     refute_select "[data-inbox-card] a[data-turbo-frame=?]", "messages-message-center-panel"
 
@@ -72,7 +74,7 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Site inbox"
   end
 
-  test "see all inside a dashboard widget frame targets the top" do
+  test "the card title inside a dashboard widget frame targets the top" do
     sign_in @staff
     get dummy_inbox_widget_path
 
@@ -82,9 +84,11 @@ class InboxCardsTest < ActionDispatch::IntegrationTest
     row = recording_studio_messages.message_group_path(DummyCatalog.inbox_group_recording)
 
     assert_select "turbo-frame##{frame}" do
-      assert_select "a[href=?][data-turbo-frame=_top]", href, text: "See all"
+      assert_select "h2 a[href=?][data-turbo-frame=_top]", href, text: "Press center messages"
       assert_select "a[href=?][data-turbo-frame=_top]", row
+      refute_select "footer"
     end
+    refute_includes response.body, "See all"
     refute_select "turbo-frame##{frame} a[data-turbo-frame=?]", "messages-message-center-panel"
   end
 

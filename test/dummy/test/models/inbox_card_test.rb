@@ -41,16 +41,25 @@ class InboxCardTest < ActiveSupport::TestCase
     assert_includes mine, "My messages"
     assert_includes mine, "Desk notes"
     assert_includes mine, "The quieter crop is in."
-    assert_includes mine, "See all"
+    refute_includes mine, "See all"
+    refute_includes mine, 'data-fp-card-part="footer"'
     assert_includes mine, "data-inbox-card=\"mine\""
-    assert_includes mine, "/recording_studio_messages/my_messages"
+    mine_link = Nokogiri::HTML.fragment(mine).at_css("h2 a")
+    assert_equal "My messages", mine_link.text.strip
+    assert_equal "/recording_studio_messages/my_messages", mine_link["href"]
+    assert_equal "_top", mine_link["data-turbo-frame"]
 
     assert_includes mount_card, "Team inbox"
     assert_includes mount_card, "Desk notes"
     assert_includes mount_card, "The quieter crop is in."
+    refute_includes mount_card, "See all"
+    refute_includes mount_card, 'data-fp-card-part="footer"'
     assert_includes mount_card, "data-inbox-card=\"mount\""
-    assert_includes mount_card, "/recording_studio_messages/message_groups?mount_id=#{@mount.id}"
     assert_includes mount_card, "/recording_studio_messages/message_groups/#{group.id}"
+    mount_link = Nokogiri::HTML.fragment(mount_card).at_css("h2 a")
+    assert_equal "Team inbox", mount_link.text.strip
+    assert_equal "/recording_studio_messages/message_groups?mount_id=#{@mount.id}", mount_link["href"]
+    assert_equal "_top", mount_link["data-turbo-frame"]
   end
 
   test "an empty source renders nothing" do
