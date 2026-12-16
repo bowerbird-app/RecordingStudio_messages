@@ -19,7 +19,7 @@ The full-screen message centers page is a two-column desktop layout, Messages pa
 - The unread bell toggles `?unread=1`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. On the two-column picker the href stays on `/message_centers` with `center` and `unread`, inside `turbo-frame#messages-message-centers`. An empty filter uses `inbox.empty_unread`.
 - Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` (`overflow: true`) using `message_groups_path(mount_id:)` (or My Messages). Labels use the parent recording title. The current center is left out.
 - The picker pane passes `plain: true` so host panel header/after hooks do not run inside `MessageCentersController`.
-- Thread header faces come from Accessible `recording_studio_accessible_viewer_avatars` (Accessible `0.69.1`). Anyone who can view the conversation sees the faces. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
+- Thread header faces come from one Accessible avatar group (Accessible `0.69.1`). Managers get `recording_studio_accessible_avatars` (faces plus manage). Viewers, and any `hide_access` mount, get `recording_studio_accessible_viewer_avatars`. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
 
 ### Upgrade notes
 

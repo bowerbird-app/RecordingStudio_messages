@@ -37,6 +37,26 @@ class ConversationAccessTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Only members"
   end
 
+  test "a manager sees exactly one avatar group" do
+    sign_in @owner
+    get_panel(@group)
+
+    assert_response :success
+    assert_select '[style*="--fp-avatar-overlap"]', count: 1
+    assert_includes response.body, "Manage access"
+    refute_includes response.body, "+ Access"
+  end
+
+  test "a viewer sees exactly one avatar group" do
+    sign_in @viewer
+    get_panel(@group)
+
+    assert_response :success
+    assert_select '[style*="--fp-avatar-overlap"]', count: 1
+    refute_includes response.body, "+ Access"
+    refute_includes response.body, "Manage access"
+  end
+
   test "a viewer can read the panel and is denied Access" do
     sign_in @viewer
     get recording_studio_messages.message_group_path(@group)
@@ -47,6 +67,42 @@ class ConversationAccessTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "+ Access"
     refute_includes response.body, "Manage access"
     assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, response.body)
+  end
+
+  test "a manager on a hide_access mount sees exactly one avatar group" do
+    original_options = RecordingStudio.capability_options(:messages, for: Workspace)
+    RecordingStudio.set_capability_options(
+      :messages,
+      on: Workspace,
+      **original_options.merge(hide_access: [:support])
+    )
+
+    Current.actor = @owner
+    workspace = Workspace.create!(name: "Hide access #{SecureRandom.hex(3)}")
+    root = owned_root(workspace)
+    mount = root.ensure_message_mount("support", actor: @owner)
+    group = RecordingStudioMessages.create_group(mount, title: "Hidden access thread", actor: @owner)
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Hidden access body",
+      actor: @owner,
+      notify: false
+    )
+    grant!(group, @viewer, :view)
+
+    sign_in @owner
+    get_panel(group)
+
+    assert_response :success
+    assert RecordingStudioMessages.hide_access?(mount)
+    assert_select '[style*="--fp-avatar-overlap"]', count: 1
+    refute_includes response.body, "+ Access"
+    refute_includes response.body, "Manage access"
+    assert_includes response.body, "Hidden access body"
+  ensure
+    if original_options
+      RecordingStudio.set_capability_options(:messages, on: Workspace, **original_options)
+    end
   end
 
   test "a viewer sees faces and no plus access when hide_access is on" do
@@ -86,6 +142,11 @@ class ConversationAccessTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def get_panel(group)
+    get recording_studio_messages.message_group_path(group),
+        headers: { "Turbo-Frame" => "messages-message-center-panel" }
+  end
 
   def user(name)
     User.create!(
