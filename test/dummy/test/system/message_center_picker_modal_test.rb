@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "application_system_test_case"
+
+class MessageCenterPickerModalTest < ApplicationSystemTestCase
+  include Warden::Test::Helpers
+
+  setup do
+    Warden.test_mode!
+    load Rails.root.join("db/seeds.rb").to_s
+    @staff = User.find_by!(email: "admin@admin.com")
+    login_as(@staff, scope: :user)
+  end
+
+  teardown do
+    Warden.test_reset!
+  end
+
+  test "clicking Messages opens the FlatPack modal and a plain GET stays the two-column page" do
+    visit root_path
+
+    modal_id = RecordingStudioMessages::MessageCenterHelper::MODAL_ID
+    assert_selector "##{modal_id}.hidden", visible: :all
+    find("a[data-message-center-picker]", visible: :all).click
+
+    assert_selector "##{modal_id}:not(.hidden)"
+    assert_current_path root_path
+
+    visit recording_studio_messages.message_centers_path
+
+    assert_selector "[data-message-centers-split]"
+    assert_selector "[data-message-centers-list] a[data-message-center=my_messages]"
+    assert_no_selector "##{modal_id}"
+  end
+end

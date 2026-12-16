@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.11] - 2026-12-16
+
+The full-screen message centers page is a two-column desktop layout. The centers column is Flatpack `Chat::Layout` with a `340px` sidebar. A plain GET stays that page. `message_center_picker` still opens the modal picker. Other centers sit in the default-layout page-nav dropdown. Thread faces are one Accessible group.
+
+### Changed
+
+- `GET /message_centers` keeps the existing header. The centers column is the v0.56.9 Flatpack `List` (icon, title, hint, unread badge) in `Chat::Layout` `:split` from `md` with `sidebar_width: "340px"`. Only the selected center's threads and pane sit in the nested `Chat::Layout`. My Messages is selected until `?center=` names another row. Switching centers uses a Turbo Frame and `turbo_action: advance`. A forged or unknown `center` falls back to My Messages. Below `md` the layout stacks list then pane.
+- My Messages and a mount inbox no longer hard-code page-nav back to the picker. Back uses Flatpack `ReturnTo.safe_url` on `return_to`, then on the referer, then the picker. The picker page still uses history back. Close-X is unchanged.
+- An empty message center (no threads, unread filter with no matches, or no selected conversation) is one Flatpack Empty State from `_empty_inbox` in the chat card. There is no thread-list column, thread title, inline-edit, or composer. When the empty list is the unread filter, the existing unread toggle stays in the chat card header so it can be turned off. My Messages and a mount without `empty_thread:` use `inbox.empty` / `inbox.empty_unread`. A mount that sets `empty_thread:` keeps that title and hint. Opening a conversation, including a Turbo Frame click, still renders the panel.
+- The unread bell toggles `?unread=1` on the current page. A thread show URL stays on that thread. The picker keeps `center` and `thread` and still targets `turbo-frame#messages-message-centers`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. An empty filter uses `inbox.empty_unread`.
+- Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` using `message_centers_path(center:)` (the picker pane). Labels use the parent recording title. The current center is left out. Recording Studio default layout draws that bucket in the page-nav `collapse: :menu` dropdown. That path keeps `plain: true`, so a host hook on `message_groups` does not run from those links.
+- The picker pane passes `plain: true` so host panel header/after hooks do not run inside `MessageCentersController`. It still passes `show_people: true` so inherited faces stay in the header.
+- Thread header faces come from one Accessible avatar group (Accessible `0.69.1`) with `scope: :all`, so inherited grants on the mount or parent still show. `messages_thread_face_group` calls `recording_studio_accessible_avatars` when `hide_access` is off and `recording_studio_accessible_manage_access?` is true. Otherwise it calls `recording_studio_accessible_viewer_avatars`. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
+
+### Upgrade notes
+
+Bump to **0.56.11**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list, now in the `340px` sidebar beside the selected center. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and the split list use `/message_centers?center=`. Hosts that passed `hide_access:` keep that option; faces still show for viewers, including inherited access. A host Messages control that should open the modal must render `message_center_picker` so the modal is in the DOM. A plain link to `GET /message_centers` stays the two-column page.
+
 ## [0.56.10] - 2026-12-16
 
 Inbox dashboard cards use the title as the inbox link. The See all footer is gone.
@@ -1998,7 +2016,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.10...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...HEAD
+[0.56.11]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.10...v0.56.11
 [0.56.10]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...v0.56.10
 [0.56.9]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...v0.56.9
 [0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.7...v0.56.8

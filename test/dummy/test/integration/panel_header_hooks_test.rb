@@ -56,7 +56,6 @@ class PanelHeaderHooksTest < ActionDispatch::IntegrationTest
     <% form_url = local_assigns[:form_url].presence || messages_panel_form_url(group_recording) %>
     <% return_to = local_assigns[:return_to].presence || messages_panel_return_to %>
     <% membership_locked = RecordingStudioMessages.membership_locked_for_group?(group_recording) %>
-    <% hide_access = RecordingStudioMessages.hide_access_for_group?(group_recording) %>
 
     <%= render FlatPack::Chat::Panel::Component.new(class: "flat-pack--chat-panel") do |panel| %>
       <% panel.header do %>
@@ -66,17 +65,7 @@ class PanelHeaderHooksTest < ActionDispatch::IntegrationTest
         ) do |header| %>
           <% if !membership_locked && local_assigns.fetch(:show_people, true) %>
             <% header.right do %>
-              <% if !hide_access && recording_studio_accessible_manage_access?(group_recording) %>
-                <%= recording_studio_accessible_avatars(group_recording, button_style: :ghost, scope: :all) %>
-              <% else %>
-                <%= recording_studio_accessible_viewer_avatars(
-                      group_recording,
-                      size: :sm,
-                      max: 3,
-                      overlap: :sm,
-                      scope: :all
-                    ) %>
-              <% end %>
+              <%= messages_thread_face_group(group_recording) %>
             <% end %>
           <% end %>
         <% end %>

@@ -74,7 +74,7 @@ module RecordingStudioMessages
         href = message_center_split_href(row)
         next if href.blank?
 
-        register_page_nav row.label, href, role: :secondary, icon: row.icon, overflow: true
+        register_page_nav row.label, href, role: :secondary, icon: row.icon
       end
       nil
     end

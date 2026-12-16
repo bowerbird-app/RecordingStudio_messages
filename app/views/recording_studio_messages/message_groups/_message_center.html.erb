@@ -26,79 +26,63 @@
   <%= render FlatPack::Chat::Layout::Component.new(variant: layout_variant) do |layout| %>
     <% unless list_empty %>
       <% layout.sidebar do %>
-        <%= render FlatPack::Card::Component.new(
-              padding: :lg,
-              border: :none,
-              shadow: :none,
-              background: :none,
-              class: "h-full min-h-0"
-            ) do %>
-          <%= render FlatPack::Chat::Header::Component.new(title: list_title) do |header| %>
-            <% header.right do %>
-              <%= render "recording_studio_messages/message_groups/list_toolbar",
-                         inbox: inbox,
-                         unread_filter: unread_filter,
-                         list_toolbar: list_toolbar,
-                         mount_recording: mount_recording,
-                         current_actor: current_actor,
-                         picker: local_assigns[:picker] %>
+        <%= render FlatPack::Chat::Header::Component.new(title: list_title) do |header| %>
+          <% header.right do %>
+            <%= render "recording_studio_messages/message_groups/list_toolbar",
+                       inbox: inbox,
+                       unread_filter: unread_filter,
+                       list_toolbar: list_toolbar,
+                       mount_recording: mount_recording,
+                       current_actor: current_actor,
+                       picker: local_assigns[:picker] %>
+          <% end %>
+        <% end %>
+        <%= render FlatPack::List::Component.new(spacing: :dense, selectable: true) do %>
+          <% inbox_rows.each do |inbox_row| %>
+            <%= turbo_frame_tag inbox_row[:title_frame_id] do %>
+              <%= render FlatPack::Chat::InboxRow::Component.new(**inbox_row.except(:title_frame_id)) %>
             <% end %>
           <% end %>
-          <%= render FlatPack::List::Component.new(spacing: :dense, selectable: true) do %>
-            <% inbox_rows.each do |inbox_row| %>
-              <%= turbo_frame_tag inbox_row[:title_frame_id] do %>
-                <%= render FlatPack::Chat::InboxRow::Component.new(**inbox_row.except(:title_frame_id)) %>
-              <% end %>
-            <% end %>
-            <% if local_assigns[:older_href].present? %>
-              <%= render FlatPack::Button::Component.new(
-                    text: messages_t("inbox.older"),
-                    href: local_assigns[:older_href],
-                    style: :secondary,
-                    size: :sm
-                  ) %>
-            <% end %>
+          <% if local_assigns[:older_href].present? %>
+            <%= render FlatPack::Button::Component.new(
+                  text: messages_t("inbox.older"),
+                  href: local_assigns[:older_href],
+                  style: :secondary,
+                  size: :sm
+                ) %>
           <% end %>
         <% end %>
       <% end %>
     <% end %>
 
     <% layout.panel do %>
-      <%= render FlatPack::Card::Component.new(
-            padding: :lg,
-            border: :none,
-            shadow: :none,
-            background: :none,
-            class: "h-full min-h-0"
-          ) do %>
-        <% if list_empty %>
-          <%= render FlatPack::Chat::Header::Component.new(title: list_title) do |header| %>
-            <% header.right do %>
-              <%= render "recording_studio_messages/message_groups/list_toolbar",
-                         inbox: inbox,
-                         unread_filter: unread_filter,
-                         list_toolbar: list_toolbar,
-                         mount_recording: mount_recording,
-                         current_actor: current_actor,
-                         picker: local_assigns[:picker] %>
-            <% end %>
+      <% if list_empty %>
+        <%= render FlatPack::Chat::Header::Component.new(title: list_title) do |header| %>
+          <% header.right do %>
+            <%= render "recording_studio_messages/message_groups/list_toolbar",
+                       inbox: inbox,
+                       unread_filter: unread_filter,
+                       list_toolbar: list_toolbar,
+                       mount_recording: mount_recording,
+                       current_actor: current_actor,
+                       picker: local_assigns[:picker] %>
           <% end %>
         <% end %>
-        <%= render "recording_studio_messages/message_groups/panel_frame",
-                   group_recording: selected_group,
-                   message_recordings: message_recordings,
-                   current_actor: current_actor,
-                   form_url: local_assigns[:form_url],
-                   return_to: local_assigns[:return_to],
-                   inbox: inbox,
-                   unread_filter: unread_filter,
-                   mount_recording: mount_recording,
-                   picker_empty: local_assigns[:picker],
-                   open_thread: local_assigns[:open_thread],
-                   empty_center: empty_center,
-                   plain: plain,
-                   show_people: local_assigns.fetch(:show_people, !plain) %>
       <% end %>
+      <%= render "recording_studio_messages/message_groups/panel_frame",
+                 group_recording: selected_group,
+                 message_recordings: message_recordings,
+                 current_actor: current_actor,
+                 form_url: local_assigns[:form_url],
+                 return_to: local_assigns[:return_to],
+                 inbox: inbox,
+                 unread_filter: unread_filter,
+                 mount_recording: mount_recording,
+                 picker_empty: local_assigns[:picker],
+                 open_thread: local_assigns[:open_thread],
+                 empty_center: empty_center,
+                 plain: plain,
+                 show_people: local_assigns.fetch(:show_people, !plain) %>
     <% end %>
   <% end %>
 </div>

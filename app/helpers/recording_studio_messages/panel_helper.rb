@@ -98,6 +98,19 @@ module RecordingStudioMessages
       request.fullpath
     end
 
+    def messages_thread_face_group(group_recording)
+      if messages_thread_manage_faces?(group_recording)
+        recording_studio_accessible_avatars(group_recording, button_style: :ghost, scope: :all)
+      else
+        recording_studio_accessible_viewer_avatars(group_recording, size: :sm, max: 3, overlap: :sm, scope: :all)
+      end
+    end
+
+    def messages_thread_manage_faces?(group_recording)
+      !RecordingStudioMessages.hide_access_for_group?(group_recording) &&
+        recording_studio_accessible_manage_access?(group_recording)
+    end
+
     def messages_panel_right_header(group_recording, actor:, mount:)
       return unless group_recording && actor && mount
 

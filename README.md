@@ -182,6 +182,17 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.11
+
+Messages `0.56.11` makes the full-screen picker a two-column `Chat::Layout` with a `340px` centers sidebar and `Chat::Layout` only around threads and the pane, follows `return_to` then referer for back through Flatpack `ReturnTo.safe_url`, shows one Empty State in the chat card when a center is empty or unread-only matches nothing (no thread-list column; the unread toggle stays when the filter caused the empty list), filters unread with `unread=1`, and registers other centers in the default-layout page-nav dropdown on `/message_centers?center=`. Thread faces use one Accessible avatar group with `scope: :all`, so inherited grants still show. Managers with `hide_access` off get `recording_studio_accessible_avatars` (faces plus manage). Everyone else, and `hide_access` mounts, get `recording_studio_accessible_viewer_avatars`. `hide_access` hides **+ Access**, not the faces. Full-page thread show passes `show_people: true`. `message_center_picker` still opens the Flatpack modal. A plain GET of `/message_centers` stays the two-column page.
+
+1. Install Messages `0.56.11`. There is no Messages migration. Pin Accessible `0.69.1`.
+2. Hosts that linked at the picker as a full-page list still get that list; wide windows show the selected center beside a `340px` centers column.
+3. `?center=` is the mount recording id (or `my_messages`). A value that is not one of the signed-in person's rows opens My Messages. Two mounts that share a registry key stay distinct. Page-nav labels use the parent recording title. Page-nav links use that same picker URL, not `message_groups_path`.
+4. The picker pane renders the selected center with `plain: true`, so host `messages_panel_right_header` / `_mobile` / `messages_panel_after` hooks do not run in `MessageCentersController`. Open the center's `message_groups` URL for those hooks.
+5. Put `message_center_picker` in the host chrome when Messages should open the modal. A host link to `GET /message_centers` is the two-column page.
+6. There is no new ENV. Hosts that passed `hide_access:` keep that option; faces still show for viewers.
+
 ### Upgrading to 0.56.10
 
 Messages `0.56.10` turns the inbox card title into the inbox link and removes See all.

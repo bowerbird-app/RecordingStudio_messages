@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.10", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.11", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -392,11 +392,12 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_centers_index, 'tooltip: messages_t("page_nav.back")'
     assert_includes message_centers_index, "turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID"
     assert_includes message_centers_index, "message_centers_split: true"
-    assert_includes message_centers_index, "FlatPack::Grid::Component.new("
-    refute_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
+    refute_includes message_centers_index, "FlatPack::Grid::Component.new("
+    assert_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
+    assert_includes message_centers_index, 'sidebar_width: "340px"'
+    assert_includes message_centers_index, "split_breakpoint: :md"
     refute_includes message_centers_index, "data-message-centers-stack"
     refute_includes message_centers_index, "grid-cols-[340px_minmax(0,1fr)]"
-    refute_includes message_centers_index, 'sidebar_width: "340px"'
     assert_includes message_centers_index, "messages_register_center_page_nav"
     helper_source = File.read(
       File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)
@@ -405,7 +406,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper_source, "def messages_register_center_page_nav"
     assert_includes helper_source, "messages_center_open_href"
     assert_includes helper_source, "register_page_nav"
-    assert_includes helper_source, "overflow: true"
+    refute_includes helper_source, "overflow: true"
     refute_includes helper_source, "history.back"
     my_messages_stream = File.read(
       File.expand_path("../app/views/recording_studio_messages/my_messages/show.turbo_stream.erb", __dir__)
@@ -434,6 +435,13 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes show, "panel_frame"
     assert_includes message_center, "FlatPack::Chat::Layout::Component.new("
     assert_includes message_center, "variant: layout_variant"
+    refute_includes message_center, "padding: :lg"
+    refute_includes message_center, "h-full min-h-0"
+    centers_list = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_centers/_list.html.erb", __dir__)
+    )
+    refute_includes centers_list, "padding: :lg"
+    refute_includes centers_list, "FlatPack::Card::Component"
     assert_includes message_center, "layout.sidebar"
     assert_includes message_center, "layout.panel"
     assert_includes message_center, "messages_inbox_rows"
@@ -448,7 +456,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes panel_frame, "FlatPack::Chat::SystemMessage::Component"
     refute_includes panel_frame, "inbox.empty_panel"
     assert_includes panel, "membership_locked_for_group?"
-    assert_includes panel, "hide_access_for_group?"
+    refute_includes panel, "hide_access_for_group?"
+    assert_includes panel_helper, "hide_access_for_group?"
     assert_includes panel, "messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)"
     assert_includes panel, "messages_panel_right_header(group_recording, actor: current_actor, mount:"
     assert_includes panel, "messages_panel_right_header_mobile(group_recording, actor: current_actor, mount:"
@@ -473,8 +482,12 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
     assert_includes panel, "messages_header_title_style"
     assert_includes panel, "if !membership_locked && local_assigns.fetch(:show_people, true)"
-    assert_includes panel, "recording_studio_accessible_viewer_avatars"
-    assert_includes panel, "recording_studio_accessible_avatars"
+    assert_includes panel, "messages_thread_face_group(group_recording)"
+    refute_includes panel, "recording_studio_accessible_viewer_avatars"
+    refute_includes panel, "recording_studio_accessible_avatars"
+    assert_includes panel_helper, "def messages_thread_face_group"
+    assert_includes panel_helper, "recording_studio_accessible_viewer_avatars"
+    assert_includes panel_helper, "recording_studio_accessible_avatars"
     refute_includes panel, "if membership_open"
     refute_includes panel_helper, "def messages_header_people"
     refute_includes panel_helper, "def messages_read_only_avatar_items"

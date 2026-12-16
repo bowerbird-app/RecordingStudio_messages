@@ -47,6 +47,16 @@ class ConversationAccessTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "+ Access"
   end
 
+  test "a manager with hide_access off sees avatars on the full-page show" do
+    sign_in @owner
+    get recording_studio_messages.message_group_path(@group)
+
+    assert_response :success
+    assert_select ".flat-pack--chat-panel [style*='--fp-avatar-overlap']", count: 1
+    assert_includes response.body, "Manage access"
+    refute_includes response.body, "+ Access"
+  end
+
   test "a viewer sees exactly one avatar group" do
     sign_in @viewer
     get_panel(@group)
@@ -99,6 +109,13 @@ class ConversationAccessTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "+ Access"
     refute_includes response.body, "Manage access"
     assert_includes response.body, "Hidden access body"
+
+    get recording_studio_messages.message_group_path(group)
+
+    assert_response :success
+    assert_select ".flat-pack--chat-panel [style*='--fp-avatar-overlap']", count: 1
+    refute_includes response.body, "Manage access"
+    refute_includes response.body, "+ Access"
   ensure
     if original_options
       RecordingStudio.set_capability_options(:messages, on: Workspace, **original_options)

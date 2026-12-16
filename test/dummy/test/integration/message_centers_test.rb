@@ -79,6 +79,25 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_rendered_heroicon "user"
   end
 
+  test "the picker trigger names the FlatPack modal and a plain GET is the two-column page" do
+    sign_in @owner
+    get root_path
+
+    assert_response :success
+    assert_select "a[data-message-center-picker=true][data-modal-id=?][href=?]",
+                  RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
+                  recording_studio_messages.message_centers_path
+    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
+    assert_includes response.body, "preventDefault"
+
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
+    assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
+    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}", count: 0
+  end
+
   test "the picker back control uses history back with the host root as fallback" do
     sign_in @owner
 
@@ -179,9 +198,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
     refute_select "[data-message-centers-stack]"
     assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
-    assert_select "[data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
+    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
+    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
     assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']"
-    refute_includes response.body, "grid-template-columns: 340px"
+    assert_includes response.body, "grid-template-columns: 340px"
   end
 
   test "the centers list is outside the chat card" do
@@ -191,20 +211,28 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-message-centers-split] [data-message-centers-list] a[data-message-center=my_messages][aria-current=page]"
     assert_select "[data-message-centers-list] [data-controller='flat-pack--chat-layout']", count: 0
-    assert_select "[data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
+    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
     assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']"
     assert_select "[data-message-centers-pane] .flat-pack--chat-panel"
   end
 
-  test "centers list, thread list, and pane use Card padding lg" do
+  test "centers list, thread list, and pane do not wrap in Card padding lg" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-list] [data-fp-card-padding=lg]"
-    assert_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar] [data-fp-card-padding=lg]"
-    assert_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=panel] [data-fp-card-padding=lg]"
-    assert_select "[data-fp-card-padding=lg]", minimum: 3
+    refute_select "[data-message-centers-list] [data-fp-card-padding]"
+    refute_select "[data-message-centers-pane] [data-fp-card-padding]"
+  end
+
+  test "the centers column uses Chat::Layout sidebar width 340px" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
+    assert_includes response.body, "grid-template-columns: 340px minmax(0, 1fr)"
+    refute_select "[data-fp-grid-cols]"
   end
 
   test "selecting another center swaps the pane and the selected row" do
@@ -424,6 +452,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
     refute_select ".fp-button-group-menu a", text: "My Messages"
+    refute_select ".fp-button-group__overflow"
 
     get recording_studio_messages.my_messages_path
 
@@ -432,6 +461,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
     refute_select ".fp-button-group-menu a", text: "My Messages"
+    refute_select ".fp-button-group__overflow"
 
     get recording_studio_messages.message_groups_path(mount_id: @mount.id)
 
@@ -442,6 +472,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select ".fp-button-group-menu a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
+    refute_select ".fp-button-group__overflow"
   end
 
   test "a page nav mount link opens the picker pane" do
@@ -521,18 +552,26 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
   def assert_one_empty_center(title)
     hint = "They show up when you contact a site, when someone contacts you, " \
            "or when someone starts a conversation with you."
-    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
+    assert_no_thread_list_sidebar
     assert_select ".fp-empty-state", count: 1
     assert_select ".fp-empty-state h3", text: title
     assert_select ".fp-empty-state p", text: hint
   end
 
   def assert_one_empty_center_copy
-    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
+    assert_no_thread_list_sidebar
     assert_select ".fp-empty-state", count: 1
     assert_select ".fp-empty-state h3", text: "No messages yet."
     assert_select ".fp-empty-state p",
                   text: "Journalists can reach you from the public page."
+  end
+
+  def assert_no_thread_list_sidebar
+    if css_select("[data-message-centers-split]").any?
+      refute_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar]"
+    else
+      refute_select "[data-flat-pack--chat-layout-target=sidebar]"
+    end
   end
 
   def assert_centered_empty_pane(title)

@@ -1,21 +1,22 @@
 <% rows = local_assigns.fetch(:rows) %>
 <% selected_key = local_assigns[:selected_key] %>
 <% frame_id = local_assigns[:frame_id] %>
-<%= render FlatPack::Card::Component.new(
-      padding: :lg,
-      border: :none,
-      shadow: :none,
-      background: :none
-    ) do %>
+<% list_attrs = {} %>
+<% list_attrs[:data] = { message_centers_list: true } if frame_id.present? %>
 <% if rows.blank? %>
   <%= render FlatPack::Text::Component.new(
     text: RecordingStudioMessages.message_center_empty,
     size: :sm,
     style: :muted,
-    as: :p
+    as: :p,
+    **list_attrs
   ) %>
 <% else %>
-  <%= render FlatPack::List::Component.new(spacing: :dense, selectable: selected_key.present?) do %>
+  <%= render FlatPack::List::Component.new(
+        spacing: :dense,
+        selectable: selected_key.present?,
+        **list_attrs
+      ) do %>
     <% rows.each do |row| %>
       <% unread = row.unread_count.to_i %>
       <% active = selected_key.present? && selected_key == row.key %>
@@ -38,5 +39,4 @@
       ) %>
     <% end %>
   <% end %>
-<% end %>
 <% end %>
