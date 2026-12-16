@@ -196,6 +196,17 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane] .flat-pack--chat-panel"
   end
 
+  test "centers list, thread list, and pane use Card padding lg" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-list] [data-fp-card-padding=lg]"
+    assert_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar] [data-fp-card-padding=lg]"
+    assert_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=panel] [data-fp-card-padding=lg]"
+    assert_select "[data-fp-card-padding=lg]", minimum: 3
+  end
+
   test "selecting another center swaps the pane and the selected row" do
     sign_in @owner
     get recording_studio_messages.message_centers_path(center: @inbox.id)

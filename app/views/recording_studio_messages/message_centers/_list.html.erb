@@ -1,6 +1,12 @@
 <% rows = local_assigns.fetch(:rows) %>
 <% selected_key = local_assigns[:selected_key] %>
 <% frame_id = local_assigns[:frame_id] %>
+<%= render FlatPack::Card::Component.new(
+      padding: :lg,
+      border: :none,
+      shadow: :none,
+      background: :none
+    ) do %>
 <% if rows.blank? %>
   <%= render FlatPack::Text::Component.new(
     text: RecordingStudioMessages.message_center_empty,
@@ -32,4 +38,5 @@
       ) %>
     <% end %>
   <% end %>
+<% end %>
 <% end %>
