@@ -17,6 +17,7 @@ class SendFilesTest < ActionDispatch::IntegrationTest
     sign_in @staff
     group = DummyCatalog.support_group_recording
     upload = uploaded_png("dot.png")
+    existing_ids = RecordingStudioMessages.message_recordings(group).except(:includes).pluck(:id)
 
     assert_difference -> { RecordingStudioMessages.message_recordings(group).count }, +1 do
       post recording_studio_messages.message_group_messages_path(group),
@@ -26,7 +27,7 @@ class SendFilesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal Mime[:turbo_stream], response.media_type
-    message = RecordingStudioMessages.message_recordings(group).last
+    message = RecordingStudioMessages.message_recordings(group).where.not(id: existing_ids).sole
     attachment = message.attachments.first.recordable
 
     assert_predicate message, :has_attachments?
