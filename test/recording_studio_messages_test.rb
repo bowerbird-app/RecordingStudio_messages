@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.11", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.12", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -410,6 +410,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper_source, "messages_center_open_href"
     assert_includes helper_source, "register_page_nav"
     assert_includes helper_source, "include MessageCenterPageNavHelper"
+    assert_includes helper_source, "messages_centers_nav_dropdown"
+    assert_includes page_nav_helper_source, "def messages_centers_nav_dropdown"
+    assert_includes page_nav_helper_source, "FlatPack::Button::Dropdown::Component"
+    refute_includes helper_source, "register_page_nav row.label"
     assert_includes page_nav_helper_source, "messages_page_nav_picker?"
     assert_includes page_nav_helper_source, "message_center_picker: \"true\""
     refute_includes helper_source, "overflow: true"
@@ -461,6 +465,11 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes empty_inbox, "flex min-h-full items-center justify-center"
     refute_includes panel_frame, "FlatPack::Chat::SystemMessage::Component"
     refute_includes panel_frame, "inbox.empty_panel"
+    pane = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_centers/_pane.html.erb", __dir__)
+    )
+    assert_includes pane, 'messages_t("message_centers.pick_title")'
+    assert_includes pane, "FlatPack::EmptyState::Component"
     assert_includes panel, "membership_locked_for_group?"
     refute_includes panel, "hide_access_for_group?"
     assert_includes panel_helper, "hide_access_for_group?"
@@ -487,8 +496,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_helper, "[data-flat-pack-chat-panel-part=header]"
     refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
     assert_includes panel, "messages_header_title_style"
-    assert_includes panel, "if !membership_locked && local_assigns.fetch(:show_people, true)"
+    assert_includes panel, "local_assigns.fetch(:show_people, true)"
     assert_includes panel, "messages_thread_face_group(group_recording)"
+    assert_includes panel, "header_title ="
+    assert_includes panel, "face_group ="
     refute_includes panel, "recording_studio_accessible_viewer_avatars"
     refute_includes panel, "recording_studio_accessible_avatars"
     assert_includes panel_helper, "def messages_thread_face_group"
@@ -512,6 +523,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes index, 'back_tooltip: messages_t("page_nav.back")'
     refute_includes index, "back_href: message_centers_path"
     assert_includes index, "messages_register_center_page_nav"
+    assert_includes show, "messages_register_center_page_nav"
+    refute_includes my_messages_show, "messages_register_center_page_nav"
     refute_includes index, "RecordingStudioMessages.message_center_title"
     refute_includes index, "anchor_href"
     refute_includes show, "anchor_href"

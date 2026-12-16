@@ -22,6 +22,8 @@ module RecordingStudioMessages
       return if @rows.blank?
 
       requested = params[MessageCenterHelper::CENTER_PARAM].to_s
+      return if requested.blank?
+
       @rows.find { |row| row.key.to_s == requested } ||
         @rows.find { |row| row.key == Services::MessageCenters::MINE_KEY } ||
         @rows.first

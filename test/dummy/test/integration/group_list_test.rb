@@ -64,6 +64,7 @@ class GroupListTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "flat-pack--chat-panel"
+    assert_select ".flat-pack--chat-panel [style*='--fp-avatar-overlap']", count: 1
     assert_includes response.body, "The homepage hero feels a bit loud"
     assert_includes response.body, "Studio help"
     assert_includes response.body, "flat-pack-page-nav"

@@ -71,8 +71,8 @@ module RecordingStudioMessages
     def messages_register_center_page_nav(current_key: nil)
       return unless respond_to?(:register_page_nav)
 
-      messages_register_centers_way_in unless messages_page_nav_picker?
-      messages_register_other_center_page_nav(current_key: current_key)
+      registered = messages_register_other_center_page_nav(current_key: current_key)
+      messages_register_centers_way_in if !registered && !messages_page_nav_picker?
       messages_picker_modal_markup
     end
 
@@ -83,14 +83,11 @@ module RecordingStudioMessages
     end
 
     def messages_register_other_center_page_nav(current_key: nil)
-      message_center_rows.each do |row|
-        next if current_key.present? && row.key.to_s == current_key.to_s
+      dropdown = messages_centers_nav_dropdown(current_key: current_key)
+      return if dropdown.blank?
 
-        href = message_center_split_href(row)
-        next if href.blank? || messages_centers_way_in_href?(href)
-
-        register_page_nav row.label, href, role: :secondary, icon: row.icon
-      end
+      register_page_nav component: dropdown, role: :secondary
+      true
     end
   end
 end

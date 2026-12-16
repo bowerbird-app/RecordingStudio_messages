@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.12] - 2026-12-16
+
+Centers in the page nav are one Flatpack dropdown. A plain GET of the message centers page keeps the two-column layout with no thread list. Thread headers still show one Accessible face group.
+
+### Changed
+
+- Other message centers in the default-layout page nav are one `FlatPack::Button::Dropdown`, not a row of pills. The trigger uses the current center name (or Messages). The Messages way-in stays in that menu with `data-modal-id="recording-studio-messages-message-centers"`. The same dropdown is on the message centers index and on a thread show.
+- `GET /message_centers` with no `center` query keeps `Chat::Layout` `:split` and the `340px` centers list. The pane is one centered Flatpack Empty State (`message_centers.pick_title`, "Pick a message center"). There is no thread list and no open conversation until `?center=` names a row. A forged `center` still falls back to My Messages.
+- The thread header evaluates the title and `messages_thread_face_group` before `Chat::Header` renders, so the people slot is not lost when the title is an InlineEdit.
+
+### Upgrade notes
+
+Bump to **0.56.12**. There is no Messages migration. No host call change. No new ENV. Hosts that linked a plain GET of `/message_centers` as an open inbox now land on the centers list plus the pick empty state. Pass `?center=` (or tap a row) to open a center. Hosts that registered a Messages picker item still keep it. Translate `recording_studio.messages.message_centers.pick_title` if you ship extra locales.
+
 ## [0.56.11] - 2026-12-16
 
 The full-screen message centers page is a two-column desktop layout. The centers column is Flatpack `Chat::Layout` with a `340px` sidebar. A plain GET stays that page. `message_center_picker` still opens the modal picker. Other centers sit in the default-layout page-nav dropdown. Thread faces are one Accessible group.
@@ -2016,7 +2030,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.12...HEAD
+[0.56.12]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...v0.56.12
 [0.56.11]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.10...v0.56.11
 [0.56.10]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...v0.56.10
 [0.56.9]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...v0.56.9
