@@ -38,8 +38,8 @@ class UnreadFilterTwoActorsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     refute_select "[data-message-centers-pane]"
-    refute_select "turbo-frame#messages-message-centers .fp-empty-state"
-    refute_select "turbo-frame#messages-message-centers", text: /Shared thread/
+    refute_select "div.grid.md\\:grid-cols-2 .fp-empty-state"
+    refute_select "div.grid.md\\:grid-cols-2", text: /Shared thread/
 
     get recording_studio_messages.message_groups_path(mount_id: @mount.id, unread: 1)
 
