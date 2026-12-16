@@ -13,7 +13,7 @@ The full-screen message centers page is a two-column desktop layout, Messages pa
 
 ### Changed
 
-- `GET /message_centers` keeps the existing header. Flatpack `Chat::Layout` `:split` at `md` puts the center list in a 340px sidebar and the selected center (My Messages by default) in the panel, through the existing message-center partial. Switching centers uses a Turbo Frame and `turbo_action: advance` with a `center` query param that is the mount recording id. A forged or unknown `center` falls back to My Messages. Below `md` the same layout stacks list then pane.
+- `GET /message_centers` keeps the existing header. The centers column is the v0.56.9 Flatpack `List` (icon, title, hint, unread badge), outside the chat card, in a Flatpack `Grid` `cols: 2`. Only the selected center's threads and pane sit in `Chat::Layout`. My Messages is selected until `?center=` names another row. Switching centers uses a Turbo Frame and `turbo_action: advance`. A forged or unknown `center` falls back to My Messages. Below `md` the grid stacks list then pane.
 - My Messages and a mount inbox no longer hard-code page-nav back to the picker. Back uses Flatpack `ReturnTo.safe_url` on `return_to`, then on the referer, then the picker. The picker page still uses history back. Close-X is unchanged.
 - An empty message center pane (no selected conversation) is Flatpack Empty State from `_empty_inbox`. It does not draw a thread title, inline-edit, or composer. A conversation that is already selected, including a Turbo Frame click, still renders the panel.
 - The unread bell toggles `?unread=1`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. On the two-column picker the href stays on `/message_centers` with `center` and `unread`, inside `turbo-frame#messages-message-centers`. An empty filter uses `inbox.empty_unread`.
@@ -23,7 +23,7 @@ The full-screen message centers page is a two-column desktop layout, Messages pa
 
 ### Upgrade notes
 
-Bump to **0.56.10**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list; desktop browsers see the selected center beside it. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and the split list use `/message_centers?center=`. Hosts that passed `hide_access:` keep that option; faces still show for viewers, including inherited access.
+Bump to **0.56.10**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list, now beside the selected center and not inside the chat card. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and the split list use `/message_centers?center=`. Hosts that passed `hide_access:` keep that option; faces still show for viewers, including inherited access.
 
 ## [0.56.9] - 2026-12-15
 

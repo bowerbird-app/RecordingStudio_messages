@@ -10,20 +10,20 @@
 <% end %>
 
 <%= turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID,
-                    class: "block w-full min-w-0 h-[calc(100dvh-15.5rem)]" do %>
-  <%= render FlatPack::Chat::Layout::Component.new(
-        variant: :split,
-        split_breakpoint: :md,
-        sidebar_width: "340px",
+                    class: "block w-full min-w-0" do %>
+  <%= render FlatPack::Grid::Component.new(
+        cols: 2,
+        gap: :lg,
+        align: :stretch,
         data: { message_centers_split: true }
-      ) do |layout| %>
-    <% layout.sidebar do %>
+      ) do |grid| %>
+    <% grid.with_item(data: { message_centers_list: true }) do %>
       <%= render "recording_studio_messages/message_centers/list",
                  rows: @rows,
                  selected_key: @selected_row&.key,
                  frame_id: RecordingStudioMessages::MessageCenterHelper::FRAME_ID %>
     <% end %>
-    <% layout.panel do %>
+    <% grid.with_item(class: "min-w-0") do %>
       <%= render "recording_studio_messages/message_centers/pane" %>
     <% end %>
   <% end %>

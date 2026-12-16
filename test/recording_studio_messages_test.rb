@@ -389,11 +389,11 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_centers_index, 'tooltip: messages_t("page_nav.back")'
     assert_includes message_centers_index, "turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID"
     assert_includes message_centers_index, "message_centers_split: true"
-    assert_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
-    assert_includes message_centers_index, "split_breakpoint: :md"
-    assert_includes message_centers_index, 'sidebar_width: "340px"'
+    assert_includes message_centers_index, "FlatPack::Grid::Component.new("
+    refute_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
     refute_includes message_centers_index, "data-message-centers-stack"
     refute_includes message_centers_index, "grid-cols-[340px_minmax(0,1fr)]"
+    refute_includes message_centers_index, 'sidebar_width: "340px"'
     assert_includes message_centers_index, "messages_register_center_page_nav"
     helper_source = File.read(
       File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)

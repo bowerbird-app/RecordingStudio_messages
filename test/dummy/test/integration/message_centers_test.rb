@@ -178,9 +178,22 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   recording_studio_messages.message_centers_path(center: @inbox.id)
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
     refute_select "[data-message-centers-stack]"
-    assert_select "[data-controller='flat-pack--chat-layout']"
-    assert_includes response.body, "grid-template-columns: 340px"
-    assert_includes response.body, "md:grid"
+    assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
+    assert_select "[data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
+    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']"
+    refute_includes response.body, "grid-template-columns: 340px"
+  end
+
+  test "the centers list is outside the chat card" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-split] [data-message-centers-list] a[data-message-center=my_messages][aria-current=page]"
+    assert_select "[data-message-centers-list] [data-controller='flat-pack--chat-layout']", count: 0
+    assert_select "[data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
+    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']"
+    assert_select "[data-message-centers-pane] .flat-pack--chat-panel"
   end
 
   test "selecting another center swaps the pane and the selected row" do
