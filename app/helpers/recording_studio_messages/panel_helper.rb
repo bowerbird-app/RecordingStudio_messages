@@ -137,39 +137,6 @@ module RecordingStudioMessages
       end
     end
 
-    def messages_header_people(group_recording, hide_access:)
-      if hide_access
-        messages_read_only_header_avatars(group_recording)
-      else
-        recording_studio_accessible_avatars(group_recording, button_style: :ghost)
-      end
-    end
-
-    def messages_read_only_header_avatars(group_recording)
-      items = messages_read_only_avatar_items(group_recording)
-      return "".html_safe if items.blank?
-
-      render FlatPack::AvatarGroup::Component.new(
-        items: items,
-        max: 3,
-        size: :sm,
-        overlap: :sm,
-        show_overflow: true
-      )
-    end
-
-    def messages_read_only_avatar_items(group_recording)
-      return [] unless defined?(RecordingStudioAccessible)
-      return [] unless defined?(::FlatPack::AvatarGroup::Component)
-
-      RecordingStudioMessages.granted_actors(group_recording).filter_map do |actor|
-        item = RecordingStudioAccessible.configuration.avatar_for(actor)
-        next if item.blank?
-
-        item.symbolize_keys.except(:href)
-      end
-    end
-
     def messages_panel_list_id(group_recording)
       "conversation-#{group_recording.id}-messages"
     end

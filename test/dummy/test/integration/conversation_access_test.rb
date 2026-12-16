@@ -37,6 +37,40 @@ class ConversationAccessTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Only members"
   end
 
+  test "a viewer can read the panel and is denied Access" do
+    sign_in @viewer
+    get recording_studio_messages.message_group_path(@group)
+
+    assert_response :success
+    assert_includes response.body, "Only members"
+    assert_includes response.body, "Private thread"
+    refute_includes response.body, "+ Access"
+    refute_includes response.body, "Manage access"
+    assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, response.body)
+  end
+
+  test "a viewer sees faces and no plus access when hide_access is on" do
+    original_options = RecordingStudio.capability_options(:messages, for: Workspace)
+    RecordingStudio.set_capability_options(
+      :messages,
+      on: Workspace,
+      **original_options.merge(hide_access: [:support])
+    )
+
+    sign_in @viewer
+    get recording_studio_messages.message_group_path(@group)
+
+    assert_response :success
+    assert_includes response.body, "Only members"
+    refute_includes response.body, "+ Access"
+    refute_includes response.body, "Manage access"
+    assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, response.body)
+  ensure
+    if original_options
+      RecordingStudio.set_capability_options(:messages, on: Workspace, **original_options)
+    end
+  end
+
   test "a viewer cannot open the access path" do
     sign_in @viewer
     get "/recording_studio_accessible/recordings/#{@group.id}/accesses"

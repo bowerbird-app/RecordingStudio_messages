@@ -2,8 +2,8 @@
 
 module RecordingStudioMessages
   # Mount-level Access UI hide. When a Messages mount key is listed, the
-  # conversation panel omits + Access. Participant avatars stay, without a
-  # link into Access. Grants and membership_locked stay unchanged.
+  # conversation panel omits + Access. Faces still show for anyone who can
+  # view the conversation. Grants and membership_locked stay unchanged.
   module HideAccess
     module_function
 

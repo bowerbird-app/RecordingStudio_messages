@@ -25,7 +25,8 @@
                      unread_filter: unread_filter,
                      list_toolbar: list_toolbar,
                      mount_recording: mount_recording,
-                     current_actor: current_actor %>
+                     current_actor: current_actor,
+                     picker: local_assigns[:picker] %>
         <% end %>
       <% end %>
       <%= render FlatPack::List::Component.new(spacing: :dense, selectable: true) do %>
@@ -55,7 +56,7 @@
                  inbox: inbox,
                  unread_filter: unread_filter,
                  mount_recording: mount_recording,
-                 open_thread: local_assigns[:open_thread],
+                 picker_empty: local_assigns[:picker],
                  plain: plain,
                  show_people: !plain %>
     <% end %>

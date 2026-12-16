@@ -127,8 +127,7 @@ module RecordingStudioMessages
         current: on,
         icon_variant: on ? :solid : :outline,
         title: label,
-        aria: { label: label, pressed: on },
-        data: messages_unread_filter_turbo_data
+        aria: { label: label, pressed: on }
       }
     end
 
@@ -139,8 +138,6 @@ module RecordingStudioMessages
     end
 
     def messages_unread_filter_index_path(query)
-      return messages_unread_filter_centers_path(query) if messages_engine_centers_controller?
-
       case controller_name
       when "my_messages"
         my_messages_path(query)
@@ -152,21 +149,20 @@ module RecordingStudioMessages
       end
     end
 
-    def messages_unread_filter_centers_path(query)
+    def messages_picker_unread_filter_button(unread_filter:)
+      on = ActiveModel::Type::Boolean.new.cast(unread_filter) == true
+      messages_unread_filter_button(unread_filter: unread_filter).merge(
+        href: messages_picker_unread_filter_href(filtered: !on),
+        data: { turbo_frame: MessageCenterHelper::FRAME_ID, turbo_action: "advance" }
+      )
+    end
+
+    def messages_picker_unread_filter_href(filtered:)
+      query = request.query_parameters.stringify_keys.except("after_id", "unread", "id", "group_id")
+      query = query.merge("unread" => 1) if filtered
       center = query[MessageCenterHelper::CENTER_PARAM.to_s].presence || @selected_row&.key
       query = query.merge(MessageCenterHelper::CENTER_PARAM.to_s => center) if center.present?
       message_centers_path(query)
-    end
-
-    def messages_unread_filter_turbo_data
-      return {} unless messages_engine_centers_controller?
-
-      { turbo_frame: MessageCenterHelper::FRAME_ID, turbo_action: "advance" }
-    end
-
-    def messages_engine_centers_controller?
-      defined?(RecordingStudioMessages::MessageCentersController) &&
-        controller.is_a?(RecordingStudioMessages::MessageCentersController)
     end
 
     def messages_list_toolbar(mount:, actor:)

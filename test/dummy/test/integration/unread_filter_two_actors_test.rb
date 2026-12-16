@@ -32,22 +32,22 @@ class UnreadFilterTwoActorsTest < ActionDispatch::IntegrationTest
     Current.actor = @previous_actor
   end
 
-  test "unread filter is per person" do
+  test "unread filter is per person on the message centers picker" do
     sign_in @owner
-    get recording_studio_messages.message_groups_path(mount_id: @mount.id, unread: 1)
+    get recording_studio_messages.message_centers_path(center: @mount.id, unread: 1)
 
     assert_response :success
-    assert_includes response.body, "Shared thread"
-    assert_includes response.body, "Ping for both of you"
+    assert_select "[data-message-centers-pane]", text: /Shared thread/
+    assert_select "[data-message-centers-pane]", text: /Ping for both of you/
 
     sign_out @owner
     sign_in @member
-    get recording_studio_messages.message_groups_path(mount_id: @mount.id, unread: 1)
+    get recording_studio_messages.message_centers_path(center: @mount.id, unread: 1)
 
     assert_response :success
-    refute_includes response.body, "Shared thread"
-    refute_includes response.body, "Ping for both of you"
-    assert_select ".fp-empty-state h3", text: "No unread messages right now"
+    refute_select "[data-message-centers-pane]", text: /Shared thread/
+    refute_select "[data-message-centers-pane]", text: /Ping for both of you/
+    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No unread messages right now"
   end
 
   private

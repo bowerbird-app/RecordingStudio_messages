@@ -25,6 +25,11 @@ class HideAccessTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "+ Access"
     refute RecordingStudioMessages.hide_access?(DummyCatalog.support_mount_recording)
     refute RecordingStudioMessages.membership_locked?(DummyCatalog.support_mount_recording)
+
+    get recording_studio_messages.message_group_path(DummyCatalog.support_group_recording)
+
+    assert_response :success
+    assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, response.body)
   end
 
   test "hide_access hides Access UI without locking grants or My messages" do
@@ -45,7 +50,8 @@ class HideAccessTest < ActionDispatch::IntegrationTest
 
     refute_includes empty_html, "+ Access"
     refute_includes support_html, "Manage access"
-    refute_match(/flat-pack--avatar/i, support_html)
+    refute_includes support_html, "+ Access"
+    assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, support_html)
 
     grant = RecordingStudioAccessible.grant_access(
       recording: empty_group,
@@ -73,6 +79,18 @@ class HideAccessTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     refute_includes response.body, "+ Access"
+  end
+
+  test "a viewer sees faces and no plus access when hide_access is on" do
+    hide_support_access!
+    sign_in @customer
+
+    get recording_studio_messages.message_group_path(DummyCatalog.support_group_recording)
+
+    assert_response :success
+    refute_includes response.body, "+ Access"
+    refute_includes response.body, "Manage access"
+    assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, response.body)
   end
 
   private

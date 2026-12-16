@@ -34,7 +34,7 @@ include RecordingStudio::Capabilities::Messages.to(
 )
 ```
 
-`hide_access` uses the same key list shape as `membership_locked`. The conversation panel omits **+ Access** and keeps participant avatars, without a link into Access. Grants still go through Accessible. `membership_locked` and `exclude_locked_mounts` are unchanged, so those conversations still appear in My messages. `empty_thread:` is a `title` plus optional `hint` (i18n keys or strings). Omit it to keep `inbox.empty_thread` ("Nothing here yet. Write the first line."). Messages does not ship press-center empty copy. An empty thread that someone opened still renders Flatpack Empty State in the message list with a composer. An empty message center (no ready conversation) is Empty State only: no title field and no composer. When the unread-only filter matches nothing, that pane uses `inbox.empty_unread`.
+`hide_access` uses the same key list shape as `membership_locked`. The conversation panel omits **+ Access**. Faces still show for anyone who can view the conversation, through `recording_studio_accessible_viewer_avatars`. Grants still go through Accessible. `membership_locked` and `exclude_locked_mounts` are unchanged, so those conversations still appear in My messages. `empty_thread:` is a `title` plus optional `hint` (i18n keys or strings). Omit it to keep `inbox.empty_thread` ("Nothing here yet. Write the first line."). Messages does not ship press-center empty copy. An empty thread that someone opened still renders Flatpack Empty State in the message list with a composer. An empty message center (no ready conversation) is Empty State only: no title field and no composer. When the unread-only filter matches nothing, that pane uses `inbox.empty_unread`.
 
 ## What belongs in the tree
 

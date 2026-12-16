@@ -68,10 +68,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_equal ">= 7.0", gemspec_constraint(gemspec, "recording_studio")
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     refute_includes gemspec, "recording_studio_trashable"
-    assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.44.0", "< 1.0"'
-    accessible_requirement = Gem::Requirement.new(">= 0.44.0", "< 1.0")
-    assert accessible_requirement.satisfied_by?(Gem::Version.new("0.44.0"))
-    refute accessible_requirement.satisfied_by?(Gem::Version.new("0.43.9"))
+    assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.69.1", "< 1.0"'
+    accessible_requirement = Gem::Requirement.new(">= 0.69.1", "< 1.0")
+    assert accessible_requirement.satisfied_by?(Gem::Version.new("0.69.1"))
+    refute accessible_requirement.satisfied_by?(Gem::Version.new("0.69.0"))
     refute accessible_requirement.satisfied_by?(Gem::Version.new("0.23.9"))
     refute accessible_requirement.satisfied_by?(Gem::Version.new("1.0.0"))
     assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.28.0", "< 1.0"'
@@ -103,7 +103,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     gemfile = File.read(File.expand_path("../Gemfile", __dir__))
 
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
-    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.65.2", "~> 0.65")
+    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.69.1", "~> 0.69")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
     assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.25.0", "~> 0.25")
     assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.47.0", ">= 0.39.0")
@@ -124,7 +124,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     assert_equal "~> 7.8", gemfile_constraint(gemfile, "recording_studio")
     assert_equal "~> 0.2", gemfile_constraint(gemfile, "flat_pack")
-    assert_equal "~> 0.65", gemfile_constraint(gemfile, "recording_studio_accessible")
+    assert_equal "~> 0.69", gemfile_constraint(gemfile, "recording_studio_accessible")
     refute_includes gemfile, "widen_recording_studio_requirement"
     refute_includes gemfile, 'branch: "main"'
     refute_includes gemfile, 'tag: "v0.3.4"'
@@ -136,7 +136,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
 
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
-    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.65.2", "~> 0.65")
+    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.69.1", "~> 0.69")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
     assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.25.0", "~> 0.25")
     assert_github_pin(
@@ -201,6 +201,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes root_lock, "recording_studio (7.8.0)"
     assert_includes dummy_lock, "tag: v7.8.0"
     assert_includes dummy_lock, "recording_studio (7.8.0)"
+    assert_includes root_lock, "tag: v0.69.1"
+    assert_includes root_lock, "recording_studio_accessible (0.69.1)"
+    assert_includes dummy_lock, "tag: v0.69.1"
+    assert_includes dummy_lock, "recording_studio_accessible (0.69.1)"
     assert_includes root_lock, "tag: v0.2.32"
     assert_includes root_lock, "flat_pack (0.2.32)"
     assert_includes dummy_lock, "tag: v0.2.32"
@@ -338,8 +342,6 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "def messages_list_toolbar(mount:, actor:)"
     assert_includes helper, "def messages_list_header_title(mount:, actor:)"
     assert_includes helper, "messages_unread_filter_index_path"
-    assert_includes helper, "url_for(query.merge(only_path: true))"
-    assert_includes helper, "messages_engine_centers_controller?"
     assert_includes helper, "pressed: on"
     assert_includes helper, "turbo_frame: MessageCenterHelper::FRAME_ID"
     assert_includes helper, 'icon: "bell-alert"'
@@ -360,7 +362,6 @@ class RecordingStudioMessagesTest < Minitest::Test
     )
     assert_includes my_messages_controller, "my_group_recordings"
     assert_includes my_messages_controller, "mark_read"
-    assert_includes my_messages_controller, "include InboxList"
     refute_includes my_messages_controller, "viewable_group_recordings"
     refute_includes my_messages_controller, "authorize_mount_parent!"
     assert_includes my_messages_controller, "unless turbo_frame_request?"
@@ -398,7 +399,6 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)
     )
     assert_includes helper_source, "def messages_back_href"
-    assert_includes helper_source, "FlatPack::ReturnTo.safe_url"
     assert_includes helper_source, "def messages_register_center_page_nav"
     assert_includes helper_source, "messages_center_open_href"
     assert_includes helper_source, "register_page_nav"
@@ -438,10 +438,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes list_toolbar, "unread_badge"
     assert_includes message_center, "panel_frame"
     assert_includes panel_frame, "messages_message_center_panel_id"
-    assert_includes panel_frame, "if local_assigns[:group_recording]"
-    assert_includes panel_frame, "empty_inbox"
-    assert_includes panel_helper, "inbox.empty_unread"
-    assert_includes panel_helper, "inbox.empty_hint"
+    assert_includes panel_frame, "FlatPack::EmptyState::Component"
+    assert_includes panel_frame, "inbox.empty_unread"
+    assert_includes panel_frame, "inbox.empty_hint"
     assert_includes panel, "membership_locked_for_group?"
     assert_includes panel, "hide_access_for_group?"
     assert_includes panel, "messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)"
@@ -467,8 +466,13 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_helper, "[data-flat-pack-chat-panel-part=header]"
     refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
     assert_includes panel, "messages_header_title_style"
-    assert_includes panel, "if membership_open"
+    assert_includes panel, "if !membership_locked && local_assigns.fetch(:show_people, true)"
+    assert_includes panel, "recording_studio_accessible_viewer_avatars"
     assert_includes panel, "recording_studio_accessible_avatars"
+    refute_includes panel, "if membership_open"
+    refute_includes panel_helper, "def messages_header_people"
+    refute_includes panel_helper, "def messages_read_only_avatar_items"
+    refute_includes panel_helper, "FlatPack::AvatarGroup::Component"
     refute_includes panel, "show_access:"
     refute_includes message_center, "show_access"
     refute_includes panel_frame, "show_access"

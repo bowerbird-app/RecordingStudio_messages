@@ -19,10 +19,11 @@ The full-screen message centers page is a two-column desktop layout, Messages pa
 - The unread bell toggles `?unread=1`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. On the two-column picker the href stays on `/message_centers` with `center` and `unread`, inside `turbo-frame#messages-message-centers`. An empty filter uses `inbox.empty_unread`.
 - Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` (`overflow: true`) using `message_groups_path(mount_id:)` (or My Messages). Labels use the parent recording title. The current center is left out.
 - The picker pane passes `plain: true` so host panel header/after hooks do not run inside `MessageCentersController`.
+- Thread header faces come from Accessible `recording_studio_accessible_viewer_avatars` (Accessible `0.69.1`). Anyone who can view the conversation sees the faces. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
 
 ### Upgrade notes
 
-Bump to **0.56.10**. There is no Messages migration. No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list; desktop browsers see the selected center beside it. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and `?center=` use the mount's own Messages inbox. `hide_access:` is unchanged; hosts that passed it keep that option.
+Bump to **0.56.10**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list; desktop browsers see the selected center beside it. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and `?center=` use the mount's own Messages inbox. Hosts that passed `hide_access:` keep that option; faces still show for viewers.
 
 ## [0.56.9] - 2026-12-15
 

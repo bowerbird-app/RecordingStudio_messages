@@ -35,13 +35,19 @@ module RecordingStudioMessages
     end
 
     def messages_return_to_path(raw = params[:return_to])
-      FlatPack::ReturnTo.safe_url(request, raw)
+      url = FlatPack::ReturnTo.safe_url(request, raw)
+      return if url.blank?
+      return url unless url.start_with?("http://", "https://")
+
+      URI.parse(url).request_uri.presence || url
+    rescue URI::InvalidURIError
+      url
     end
 
     def messages_back_href
       [
         messages_return_to_path,
-        messages_return_to_path(messages_referer_path),
+        messages_return_to_path(request.referer),
         message_center_routes.message_centers_path
       ].compact.find { |path| !messages_back_to_here?(path) }
     end
@@ -73,24 +79,6 @@ module RecordingStudioMessages
     end
 
     private
-
-    def messages_referer_path
-      referer = request.referer
-      return if referer.blank?
-
-      uri = URI.parse(referer)
-      return unless messages_referer_host_matches?(uri)
-
-      uri.request_uri.presence || uri.path
-    rescue URI::InvalidURIError
-      nil
-    end
-
-    def messages_referer_host_matches?(uri)
-      return true if uri.host.blank?
-
-      uri.scheme == request.scheme && uri.host == request.host && uri.port == request.port
-    end
 
     def messages_back_to_here?(path)
       path == request.fullpath || path == request.path

@@ -203,6 +203,16 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
   end
 
+  test "an empty mount inbox keeps the system empty line" do
+    sign_in @owner
+    get recording_studio_messages.message_groups_path(mount_id: @inbox.id)
+
+    assert_response :success
+    assert_includes response.body, "Nothing here yet."
+    refute_select ".fp-empty-state"
+    refute_select "textarea[name='message[body]']"
+  end
+
   test "unread filter on the split pane stays on message centers" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
