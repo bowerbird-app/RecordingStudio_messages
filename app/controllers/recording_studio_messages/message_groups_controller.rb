@@ -3,8 +3,9 @@
 module RecordingStudioMessages
   class MessageGroupsController < ApplicationController
     include MessageGroupsRename
+    include InboxList
 
-    PAGE_SIZE = 50
+    PAGE_SIZE = InboxList::PAGE_SIZE
 
     rescue_from RecordingStudioMessages::NotAuthorized, with: :handle_not_authorized
 
@@ -147,20 +148,8 @@ module RecordingStudioMessages
       )
     end
 
-    def unread_filter?
-      ActiveModel::Type::Boolean.new.cast(params[:unread])
-    end
-
-    def after_recording
-      raw = params[:after_id].presence
-      return if raw.blank?
-
-      recording = RecordingStudio::Recording.find_by(id: raw)
-      return unless mount_member?(recording)
-
-      recording
-    rescue ActiveRecord::StatementInvalid
-      nil
+    def keep_after_recording?(recording)
+      mount_member?(recording)
     end
 
     def older_href_for(page)
@@ -200,11 +189,7 @@ module RecordingStudioMessages
     end
 
     def first_ready_group
-      @group_recordings.find { |group| ready_inbox_group?(group) }
-    end
-
-    def ready_inbox_group?(group)
-      RecordingStudioMessages.latest_message_recording(group).present?
+      first_ready_group_in(@group_recordings)
     end
   end
 end

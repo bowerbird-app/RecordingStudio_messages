@@ -184,12 +184,13 @@ The dummy staff message center proves the + item, a lazy picker with **Find a pa
 
 ### Upgrading to 0.56.10
 
-Messages `0.56.10` makes the full-screen picker a two-column `Chat::Layout`, follows `return_to` then referer for back, shows Empty State on an empty center pane, filters unread with `unread=1`, keeps faces when `hide_access` is on, and registers other centers in default-layout page nav.
+Messages `0.56.10` makes the full-screen picker a two-column `Chat::Layout`, follows `return_to` then referer for back through Flatpack `ReturnTo.safe_url`, shows Empty State on an empty center pane, filters unread with `unread=1`, and registers other centers in default-layout page nav on each mount's own inbox URL.
 
 1. Install Messages `0.56.10`. There is no Messages migration.
 2. Hosts that linked at the picker as a full-page list still get that list; wide windows show the selected center beside it.
-3. `hide_access:` is unchanged. Participant avatars stay; **+ Access** stays hidden.
-4. There is no new ENV. No other host call change.
+3. `?center=` is the mount recording id (or `my_messages`). A value that is not one of the signed-in person's rows opens My Messages. Two mounts that share a registry key stay distinct. Page-nav labels use the parent recording title.
+4. The picker pane renders the selected center with `plain: true`, so host `messages_panel_right_header` / `_mobile` / `messages_panel_after` hooks do not run in `MessageCentersController`. Open the center's `message_groups` URL for those hooks.
+5. There is no new ENV. `hide_access:` is unchanged.
 
 ### Upgrading to 0.56.9
 
@@ -206,7 +207,7 @@ Messages `0.56.8` lets a mount hide Access UI without locking membership, and le
 
 1. Install Messages `0.56.8`. There is no Messages migration.
 2. Leave `hide_access` and `empty_thread` unset to keep previous screens.
-3. Pass `hide_access: [:press]` (or `true` for every key on that `Messages.to`) to hide **+ Access**. Participant avatars stay, without a link into Access. Grants, `membership_locked`, and My messages are unchanged.
+3. Pass `hide_access: [:press]` (or `true` for every key on that `Messages.to`) to hide **+ Access** / avatars. Grants, `membership_locked`, and My messages are unchanged.
 4. Pass `empty_thread: { title:, hint: }` with i18n keys or strings when the empty conversation should not use "Nothing here yet. Write the first line." Hint is optional. Put host copy in the host locales. Messages does not ship press-center empty text.
 
 ### Upgrading to 0.56.7

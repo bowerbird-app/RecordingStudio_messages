@@ -75,12 +75,7 @@ module RecordingStudioMessages
     end
 
     def return_to_path
-      candidate = params[:return_to].to_s
-      return if candidate.blank?
-      return unless candidate.start_with?("/")
-      return if candidate.start_with?("//", "/\\")
-
-      candidate
+      helpers.messages_return_to_path
     end
 
     def handle_send_error(exception)

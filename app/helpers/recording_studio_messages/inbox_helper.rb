@@ -145,9 +145,10 @@ module RecordingStudioMessages
       when "my_messages"
         my_messages_path(query)
       when "message_groups"
-        message_groups_path(messages_unread_filter_mount_query(query))
+        query = query.merge("mount_id" => query["mount_id"].presence || @mount_recording&.id)
+        message_groups_path(query)
       else
-        messages_unread_filter_request_path(query)
+        url_for(query.merge(only_path: true))
       end
     end
 
@@ -155,15 +156,6 @@ module RecordingStudioMessages
       center = query[MessageCenterHelper::CENTER_PARAM.to_s].presence || @selected_row&.key
       query = query.merge(MessageCenterHelper::CENTER_PARAM.to_s => center) if center.present?
       message_centers_path(query)
-    end
-
-    def messages_unread_filter_mount_query(query)
-      query.merge("mount_id" => query["mount_id"].presence || @mount_recording&.id)
-    end
-
-    def messages_unread_filter_request_path(query)
-      encoded = query.to_query
-      encoded.present? ? "#{request.path}?#{encoded}" : request.path
     end
 
     def messages_unread_filter_turbo_data

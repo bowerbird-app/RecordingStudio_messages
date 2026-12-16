@@ -2,7 +2,7 @@
 
 module RecordingStudioMessages
   class MessageCentersController < ApplicationController
-    PAGE_SIZE = 50
+    include InboxList
 
     def index
       if current_messages_actor.blank?
@@ -21,7 +21,7 @@ module RecordingStudioMessages
       return if @rows.blank?
 
       requested = params[MessageCenterHelper::CENTER_PARAM].to_s
-      @rows.find { |row| row.key == requested } ||
+      @rows.find { |row| row.key.to_s == requested } ||
         @rows.find { |row| row.key == Services::MessageCenters::MINE_KEY } ||
         @rows.first
     end
@@ -43,7 +43,8 @@ module RecordingStudioMessages
       @viewable_root_ids = Services::ViewableRoots.ids_for(current_messages_actor)
       page = RecordingStudioMessages.my_group_recordings(
         actor: current_messages_actor,
-        limit: PAGE_SIZE,
+        after: after_recording,
+        limit: InboxList::PAGE_SIZE,
         unread: @unread_filter
       ).to_a
       assign_pane(page, inbox: :my_messages)
@@ -54,19 +55,22 @@ module RecordingStudioMessages
       @mount_recording = mount_for_selected_center
       return if @mount_recording.blank?
 
-      page = RecordingStudioMessages.viewable_group_recordings(
+      assign_pane(mount_inbox_page, inbox: nil)
+    end
+
+    def mount_inbox_page
+      RecordingStudioMessages.viewable_group_recordings(
         actor: current_messages_actor,
         mount_recording: @mount_recording,
         unread: @unread_filter,
-        limit: PAGE_SIZE
+        after: after_recording,
+        limit: InboxList::PAGE_SIZE
       )
-      assign_pane(page, inbox: nil)
     end
 
     def assign_pane(page, inbox:)
-      @older_href = older_href_for(page)
       @group_recordings = page
-      @group_recording = first_ready_group(page, inbox: inbox)
+      @group_recording = first_ready_group_in(page, inbox: inbox)
       return if @group_recording.blank?
       return unless pane_group_authorized?
 
@@ -81,35 +85,37 @@ module RecordingStudioMessages
       )
     end
 
-    def first_ready_group(page, inbox:)
-      if inbox == :my_messages
-        inbox_page = Services::InboxPage.new(page, actor: current_messages_actor)
-        page.find { |group| inbox_page.ready?(group) }
-      else
-        page.find { |group| RecordingStudioMessages.latest_message_recording(group).present? }
-      end
-    end
-
-    def older_href_for(page)
-      return if page.length < PAGE_SIZE
-
-      query = { after_id: page.last.id }
-      query[:unread] = 1 if @unread_filter
-      query[MessageCenterHelper::CENTER_PARAM] = @selected_row&.key
-      message_centers_path(query.compact)
-    end
-
     def mount_for_selected_center
-      key = @selected_row&.key.to_s
-      return if key.blank?
+      id = @selected_row&.key.to_s
+      return if id.blank? || id == Services::MessageCenters::MINE_KEY
 
       Services::MessageCenterQuery.new(actor: current_messages_actor, root: nil).visible.find do |mount|
-        mount.recordable.key.to_s == key
+        mount.id.to_s == id
       end
     end
 
-    def unread_filter?
-      ActiveModel::Type::Boolean.new.cast(params[:unread])
+    def keep_after_recording?(recording)
+      return false unless after_group?(recording)
+
+      @inbox == :my_messages ? mine_after?(recording) : mount_after?(recording)
+    end
+
+    def after_group?(recording)
+      recording.present? && recording.recordable_type == MESSAGE_GROUP_TYPE
+    end
+
+    def mine_after?(recording)
+      RecordingStudioMessages.my_group_recordings(actor: current_messages_actor).exists?(id: recording.id)
+    end
+
+    def mount_after?(recording)
+      return false if @mount_recording.blank? || recording.parent_recording_id != @mount_recording.id
+
+      RecordingStudioAccessible.authorized?(
+        actor: current_messages_actor,
+        recording: recording,
+        role: :view
+      )
     end
   end
 end

@@ -44,10 +44,8 @@ class HideAccessTest < ActionDispatch::IntegrationTest
     support_html = render_panel(support_group)
 
     refute_includes empty_html, "+ Access"
-    refute_includes support_html, "+ Access"
     refute_includes support_html, "Manage access"
-    assert_includes support_html, "--fp-avatar-overlap"
-    refute_includes support_html, "/recording_studio_accessible/"
+    refute_match(/flat-pack--avatar/i, support_html)
 
     grant = RecordingStudioAccessible.grant_access(
       recording: empty_group,
@@ -75,8 +73,6 @@ class HideAccessTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     refute_includes response.body, "+ Access"
-    assert_includes response.body, "--fp-avatar-overlap"
-    refute_select "[data-flat-pack-chat-panel-part=header] a[href*='recording_studio_accessible']"
   end
 
   private

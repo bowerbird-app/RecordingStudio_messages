@@ -49,6 +49,25 @@ class MessagesBackTest < ActionDispatch::IntegrationTest
                   recording_studio_messages.message_centers_path
   end
 
+  test "javascript data and protocol-relative return_to values are ignored" do
+    sign_in @staff
+    %w[
+      javascript:alert(1)
+      data:text/html,phish
+      /\\evil
+      //evil.example/phish
+      http://evil.example/phish
+      https://evil.example/phish
+    ].each do |value|
+      get recording_studio_messages.my_messages_path(return_to: value)
+
+      assert_response :success
+      assert_select "nav.flat-pack-page-nav a[href=?][aria-label='Back']",
+                    recording_studio_messages.message_centers_path
+      refute_select "nav.flat-pack-page-nav a[href=?][aria-label='Back']", value
+    end
+  end
+
   test "a slash-backslash return_to is ignored" do
     sign_in @staff
     get recording_studio_messages.my_messages_path(return_to: "/\\evil"),

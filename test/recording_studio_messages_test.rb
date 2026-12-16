@@ -20,12 +20,16 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes api, ".except(:includes).reorder(created_at: :desc, id: :desc).first"
     assert_includes reads, "latest_message_recording(group_recording)"
     refute_includes reads, "message_recordings(group_recording).last"
-    assert_includes controller, "latest_message_recording(group)"
+    inbox_list_source = File.read(
+      File.expand_path("../app/controllers/recording_studio_messages/inbox_list.rb", __dir__)
+    )
+    assert_includes inbox_list_source, "latest_message_recording(group)"
     refute_includes controller, "message_recordings(group).last"
+    refute_includes inbox_list_source, "message_recordings(group).last"
     assert_includes inbox, "DISTINCT ON (recording_studio_recordings.parent_recording_id)"
     assert_includes inbox, ":root_recording"
     refute_includes centers, "parent_recording: :recordable"
-    assert_includes centers, "preload_unlabeled_parent_recordables"
+    assert_includes centers, "preload_parent_recordables"
   end
 
   def test_facade_creates_and_lists_groups_by_tag_without_an_actor
@@ -287,9 +291,14 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes routes, "patch :rename, on: :member"
     assert_includes routes, "resources :my_messages, only: %i[index show]"
     assert_includes application_controller, "include RecordingStudio::ControllerLayout"
+    inbox_list = File.read(
+      File.expand_path("../app/controllers/recording_studio_messages/inbox_list.rb", __dir__)
+    )
     assert_includes controller, "def index"
     assert_includes controller, "viewable_group_recordings"
-    assert_includes controller, "unread_filter?"
+    assert_includes controller, "include InboxList"
+    assert_includes inbox_list, "def unread_filter?"
+    assert_includes inbox_list, "PAGE_SIZE = 50"
     assert_includes controller, "older_href_for"
     assert_includes controller, "authorize_mount_parent!"
     assert_includes controller, "authorize_group!(:view)"
@@ -329,6 +338,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "def messages_list_toolbar(mount:, actor:)"
     assert_includes helper, "def messages_list_header_title(mount:, actor:)"
     assert_includes helper, "messages_unread_filter_index_path"
+    assert_includes helper, "url_for(query.merge(only_path: true))"
     assert_includes helper, "messages_engine_centers_controller?"
     assert_includes helper, "pressed: on"
     assert_includes helper, "turbo_frame: MessageCenterHelper::FRAME_ID"
@@ -350,7 +360,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     )
     assert_includes my_messages_controller, "my_group_recordings"
     assert_includes my_messages_controller, "mark_read"
-    assert_includes my_messages_controller, "unread_filter?"
+    assert_includes my_messages_controller, "include InboxList"
     refute_includes my_messages_controller, "viewable_group_recordings"
     refute_includes my_messages_controller, "authorize_mount_parent!"
     assert_includes my_messages_controller, "unless turbo_frame_request?"
@@ -388,8 +398,9 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)
     )
     assert_includes helper_source, "def messages_back_href"
-    assert_includes helper_source, "messages_safe_internal_path"
+    assert_includes helper_source, "FlatPack::ReturnTo.safe_url"
     assert_includes helper_source, "def messages_register_center_page_nav"
+    assert_includes helper_source, "messages_center_open_href"
     assert_includes helper_source, "register_page_nav"
     assert_includes helper_source, "overflow: true"
     refute_includes helper_source, "history.back"
@@ -427,8 +438,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes list_toolbar, "unread_badge"
     assert_includes message_center, "panel_frame"
     assert_includes panel_frame, "messages_message_center_panel_id"
-    assert_includes panel_frame, "FlatPack::EmptyState::Component"
-    assert_includes panel_frame, "messages_empty_center_state"
+    assert_includes panel_frame, "if local_assigns[:group_recording]"
+    assert_includes panel_frame, "empty_inbox"
     assert_includes panel_helper, "inbox.empty_unread"
     assert_includes panel_helper, "inbox.empty_hint"
     assert_includes panel, "membership_locked_for_group?"
@@ -456,14 +467,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_helper, "[data-flat-pack-chat-panel-part=header]"
     refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
     assert_includes panel, "messages_header_title_style"
-    assert_includes panel, "if !membership_locked"
-    assert_includes panel, "messages_header_people"
-    refute_includes panel, "if membership_open"
-    assert_includes panel_helper, "def messages_header_people"
-    assert_includes panel_helper, "recording_studio_accessible_avatars"
-    assert_includes panel_helper, "FlatPack::AvatarGroup::Component"
-    assert_includes panel_helper, "except(:href)"
-    assert_includes panel_helper, "def messages_empty_center_state"
+    assert_includes panel, "if membership_open"
+    assert_includes panel, "recording_studio_accessible_avatars"
     refute_includes panel, "show_access:"
     refute_includes message_center, "show_access"
     refute_includes panel_frame, "show_access"

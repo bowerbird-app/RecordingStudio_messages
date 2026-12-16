@@ -101,7 +101,7 @@ module RecordingStudioMessages
 
       def visible
         mounts = mount_scope.includes(:recordable, :parent_recording).select { |mount| show?(mount) }
-        preload_unlabeled_parent_recordables(mounts)
+        preload_parent_recordables(mounts)
         mounts
       end
 
@@ -113,19 +113,11 @@ module RecordingStudioMessages
 
       private
 
-      def preload_unlabeled_parent_recordables(mounts)
-        parents = mounts.filter_map { |mount| unlabeled_parent(mount) }
+      def preload_parent_recordables(mounts)
+        parents = mounts.filter_map(&:parent_recording)
         return if parents.empty?
 
         ActiveRecord::Associations::Preloader.new(records: parents, associations: :recordable).call
-      end
-
-      def unlabeled_parent(mount)
-        parent = mount.parent_recording
-        return if parent.blank?
-        return if entry_for(mount)&.label.present?
-
-        parent
       end
 
       def mount_scope
@@ -170,7 +162,7 @@ module RecordingStudioMessages
       def fields(mount, entry)
         parent = mount.parent_recording
         {
-          key: mount.recordable.key.to_s,
+          key: mount.id.to_s,
           label: label_for(entry, parent),
           hint: hint_for(entry, parent),
           icon: entry&.icon.presence || MessageCenters::DEFAULT_ICON,
@@ -188,10 +180,10 @@ module RecordingStudioMessages
       private
 
       def label_for(entry, parent)
-        text = call_with(entry&.label, parent).to_s.strip
-        return text if text.present?
-
-        parent_name(parent)
+        recordable = parent&.recordable
+        named(recordable, :name) || named(recordable, :title) ||
+          call_with(entry&.label, parent).to_s.strip.presence ||
+          Copy.t("message_centers.default_label")
       end
 
       def hint_for(entry, parent)

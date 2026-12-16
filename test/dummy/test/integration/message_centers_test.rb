@@ -12,8 +12,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     @owner = user("Owner")
     @stranger = user("Stranger")
     Current.actor = @owner
-    workspace = Workspace.create!(name: "Picker #{SecureRandom.hex(3)}")
-    @root = owned_root(workspace)
+    @workspace = Workspace.create!(name: "Picker #{SecureRandom.hex(3)}")
+    @root = owned_root(@workspace)
     @mount = @root.ensure_message_mount("support", actor: @owner)
     mailbox = Mailbox.create!(name: "Picker mailbox")
     mailbox_recording = RecordingStudio.record!(
@@ -57,20 +57,22 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_picker_history_back
     assert_equal modal, picker_center_rows
-    assert_equal [ "my_messages", "inbox", "support" ], picker_center_rows.map(&:first)
+    assert_equal [ "my_messages", @inbox.id.to_s, @mount.id.to_s ], picker_center_rows.map(&:first)
     assert_includes picker_center_rows[0].last, "My Messages"
     assert_includes picker_center_rows[0].last, "Personal messages"
-    assert_includes picker_center_rows[1].last, "Site mailbox"
+    assert_includes picker_center_rows[1].last, "Picker mailbox"
     assert_includes picker_center_rows[1].last, "Notes for this site"
-    assert_includes picker_center_rows[2].last, "Studio help"
-    assert_select "[data-message-centers-split] a[data-message-center=support][href=?]",
-                  recording_studio_messages.message_centers_path(center: "support")
-    assert_select "[data-message-centers-split] a[data-message-center=inbox][href=?]",
-                  recording_studio_messages.message_centers_path(center: "inbox")
+    assert_includes picker_center_rows[2].last, @workspace.name
+    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
+                  @mount.id.to_s,
+                  recording_studio_messages.message_centers_path(center: @mount.id)
+    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
+                  @inbox.id.to_s,
+                  recording_studio_messages.message_centers_path(center: @inbox.id)
     assert_select "[data-message-centers-split] a[data-message-center=my_messages][href=?]",
                   recording_studio_messages.message_centers_path(center: "my_messages")
-    assert_select "[data-message-centers-split] a[data-message-center=support] span.fp-type-pill", text: "1"
-    assert_select "[data-message-centers-split] a[data-message-center=inbox] span.fp-type-pill", count: 0
+    assert_select "[data-message-centers-split] a[data-message-center=?] span.fp-type-pill", @mount.id.to_s, text: "1"
+    assert_select "[data-message-centers-split] a[data-message-center=?] span.fp-type-pill", @inbox.id.to_s, count: 0
     assert_select "[data-message-centers-split] a[data-message-center=my_messages] span.fp-type-pill", count: 0
     assert_rendered_heroicon "lifebuoy"
     assert_rendered_heroicon "inbox"
@@ -92,7 +94,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal [ "my_messages" ], picker_center_rows.map(&:first)
-    refute_includes response.body, "Studio help"
+    refute_includes response.body, @workspace.name
 
     get "/dummy/empty_message_centers"
 
@@ -171,8 +173,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-split] a[data-message-center=inbox][aria-current=page]", count: 0
     assert_select "[data-message-centers-split] a[data-message-center=my_messages][data-turbo-frame=?][data-turbo-action=advance]",
                   RecordingStudioMessages::MessageCenterHelper::FRAME_ID
-    assert_select "[data-message-centers-split] a[data-message-center=inbox][href=?]",
-                  recording_studio_messages.message_centers_path(center: "inbox")
+    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
+                  @inbox.id.to_s,
+                  recording_studio_messages.message_centers_path(center: @inbox.id)
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
     refute_select "[data-message-centers-stack]"
     assert_select "[data-controller='flat-pack--chat-layout']"
@@ -182,10 +185,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
   test "selecting another center swaps the pane and the selected row" do
     sign_in @owner
-    get recording_studio_messages.message_centers_path(center: "inbox")
+    get recording_studio_messages.message_centers_path(center: @inbox.id)
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=inbox][aria-current=page]"
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @inbox.id.to_s
     assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
     assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID} [data-message-centers-pane]"
     refute_select "[data-message-centers-pane]", text: /Needs a reply/
@@ -193,10 +196,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "[data-message-centers-pane] textarea[name='message[body]']"
     refute_select "[data-message-centers-pane] .fp-inline-edit"
 
-    get recording_studio_messages.message_centers_path(center: "support")
+    get recording_studio_messages.message_centers_path(center: @mount.id)
 
     assert_response :success
-    assert_select "[data-message-centers-split] a[data-message-center=support][aria-current=page]"
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
   end
 
@@ -218,7 +221,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane] a[aria-label=?][aria-pressed=true][aria-current=page]", "Show all"
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
 
-    get recording_studio_messages.message_centers_path(center: "inbox", unread: 1)
+    get recording_studio_messages.message_centers_path(center: @inbox.id, unread: 1)
 
     assert_response :success
     assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No unread messages right now"
@@ -230,14 +233,20 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select ".fp-button-group-menu a[href=?]", "/inbox", text: "Site mailbox"
-    assert_select ".fp-button-group-menu a[href=?]", "/staff/message_center", text: "Studio help"
+    assert_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_groups_path(mount_id: @inbox.id),
+                  text: "Picker mailbox"
+    assert_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  text: @workspace.name
     refute_select ".fp-button-group-menu a", text: "My Messages"
 
     get recording_studio_messages.my_messages_path
 
     assert_response :success
-    assert_select ".fp-button-group-menu a[href=?]", "/staff/message_center", text: "Studio help"
+    assert_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  text: @workspace.name
     refute_select ".fp-button-group-menu a", text: "My Messages"
 
     get recording_studio_messages.message_groups_path(mount_id: @mount.id)
@@ -246,7 +255,68 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select ".fp-button-group-menu a[href=?]",
                   "/recording_studio_messages/my_messages",
                   text: "My Messages"
-    refute_select ".fp-button-group-menu a[href=?]", "/staff/message_center", text: "Studio help"
+    refute_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  text: @workspace.name
+  end
+
+  test "two mounts that share a registry key stay distinct" do
+    other_workspace = Workspace.create!(name: "Second press #{SecureRandom.hex(3)}")
+    other_root = owned_root(other_workspace)
+    other_mount = other_root.ensure_message_mount("support", actor: @owner)
+    sign_in @owner
+
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
+                  @mount.id.to_s,
+                  recording_studio_messages.message_centers_path(center: @mount.id)
+    assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
+                  other_mount.id.to_s,
+                  recording_studio_messages.message_centers_path(center: other_mount.id)
+    assert_select "[data-message-centers-split] a[data-message-center=support]", count: 0
+    assert_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  text: @workspace.name
+    assert_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_groups_path(mount_id: other_mount.id),
+                  text: other_workspace.name
+
+    get recording_studio_messages.message_centers_path(center: other_mount.id)
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", other_mount.id.to_s
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s, count: 0
+  end
+
+  test "a forged center param falls back to My Messages" do
+    sign_in @owner
+
+    get recording_studio_messages.message_centers_path(center: "messages")
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]"
+    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+
+    get recording_studio_messages.message_centers_path(center: "support")
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]"
+  end
+
+  test "the picker pane does not run host panel header hooks" do
+    sign_in @owner
+
+    get recording_studio_messages.message_centers_path(center: @mount.id)
+
+    assert_response :success
+    assert_select "#dummy-thread-status", count: 0
+
+    get recording_studio_messages.message_groups_path(mount_id: @mount.id)
+
+    assert_response :success
+    assert_select "#dummy-thread-status"
   end
 
   def center_rows
