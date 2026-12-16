@@ -18,12 +18,14 @@ class InboxWidgetFrameTest < ApplicationSystemTestCase
     Warden.test_reset!
   end
 
-  test "see all from a framed dashboard widget opens the messages page" do
+  test "the card title from a framed dashboard widget opens the messages page" do
     visit dummy_inbox_widget_path
 
     frame = find("turbo-frame#recording_studio_dashboard_home_press_center_messages")
-    link = frame.find_link("See all")
+    assert_no_text "See all"
+    link = frame.find_link("Press center messages")
     assert_equal "_top", link["data-turbo-frame"]
+    assert_equal recording_studio_messages.message_groups_path(mount_id: @mount.id), URI(link[:href]).request_uri
 
     link.click
 

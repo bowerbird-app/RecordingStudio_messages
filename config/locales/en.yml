@@ -42,7 +42,6 @@ en:
         title_pair: "%{a} x %{b}"
         title_more: "%{a}, %{b} +%{count}"
       inbox_card:
-        see_all: See all
         unread:
           one: "%{count} unread"
           other: "%{count} unread"

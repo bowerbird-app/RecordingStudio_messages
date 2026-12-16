@@ -9,21 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.56.10] - 2026-12-16
 
-The full-screen message centers page is a two-column desktop layout, Messages page-nav back follows the previous page through Flatpack `ReturnTo.safe_url`, an empty center pane is Empty State only, unread-only follows `unread=1`, and other centers sit in the default-layout page-nav group on each mount's picker URL (`/message_centers?center=`).
+Inbox dashboard cards use the title as the inbox link. The See all footer is gone.
 
 ### Changed
 
-- `GET /message_centers` keeps the existing header. The centers column is the v0.56.9 Flatpack `List` (icon, title, hint, unread badge), outside the chat card, in a Flatpack `Grid` `cols: 2`. Only the selected center's threads and pane sit in `Chat::Layout`. My Messages is selected until `?center=` names another row. Switching centers uses a Turbo Frame and `turbo_action: advance`. A forged or unknown `center` falls back to My Messages. Below `md` the grid stacks list then pane. The centers list, the thread list, and the pane each sit in a Flatpack `Card` `padding: :lg` (`border: :none`, `shadow: :none`, `background: :none`) so copy is not flush to those column edges. List, Chat::Layout, and Chat::Panel have no horizontal padding prop.
-- My Messages and a mount inbox no longer hard-code page-nav back to the picker. Back uses Flatpack `ReturnTo.safe_url` on `return_to`, then on the referer, then the picker. The picker page still uses history back. Close-X is unchanged.
-- An empty message center (no threads, unread filter with no matches, or no selected conversation) is one Flatpack Empty State from `_empty_inbox` in the chat card. There is no thread-list column, thread title, inline-edit, or composer. When the empty list is the unread filter, the existing unread toggle stays in the chat card header so it can be turned off. My Messages and a mount without `empty_thread:` use `inbox.empty` / `inbox.empty_unread`. A mount that sets `empty_thread:` keeps that title and hint. Opening a conversation, including a Turbo Frame click, still renders the panel.
-- The unread bell toggles `?unread=1` on the current page. A thread show URL stays on that thread. The picker keeps `center` and `thread` and still targets `turbo-frame#messages-message-centers`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. An empty filter uses `inbox.empty_unread`.
-- Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` (`overflow: true`) using `message_centers_path(center:)` (the picker pane). Labels use the parent recording title. The current center is left out. That path keeps `plain: true`, so a host hook on `message_groups` (for example Support ticket controls) does not run from More.
-- The picker pane passes `plain: true` so host panel header/after hooks do not run inside `MessageCentersController`. It still passes `show_people: true` so inherited faces stay in the header.
-- Thread header faces come from one Accessible avatar group (Accessible `0.69.1`) with `scope: :all`, so inherited grants on the mount or parent still show. Managers get `recording_studio_accessible_avatars` (faces plus manage). Viewers, and any `hide_access` mount, get `recording_studio_accessible_viewer_avatars`. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
+- Every inbox card (`InboxCard`, including press-center dashboard widgets) links the card title to the full inbox. The link uses `FlatPack::Link` inside `FlatPack::Heading` in the card header, with `data-turbo-frame="_top"`. There is no See all footer.
 
 ### Upgrade notes
 
-Bump to **0.56.10**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list, now beside the selected center and not inside the chat card. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and the split list use `/message_centers?center=`. Hosts that passed `hide_access:` keep that option; faces still show for viewers, including inherited access.
+Bump to **0.56.10**. There is no Messages migration. Hosts that restyle the See all footer should restyle the title link instead. Remove unused `inbox_card.see_all` locale keys. No host call change. No new ENV.
 
 ## [0.56.9] - 2026-12-15
 

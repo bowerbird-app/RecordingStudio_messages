@@ -184,13 +184,11 @@ The dummy staff message center proves the + item, a lazy picker with **Find a pa
 
 ### Upgrading to 0.56.10
 
-Messages `0.56.10` makes the full-screen picker a two-column `Grid` with the v0.56.9 centers `List` outside the chat card and `Chat::Layout` only around threads and the pane, follows `return_to` then referer for back through Flatpack `ReturnTo.safe_url`, shows one Empty State in the chat card when a center is empty or unread-only matches nothing (no thread-list column; the unread toggle stays when the filter caused the empty list), insets the centers list, thread list, and pane with Flatpack `Card` `padding: :lg`, filters unread with `unread=1`, and registers other centers in default-layout page nav on `/message_centers?center=`. Thread faces use one Accessible avatar group with `scope: :all`, so inherited grants still show. Managers get `recording_studio_accessible_avatars` (faces plus manage). Everyone else, and `hide_access` mounts, get `recording_studio_accessible_viewer_avatars`. `hide_access` hides **+ Access**, not the faces. Full-page thread show passes `show_people: true`.
+Messages `0.56.10` turns the inbox card title into the inbox link and removes See all.
 
-1. Install Messages `0.56.10`. There is no Messages migration. Pin Accessible `0.69.1`.
-2. Hosts that linked at the picker as a full-page list still get that list; wide windows show the selected center beside it.
-3. `?center=` is the mount recording id (or `my_messages`). A value that is not one of the signed-in person's rows opens My Messages. Two mounts that share a registry key stay distinct. Page-nav labels use the parent recording title. More-menu links use that same picker URL, not `message_groups_path`.
-4. The picker pane renders the selected center with `plain: true`, so host `messages_panel_right_header` / `_mobile` / `messages_panel_after` hooks do not run in `MessageCentersController`. Open the center's `message_groups` URL for those hooks.
-5. There is no new ENV. Hosts that passed `hide_access:` keep that option; faces still show for viewers.
+1. Install Messages `0.56.10`. There is no Messages migration.
+2. The title uses `FlatPack::Link` with `data-turbo-frame="_top"`, the same href See all used. The footer is gone.
+3. Drop unused `inbox_card.see_all` locale keys. No host call change. No new ENV.
 
 ### Upgrading to 0.56.9
 
@@ -1355,7 +1353,7 @@ messages_inbox_card(title: "Team inbox", actor: current_actor, mount: mount)
 
 `RecordingStudioMessages::InboxCard.new` takes the same keywords. Pass `title:` and either `mine: true` or `mount:`. `limit:` defaults to 3.
 
-`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: the title, an unread badge when the count is above zero, those rows from `messages_inbox_rows` and `InboxPage`, and a link to the full inbox. `mine: true` links to My messages. `mount:` links to that mount's conversation index. A row on the card opens that conversation as a full page (`data-turbo-frame="_top"`). See all uses that same full-page frame. The same rows inside My messages and a message center keep their in-place links. The unread badge uses `unread_count` for `mine: true` and the unread list for a mount. A group with no messages is not a row and is not part of that count.
+`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: a linked title, an unread badge when the count is above zero, and those rows from `messages_inbox_rows` and `InboxPage`. `mine: true` links the title to My messages. `mount:` links it to that mount's conversation index. The title and each row open as a full page (`data-turbo-frame="_top"`). The same rows inside My messages and a message center keep their in-place links. The unread badge uses `unread_count` for `mine: true` and the unread list for a mount. A group with no messages is not a row and is not part of that count.
 
 `mine: true` means direct grants. On a mount using `access: :members`, team members also hold direct grants, so the same thread can appear in both a `mine` card and that mount's card. Hosts that want a clean split use `access: :inherited` on the shared inbox mount.
 
