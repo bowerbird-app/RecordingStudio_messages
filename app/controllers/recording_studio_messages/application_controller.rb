@@ -9,6 +9,7 @@ module RecordingStudioMessages
     helper RecordingStudioMessages::PanelHelper
     helper RecordingStudioMessages::InboxHelper
     helper RecordingStudioMessages::MessageCenterHelper
+    helper RecordingStudioMessages::MessageCenterPageNavHelper
 
     helper_method :current_messages_actor
 

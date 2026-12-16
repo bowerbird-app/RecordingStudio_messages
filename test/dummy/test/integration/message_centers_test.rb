@@ -457,7 +457,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select ".fp-button-group-menu a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
-    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
+    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']",
+                  count: 1
     assert_includes response.body, "preventDefault"
     refute_includes response.body, "host-body-end-modal-slot"
   end

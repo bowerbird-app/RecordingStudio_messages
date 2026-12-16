@@ -402,12 +402,16 @@ class RecordingStudioMessagesTest < Minitest::Test
     helper_source = File.read(
       File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)
     )
+    page_nav_helper_source = File.read(
+      File.expand_path("../app/helpers/recording_studio_messages/message_center_page_nav_helper.rb", __dir__)
+    )
     assert_includes helper_source, "def messages_back_href"
     assert_includes helper_source, "def messages_register_center_page_nav"
     assert_includes helper_source, "messages_center_open_href"
     assert_includes helper_source, "register_page_nav"
-    assert_includes helper_source, "messages_page_nav_picker?"
-    assert_includes helper_source, "message_center_picker: \"true\""
+    assert_includes helper_source, "include MessageCenterPageNavHelper"
+    assert_includes page_nav_helper_source, "messages_page_nav_picker?"
+    assert_includes page_nav_helper_source, "message_center_picker: \"true\""
     refute_includes helper_source, "overflow: true"
     refute_includes helper_source, "history.back"
     my_messages_stream = File.read(
