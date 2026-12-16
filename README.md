@@ -182,11 +182,11 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
-### Upgrading to 0.56.11
+### Upgrading to 0.56.10
 
-Messages `0.56.11` turns the inbox card title into the inbox link and removes See all.
+Messages `0.56.10` turns the inbox card title into the inbox link and removes See all.
 
-1. Install Messages `0.56.11`. There is no Messages migration.
+1. Install Messages `0.56.10`. There is no Messages migration.
 2. The title uses `FlatPack::Link` with `data-turbo-frame="_top"`, the same href See all used. The footer is gone.
 3. Drop unused `inbox_card.see_all` locale keys. No host call change. No new ENV.
 
