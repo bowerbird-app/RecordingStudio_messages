@@ -5,6 +5,7 @@ module RecordingStudioMessages
     MODAL_ID = "recording-studio-messages-message-centers"
     FRAME_ID = "messages-message-centers"
     CENTER_PARAM = :center
+    THREAD_PARAM = :thread
 
     def message_center_picker(label: nil, root: nil, actor: nil)
       render "recording_studio_messages/message_centers/picker",

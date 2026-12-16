@@ -3,6 +3,7 @@
 module RecordingStudioMessages
   class MessageCentersController < ApplicationController
     include InboxList
+    include CenterThread
 
     def index
       if current_messages_actor.blank?
@@ -65,23 +66,6 @@ module RecordingStudioMessages
         unread: @unread_filter,
         after: after_recording,
         limit: InboxList::PAGE_SIZE
-      )
-    end
-
-    def assign_pane(page, inbox:)
-      @group_recordings = page
-      @group_recording = first_ready_group_in(page, inbox: inbox)
-      return if @group_recording.blank?
-      return unless pane_group_authorized?
-
-      @message_recordings = RecordingStudioMessages.message_recordings(@group_recording)
-    end
-
-    def pane_group_authorized?
-      RecordingStudioAccessible.authorized?(
-        actor: current_messages_actor,
-        recording: @group_recording,
-        role: :view
       )
     end
 

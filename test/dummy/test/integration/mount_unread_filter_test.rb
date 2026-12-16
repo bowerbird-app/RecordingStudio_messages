@@ -52,6 +52,33 @@ class MountUnreadFilterTest < ActionDispatch::IntegrationTest
     refute_select "a[aria-label=?][href*='after_id']", "Show unread only"
   end
 
+  test "unread filter on a thread show page keeps that thread" do
+    Current.actor = @staff
+    open = seeded_unread_conversation("Stay open")
+    still_unread = seeded_unread_conversation("Still unread")
+    already_read = seeded_unread_conversation("Already seen")
+    RecordingStudioMessages.mark_read(group_recording: already_read, actor: @staff)
+
+    sign_in @staff
+    get recording_studio_messages.message_group_path(open)
+
+    assert_response :success
+    href = recording_studio_messages.message_group_path(open, unread: 1)
+    assert_select "a[aria-label=?][href=?]", "Show unread only", href
+    refute_select "a[aria-label=?][href=?]",
+                  "Show unread only",
+                  recording_studio_messages.message_groups_path(mount_id: @mount.id, unread: 1)
+
+    get href
+
+    assert_response :success
+    assert_includes response.body, "Stay open"
+    assert_select "textarea[name='message[body]']"
+    assert_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Stay open/
+    assert_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Still unread/
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Already seen/
+  end
+
   test "full html show keeps the unread param on the list toggle" do
     Current.actor = @staff
     unread = seeded_unread_conversation("Open unread")

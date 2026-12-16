@@ -259,7 +259,11 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   RecordingStudioMessages::MessageCenterHelper::FRAME_ID
     assert_select "[data-message-centers-pane] a[aria-label=?][href=?]",
                   "Show unread only",
-                  recording_studio_messages.message_centers_path(center: "my_messages", unread: 1)
+                  recording_studio_messages.message_centers_path(
+                    center: "my_messages",
+                    unread: 1,
+                    thread: @group.id
+                  )
 
     get recording_studio_messages.message_centers_path(center: "my_messages", unread: 1)
 
@@ -272,6 +276,36 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No unread messages right now"
     refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+  end
+
+  test "unread filter on the centers page keeps the selected thread" do
+    read = conversation("Already seen")
+    RecordingStudioMessages.mark_read(group_recording: read, actor: @owner)
+    still_unread = conversation("Still waiting", from: user("Later"))
+
+    sign_in @owner
+    get recording_studio_messages.message_centers_path(center: @mount.id, thread: @group.id)
+
+    assert_response :success
+    href = recording_studio_messages.message_centers_path(
+      center: @mount.id,
+      unread: 1,
+      thread: @group.id
+    )
+    assert_select "[data-message-centers-pane] a[aria-label=?][href=?][data-turbo-frame=?]",
+                  "Show unread only",
+                  href,
+                  RecordingStudioMessages::MessageCenterHelper::FRAME_ID
+
+    get href
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] .flat-pack--chat-panel", text: /Needs a reply/
+    assert_select "[data-message-centers-pane] textarea[name='message[body]']"
+    assert_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Needs a reply/
+    assert_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Still waiting/
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]", text: /Already seen/
+    assert_select "[data-message-centers-pane] a[aria-label=?][href*='thread=#{@group.id}']", "Show all"
   end
 
   test "page nav lists the other centers and omits the current one" do
@@ -423,6 +457,18 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
       confirmed_at: Time.current,
       name: name
     )
+  end
+
+  def conversation(title, from: @owner)
+    group = RecordingStudioMessages.create_group(@mount, title: title, actor: @owner)
+    grant!(group, from, :edit) if from != @owner
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "#{title} body",
+      actor: from,
+      notify: false
+    )
+    group
   end
 
   def grant!(recording, actor, role)
