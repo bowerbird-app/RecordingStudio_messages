@@ -2,10 +2,12 @@
 
 require "test_helper"
 require "devise/test/integration_helpers"
+require "recording_studio_api/test_helpers"
 require_relative "../support/user_oauth_tokens"
 
 class MessagesApiTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include RecordingStudioApi::TestHelpers
   include UserOauthTokens
 
   BASE = "/recording_studio_api/api/v1"
@@ -345,6 +347,22 @@ class MessagesApiTest < ActionDispatch::IntegrationTest
     shared = call(:get, "/shared_support/conversations", @editor_token)
     assert_response :unprocessable_entity, response.body
     assert_includes shared.fetch("error").fetch("message"), "Mount key support matches"
+  end
+
+  test "show responses match the typed output schema" do
+    message = RecordingStudioMessages.message_recordings(@group).last
+
+    call(:get, "/messages/#{message.id}", @editor_token)
+    assert_response :success
+    assert_output_schema(RecordingStudioMessages::MESSAGE_TYPE, :show)
+
+    call(:get, "/message_groups/#{@group.id}", @editor_token)
+    assert_response :success
+    assert_output_schema(RecordingStudioMessages::MESSAGE_GROUP_TYPE, :show)
+
+    call(:get, "/message_mounts/#{@mount.id}", @editor_token)
+    assert_response :success
+    assert_output_schema(RecordingStudioMessages::MESSAGE_MOUNT_TYPE, :show)
   end
 
   test "placed endpoints replace the blanket registration" do

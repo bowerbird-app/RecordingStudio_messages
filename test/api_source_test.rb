@@ -18,6 +18,26 @@ class ApiSourceTest < Minitest::Test
     refute RecordingStudioApi.registered_endpoint(:messages_send_message)
   end
 
+  def test_message_types_declare_typed_output_keys
+    declarations = {
+      RecordingStudioMessages::MESSAGE_TYPE => { body: { type: "string", nullable: true } },
+      RecordingStudioMessages::MESSAGE_GROUP_TYPE => { title: { type: "string", nullable: true } },
+      RecordingStudioMessages::MESSAGE_MOUNT_TYPE => { key: { type: "string" } }
+    }
+
+    declarations.each do |type, output_keys|
+      assert_equal output_keys, RecordingStudioMessages::Api::Types.type_specs.fetch(type).fetch(:output_keys), type
+    end
+
+    place_support(unique_at)
+
+    declarations.each do |type, output_keys|
+      registration = RecordingStudioApi.recordable_registration_for(type)
+      assert_equal output_keys.keys.map(&:to_s), registration.output_keys, type
+      assert_equal output_keys.transform_keys(&:to_s), registration.output_schema, type
+    end
+  end
+
   def test_place_registers_message_types_as_show_only
     at = unique_at
     place_support(at)
