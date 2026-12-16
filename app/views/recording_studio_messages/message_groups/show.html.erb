@@ -2,7 +2,8 @@
   <%= render "recording_studio_messages/message_groups/panel_frame",
              group_recording: @group_recording,
              message_recordings: @message_recordings,
-             current_actor: current_messages_actor %>
+             current_actor: current_messages_actor,
+             open_thread: true %>
 <% else %>
   <% content_for :title, messages_group_title(@group_recording) %>
   <% content_for :head do %>
@@ -28,5 +29,6 @@
              current_actor: current_messages_actor,
              mount_recording: @mount_recording,
              unread_filter: @unread_filter,
-             older_href: @older_href %>
+             older_href: @older_href,
+             open_thread: true %>
 <% end %>

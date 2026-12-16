@@ -1,8 +1,11 @@
 <%= turbo_frame_tag messages_message_center_panel_id, class: "block h-full min-h-0" do %>
-  <% if local_assigns[:group_recording] %>
+  <% group_recording = local_assigns[:group_recording] %>
+  <% message_recordings = Array(local_assigns[:message_recordings]) %>
+  <% open_thread = local_assigns[:open_thread] || message_recordings.any? %>
+  <% if group_recording && open_thread %>
     <%= render "recording_studio_messages/message_groups/panel",
-               group_recording: local_assigns[:group_recording],
-               message_recordings: local_assigns[:message_recordings],
+               group_recording: group_recording,
+               message_recordings: message_recordings,
                current_actor: local_assigns.fetch(:current_actor),
                form_url: local_assigns[:form_url],
                return_to: local_assigns[:return_to],
@@ -10,16 +13,15 @@
                plain: local_assigns[:plain],
                show_people: local_assigns.fetch(:show_people, true) %>
   <% else %>
-    <% if local_assigns[:inbox] == :my_messages %>
-      <% unread_only = ActiveModel::Type::Boolean.new.cast(local_assigns[:unread_filter]) %>
-      <%= render FlatPack::EmptyState::Component.new(
-            title: messages_t(unread_only ? "inbox.empty_unread" : "inbox.empty"),
-            description: messages_t("inbox.empty_hint")
-          ) %>
-    <% else %>
-      <%= render FlatPack::Chat::SystemMessage::Component.new do %>
-        <%= messages_t("inbox.empty_panel") %>
-      <% end %>
-    <% end %>
+    <% empty = messages_empty_center_state(
+         inbox: local_assigns[:inbox],
+         unread_filter: local_assigns[:unread_filter],
+         group_recording: group_recording,
+         mount_recording: local_assigns[:mount_recording]
+       ) %>
+    <%= render FlatPack::EmptyState::Component.new(
+          title: empty[:title],
+          description: empty[:description]
+        ) %>
   <% end %>
 <% end %>

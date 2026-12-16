@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.10] - 2026-12-16
+
+The full-screen message centers page is a two-column desktop layout, Messages page-nav back follows the previous page, an empty center pane is Empty State only, unread-only follows `unread=1`, `hide_access` keeps participant avatars, and other centers sit in the default-layout page-nav group.
+
+### Changed
+
+- `GET /message_centers` keeps the existing header. Flatpack `Chat::Layout` `:split` at `md` puts the center list in a 340px sidebar and the selected center (My Messages by default) in the panel, through the existing message-center partial. Switching centers uses a Turbo Frame and `turbo_action: advance` with a `center` query param. Below `md` the same layout stacks list then pane.
+- My Messages and a mount inbox no longer hard-code page-nav back to the picker. Back uses a same-origin `return_to`, then a same-origin referer, then the picker. Off-site referers and unsafe `return_to` values (`//`, `/\\`) are ignored. The picker page still uses history back. Close-X is unchanged.
+- An empty message center pane (no ready conversation) is Flatpack Empty State. It does not draw a thread title, inline-edit, or composer. Opening a named empty conversation still keeps the composer so someone can write the first line.
+- The unread bell toggles `?unread=1`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. On the two-column picker the href stays on `/message_centers` with `center` and `unread`, inside `turbo-frame#messages-message-centers`. An empty filter uses `inbox.empty_unread`.
+- `hide_access` still hides **+ Access**. Participant avatars stay in the thread header and do not open Access.
+- Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` (`overflow: true`). Recording Studio default layout draws that bucket as the top-right button group. The current center is left out.
+
+### Upgrade notes
+
+Bump to **0.56.10**. There is no Messages migration. No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list; desktop browsers see the selected center beside it. `hide_access:` is unchanged; hosts that passed it keep that option.
+
 ## [0.56.9] - 2026-12-15
 
 An empty conversation uses the same Flatpack Empty State as My messages.
@@ -1986,7 +2003,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.10...HEAD
+[0.56.10]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.9...v0.56.10
 [0.56.9]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.8...v0.56.9
 [0.56.8]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.7...v0.56.8
 [0.56.7]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.6...v0.56.7

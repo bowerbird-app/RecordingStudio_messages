@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.9", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.10", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -329,6 +329,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "def messages_list_toolbar(mount:, actor:)"
     assert_includes helper, "def messages_list_header_title(mount:, actor:)"
     assert_includes helper, "messages_unread_filter_index_path"
+    assert_includes helper, "messages_engine_centers_controller?"
+    assert_includes helper, "pressed: on"
+    assert_includes helper, "turbo_frame: MessageCenterHelper::FRAME_ID"
     assert_includes helper, 'icon: "bell-alert"'
     refute_includes helper, "funnel"
     refute_includes helper, "unread_count:"
@@ -366,11 +369,30 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/views/recording_studio_messages/public_contacts/_step.html.erb", __dir__)
     )
     refute_includes my_messages_index, "anchor_href"
+    assert_includes my_messages_index, "back_href: messages_back_href"
+    assert_includes my_messages_index, "messages_register_center_page_nav"
     refute_includes my_messages_show, "anchor_href"
     refute_includes message_centers_index, "anchor_href"
     refute_includes public_contact_step, "anchor_href"
     assert_includes message_centers_index, "fallback_url: origin.presence || main_app.root_path"
     assert_includes message_centers_index, 'tooltip: messages_t("page_nav.back")'
+    assert_includes message_centers_index, "turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID"
+    assert_includes message_centers_index, "message_centers_split: true"
+    assert_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
+    assert_includes message_centers_index, "split_breakpoint: :md"
+    assert_includes message_centers_index, 'sidebar_width: "340px"'
+    refute_includes message_centers_index, "data-message-centers-stack"
+    refute_includes message_centers_index, "grid-cols-[340px_minmax(0,1fr)]"
+    assert_includes message_centers_index, "messages_register_center_page_nav"
+    helper_source = File.read(
+      File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)
+    )
+    assert_includes helper_source, "def messages_back_href"
+    assert_includes helper_source, "messages_safe_internal_path"
+    assert_includes helper_source, "def messages_register_center_page_nav"
+    assert_includes helper_source, "register_page_nav"
+    assert_includes helper_source, "overflow: true"
+    refute_includes helper_source, "history.back"
     my_messages_stream = File.read(
       File.expand_path("../app/views/recording_studio_messages/my_messages/show.turbo_stream.erb", __dir__)
     )
@@ -406,8 +428,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_center, "panel_frame"
     assert_includes panel_frame, "messages_message_center_panel_id"
     assert_includes panel_frame, "FlatPack::EmptyState::Component"
-    assert_includes panel_frame, "inbox.empty_unread"
-    assert_includes panel_frame, "inbox.empty_hint"
+    assert_includes panel_frame, "messages_empty_center_state"
+    assert_includes panel_helper, "inbox.empty_unread"
+    assert_includes panel_helper, "inbox.empty_hint"
     assert_includes panel, "membership_locked_for_group?"
     assert_includes panel, "hide_access_for_group?"
     assert_includes panel, "messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)"
@@ -433,8 +456,14 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_helper, "[data-flat-pack-chat-panel-part=header]"
     refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
     assert_includes panel, "messages_header_title_style"
-    assert_includes panel, "if membership_open"
-    assert_includes panel, "recording_studio_accessible_avatars"
+    assert_includes panel, "if !membership_locked"
+    assert_includes panel, "messages_header_people"
+    refute_includes panel, "if membership_open"
+    assert_includes panel_helper, "def messages_header_people"
+    assert_includes panel_helper, "recording_studio_accessible_avatars"
+    assert_includes panel_helper, "FlatPack::AvatarGroup::Component"
+    assert_includes panel_helper, "except(:href)"
+    assert_includes panel_helper, "def messages_empty_center_state"
     refute_includes panel, "show_access:"
     refute_includes message_center, "show_access"
     refute_includes panel_frame, "show_access"
@@ -445,8 +474,11 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes index, "show_access"
     assert_includes index, "content_for :title"
     assert_includes index, "flat_pack_page_nav("
-    assert_includes index, "back_href: message_centers_path"
-    assert_includes index, "RecordingStudioMessages.message_center_title"
+    assert_includes index, "back_href: messages_back_href"
+    assert_includes index, 'back_tooltip: messages_t("page_nav.back")'
+    refute_includes index, "back_href: message_centers_path"
+    assert_includes index, "messages_register_center_page_nav"
+    refute_includes index, "RecordingStudioMessages.message_center_title"
     refute_includes index, "anchor_href"
     refute_includes show, "anchor_href"
     refute_includes index, "recording_studio_page_nav"

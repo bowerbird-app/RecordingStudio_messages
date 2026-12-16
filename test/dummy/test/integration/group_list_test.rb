@@ -109,7 +109,7 @@ class GroupListTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Did the press stills land?"
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
-                  "Messages"
+                  "Back"
     assert_select "nav.flat-pack-page-nav a[aria-label='Close']", count: 0
 
     get recording_studio_messages.message_groups_path(mount_id: mount.id, return_to: "/")

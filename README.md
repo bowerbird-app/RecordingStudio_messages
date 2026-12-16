@@ -46,7 +46,7 @@ RecordingStudioMessages.register_message_center(
 
 `RecordingStudioMessages.message_centers(actor:, root: nil, inbox_path:, mine_path:)` returns the rows. The picker passes the gem inbox and My Messages paths. Pass those when you call the query yourself, so an unregistered mount and My Messages have links. `RecordingStudioMessages.unread_count(actor:, mount_recording:)` counts unread conversations on one mount. `unread_count(actor:)` is still the My Messages total, before the picker removes double counts.
 
-Set `message_center_title`, `message_center_trigger`, `message_center_mine_label`, `message_center_mine_hint`, or `message_center_empty` on the configuration when the default copy should change. Those `config.message_center_*` strings are locale-insensitive. The same text is used in every language. Leave them unset and translate `recording_studio.messages.message_centers.*` in YAML. A signed-out visit to `/message_centers` redirects away. An empty list renders the empty line and does not raise. On that page the back control uses history, with the host root as the fallback, and the tooltip is Back. The close X appears only when the page is opened with `return_to`.
+Set `message_center_title`, `message_center_trigger`, `message_center_mine_label`, `message_center_mine_hint`, or `message_center_empty` on the configuration when the default copy should change. Those `config.message_center_*` strings are locale-insensitive. The same text is used in every language. Leave them unset and translate `recording_studio.messages.message_centers.*` in YAML. A signed-out visit to `/message_centers` redirects away. An empty list renders the empty line and does not raise. On that page the back control uses history, with the host root as the fallback, and the tooltip is Back. The close X appears only when the page is opened with `return_to`. On a wide window the same page is Flatpack `Chat::Layout` `:split` at `md`: a 340px center list and the selected center, with My Messages selected until `?center=` names another row. Refresh and in-app back keep that query. The unread bell on that pane toggles `?unread=1` and stays inside the split frame. Below `md` the layout stacks list then pane. My Messages and a mount inbox back to a same-origin `return_to` or referer, and to this picker only when neither is present. An empty selected center is Flatpack Empty State, with no thread title or composer. Those screens also register the other centers with `register_page_nav` so default layout can draw them in the top-right group.
 
 ## Group names
 
@@ -182,6 +182,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.10
+
+Messages `0.56.10` makes the full-screen picker a two-column `Chat::Layout`, follows `return_to` then referer for back, shows Empty State on an empty center pane, filters unread with `unread=1`, keeps faces when `hide_access` is on, and registers other centers in default-layout page nav.
+
+1. Install Messages `0.56.10`. There is no Messages migration.
+2. Hosts that linked at the picker as a full-page list still get that list; wide windows show the selected center beside it.
+3. `hide_access:` is unchanged. Participant avatars stay; **+ Access** stays hidden.
+4. There is no new ENV. No other host call change.
+
 ### Upgrading to 0.56.9
 
 Messages `0.56.9` shows Flatpack Empty State on an empty conversation, the same component as an empty My messages list.
@@ -197,7 +206,7 @@ Messages `0.56.8` lets a mount hide Access UI without locking membership, and le
 
 1. Install Messages `0.56.8`. There is no Messages migration.
 2. Leave `hide_access` and `empty_thread` unset to keep previous screens.
-3. Pass `hide_access: [:press]` (or `true` for every key on that `Messages.to`) to hide **+ Access** / avatars. Grants, `membership_locked`, and My messages are unchanged.
+3. Pass `hide_access: [:press]` (or `true` for every key on that `Messages.to`) to hide **+ Access**. Participant avatars stay, without a link into Access. Grants, `membership_locked`, and My messages are unchanged.
 4. Pass `empty_thread: { title:, hint: }` with i18n keys or strings when the empty conversation should not use "Nothing here yet. Write the first line." Hint is optional. Put host copy in the host locales. Messages does not ship press-center empty text.
 
 ### Upgrading to 0.56.7
@@ -1554,7 +1563,7 @@ form
 
 The pending row expires 24 hours after `begin`. An expired row does not send. Once the conversation exists, the body is cleared and `message_group_id` is set in the same write as the group, the grants, and the message. A retry of that intent returns the conversation. It cannot send twice. The form does not accept attachments.
 
-Header faces come from `recording_studio_accessible_avatars`. That helper shows **+ Access** only when the grant list is empty. On a `membership_locked` mount the header omits that control and Accessible refuses membership changes (see Enablement). On a `hide_access` mount the header omits that control and Accessible still allows grants.
+Header faces come from `recording_studio_accessible_avatars`. That helper shows **+ Access** only when the grant list is empty. On a `membership_locked` mount the header omits faces and Accessible refuses membership changes (see Enablement). On a `hide_access` mount the header still shows faces, without a link into Access, and omits **+ Access**. Accessible still allows grants.
 
 ## Overridable helpers
 

@@ -33,6 +33,8 @@ class EmptyThreadTest < ActionDispatch::IntegrationTest
     assert_includes response.body, DEFAULT
     assert_select ".fp-empty-state", count: 1
     assert_select ".fp-empty-state h3", text: DEFAULT
+    assert_select "textarea[name='message[body]']"
+    assert_select "[data-flat-pack-chat-panel-part=header]"
     refute_includes response.body, "chat-message-system-text-color"
     copy = RecordingStudioMessages.empty_thread_copy(DummyCatalog.empty_group_recording)
     assert_equal DEFAULT, copy.title

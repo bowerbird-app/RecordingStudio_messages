@@ -116,6 +116,60 @@ module RecordingStudioMessages
       nil
     end
 
+    def messages_empty_center_state(inbox:, unread_filter:, group_recording: nil, mount_recording: nil)
+      unread_only = ActiveModel::Type::Boolean.new.cast(unread_filter) == true
+      return messages_empty_copy("inbox.empty_unread") if unread_only
+      return messages_empty_copy("inbox.empty") if inbox == :my_messages
+
+      copy = messages_empty_thread_copy(group_recording, mount_recording)
+      { title: copy.title, description: copy.hint.presence }
+    end
+
+    def messages_empty_copy(title_key)
+      { title: messages_t(title_key), description: messages_t("inbox.empty_hint") }
+    end
+
+    def messages_empty_thread_copy(group_recording, mount_recording)
+      if group_recording
+        RecordingStudioMessages.empty_thread_copy(group_recording)
+      else
+        RecordingStudioMessages::EmptyThread.copy_for_mount(mount_recording)
+      end
+    end
+
+    def messages_header_people(group_recording, hide_access:)
+      if hide_access
+        messages_read_only_header_avatars(group_recording)
+      else
+        recording_studio_accessible_avatars(group_recording, button_style: :ghost)
+      end
+    end
+
+    def messages_read_only_header_avatars(group_recording)
+      items = messages_read_only_avatar_items(group_recording)
+      return "".html_safe if items.blank?
+
+      render FlatPack::AvatarGroup::Component.new(
+        items: items,
+        max: 3,
+        size: :sm,
+        overlap: :sm,
+        show_overflow: true
+      )
+    end
+
+    def messages_read_only_avatar_items(group_recording)
+      return [] unless defined?(RecordingStudioAccessible)
+      return [] unless defined?(::FlatPack::AvatarGroup::Component)
+
+      RecordingStudioMessages.granted_actors(group_recording).filter_map do |actor|
+        item = RecordingStudioAccessible.configuration.avatar_for(actor)
+        next if item.blank?
+
+        item.symbolize_keys.except(:href)
+      end
+    end
+
     def messages_panel_list_id(group_recording)
       "conversation-#{group_recording.id}-messages"
     end

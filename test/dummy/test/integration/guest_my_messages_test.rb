@@ -80,7 +80,7 @@ class GuestMyMessagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "The print is ready."
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
-                  "Messages"
+                  "Back"
     refute_includes response.body, "Attach a page"
     refute_includes response.body, "dummy-thread-status"
     refute_includes response.body, "Manage access"

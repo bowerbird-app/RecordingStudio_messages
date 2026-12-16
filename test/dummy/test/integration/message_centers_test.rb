@@ -56,19 +56,22 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_picker_history_back
-    assert_equal modal, center_rows
-    assert_equal [ "my_messages", "inbox", "support" ], center_rows.map(&:first)
-    assert_includes center_rows[0].last, "My Messages"
-    assert_includes center_rows[0].last, "Personal messages"
-    assert_includes center_rows[1].last, "Site mailbox"
-    assert_includes center_rows[1].last, "Notes for this site"
-    assert_includes center_rows[2].last, "Studio help"
-    assert_select "a[data-message-center=support][href=?]", "/staff/message_center"
-    assert_select "a[data-message-center=inbox][href=?]", "/inbox"
-    assert_select "a[data-message-center=my_messages][href=?]", "/recording_studio_messages/my_messages"
-    assert_select "a[data-message-center=support] span.fp-type-pill", text: "1"
-    assert_select "a[data-message-center=inbox] span.fp-type-pill", count: 0
-    assert_select "a[data-message-center=my_messages] span.fp-type-pill", count: 0
+    assert_equal modal, picker_center_rows
+    assert_equal [ "my_messages", "inbox", "support" ], picker_center_rows.map(&:first)
+    assert_includes picker_center_rows[0].last, "My Messages"
+    assert_includes picker_center_rows[0].last, "Personal messages"
+    assert_includes picker_center_rows[1].last, "Site mailbox"
+    assert_includes picker_center_rows[1].last, "Notes for this site"
+    assert_includes picker_center_rows[2].last, "Studio help"
+    assert_select "[data-message-centers-split] a[data-message-center=support][href=?]",
+                  recording_studio_messages.message_centers_path(center: "support")
+    assert_select "[data-message-centers-split] a[data-message-center=inbox][href=?]",
+                  recording_studio_messages.message_centers_path(center: "inbox")
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][href=?]",
+                  recording_studio_messages.message_centers_path(center: "my_messages")
+    assert_select "[data-message-centers-split] a[data-message-center=support] span.fp-type-pill", text: "1"
+    assert_select "[data-message-centers-split] a[data-message-center=inbox] span.fp-type-pill", count: 0
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages] span.fp-type-pill", count: 0
     assert_rendered_heroicon "lifebuoy"
     assert_rendered_heroicon "inbox"
     assert_rendered_heroicon "user"
@@ -88,7 +91,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_equal [ "my_messages" ], center_rows.map(&:first)
+    assert_equal [ "my_messages" ], picker_center_rows.map(&:first)
     refute_includes response.body, "Studio help"
 
     get "/dummy/empty_message_centers"
@@ -120,14 +123,14 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
-                  "Notes"
+                  "Back"
 
     get recording_studio_messages.my_messages_path
 
     assert_response :success
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
-                  "Notes"
+                  "Back"
 
     get "/dummy/empty_message_centers"
 
@@ -158,8 +161,102 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
   end
 
+  test "desktop split shows both columns with My Messages selected by default" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID}"
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]"
+    assert_select "[data-message-centers-split] a[data-message-center=inbox][aria-current=page]", count: 0
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][data-turbo-frame=?][data-turbo-action=advance]",
+                  RecordingStudioMessages::MessageCenterHelper::FRAME_ID
+    assert_select "[data-message-centers-split] a[data-message-center=inbox][href=?]",
+                  recording_studio_messages.message_centers_path(center: "inbox")
+    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+    refute_select "[data-message-centers-stack]"
+    assert_select "[data-controller='flat-pack--chat-layout']"
+    assert_includes response.body, "grid-template-columns: 340px"
+    assert_includes response.body, "md:grid"
+  end
+
+  test "selecting another center swaps the pane and the selected row" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path(center: "inbox")
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=inbox][aria-current=page]"
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
+    assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID} [data-message-centers-pane]"
+    refute_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_select "[data-message-centers-pane] .fp-empty-state"
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    refute_select "[data-message-centers-pane] .fp-inline-edit"
+
+    get recording_studio_messages.message_centers_path(center: "support")
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=support][aria-current=page]"
+    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+  end
+
+  test "unread filter on the split pane stays on message centers" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] a[aria-label=?][aria-pressed=false][data-turbo-frame=?][data-turbo-action=advance]",
+                  "Show unread only",
+                  RecordingStudioMessages::MessageCenterHelper::FRAME_ID
+    assert_select "[data-message-centers-pane] a[aria-label=?][href=?]",
+                  "Show unread only",
+                  recording_studio_messages.message_centers_path(center: "my_messages", unread: 1)
+
+    get recording_studio_messages.message_centers_path(center: "my_messages", unread: 1)
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] a[aria-label=?][aria-pressed=true][aria-current=page]", "Show all"
+    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+
+    get recording_studio_messages.message_centers_path(center: "inbox", unread: 1)
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No unread messages right now"
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+  end
+
+  test "page nav lists the other centers and omits the current one" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select ".fp-button-group-menu a[href=?]", "/inbox", text: "Site mailbox"
+    assert_select ".fp-button-group-menu a[href=?]", "/staff/message_center", text: "Studio help"
+    refute_select ".fp-button-group-menu a", text: "My Messages"
+
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_select ".fp-button-group-menu a[href=?]", "/staff/message_center", text: "Studio help"
+    refute_select ".fp-button-group-menu a", text: "My Messages"
+
+    get recording_studio_messages.message_groups_path(mount_id: @mount.id)
+
+    assert_response :success
+    assert_select ".fp-button-group-menu a[href=?]",
+                  "/recording_studio_messages/my_messages",
+                  text: "My Messages"
+    refute_select ".fp-button-group-menu a[href=?]", "/staff/message_center", text: "Studio help"
+  end
+
   def center_rows
     css_select("a[data-message-center]").map { |node| [ node["data-message-center"], node.text.squish ] }
+  end
+
+  def picker_center_rows
+    css_select("[data-message-centers-split] a[data-message-center]").map { |node|
+      [ node["data-message-center"], node.text.squish ]
+    }
   end
 
   def copy_settings

@@ -127,7 +127,8 @@ module RecordingStudioMessages
         current: on,
         icon_variant: on ? :solid : :outline,
         title: label,
-        aria: { label: label }
+        aria: { label: label, pressed: on },
+        data: messages_unread_filter_turbo_data
       }
     end
 
@@ -138,15 +139,42 @@ module RecordingStudioMessages
     end
 
     def messages_unread_filter_index_path(query)
+      return messages_unread_filter_centers_path(query) if messages_engine_centers_controller?
+
       case controller_name
       when "my_messages"
         my_messages_path(query)
       when "message_groups"
-        query = query.merge("mount_id" => query["mount_id"].presence || @mount_recording&.id)
-        message_groups_path(query)
+        message_groups_path(messages_unread_filter_mount_query(query))
       else
-        url_for(query.merge(only_path: true))
+        messages_unread_filter_request_path(query)
       end
+    end
+
+    def messages_unread_filter_centers_path(query)
+      center = query[MessageCenterHelper::CENTER_PARAM.to_s].presence || @selected_row&.key
+      query = query.merge(MessageCenterHelper::CENTER_PARAM.to_s => center) if center.present?
+      message_centers_path(query)
+    end
+
+    def messages_unread_filter_mount_query(query)
+      query.merge("mount_id" => query["mount_id"].presence || @mount_recording&.id)
+    end
+
+    def messages_unread_filter_request_path(query)
+      encoded = query.to_query
+      encoded.present? ? "#{request.path}?#{encoded}" : request.path
+    end
+
+    def messages_unread_filter_turbo_data
+      return {} unless messages_engine_centers_controller?
+
+      { turbo_frame: MessageCenterHelper::FRAME_ID, turbo_action: "advance" }
+    end
+
+    def messages_engine_centers_controller?
+      defined?(RecordingStudioMessages::MessageCentersController) &&
+        controller.is_a?(RecordingStudioMessages::MessageCentersController)
     end
 
     def messages_list_toolbar(mount:, actor:)

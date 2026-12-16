@@ -37,7 +37,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     refute_includes response.body, recording_studio_messages.message_group_path(DummyCatalog.empty_group_recording)
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
-                  "Messages"
+                  "Back"
   end
 
   test "opening a conversation from my messages keeps the sidebar and names the mount parent" do
