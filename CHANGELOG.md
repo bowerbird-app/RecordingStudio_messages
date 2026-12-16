@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.15] - 2026-12-16
+
+The full-page message centers index no longer wraps the Grid in a Turbo Frame. A row click is a full-page visit.
+
+### Changed
+
+- `GET /message_centers` keeps `FlatPack::Grid::Component.new(cols: 2)` and drops `turbo_frame_tag MessageCenterHelper::FRAME_ID`. Row links stay `row.href` with no `data-turbo-frame`.
+
+### Upgrade notes
+
+Bump to **0.56.15**. There is no Messages migration. No host call change. No new ENV. Hosts that opened a center from this page inside `turbo-frame#messages-message-centers` now get a normal visit (My Messages or the mount inbox). The picker modal is unchanged.
+
 ## [0.56.14] - 2026-12-16
 
 The full-page message centers index is a plain two-column Flatpack Grid. Column 2 is blank. A row click is a plain link into that center.

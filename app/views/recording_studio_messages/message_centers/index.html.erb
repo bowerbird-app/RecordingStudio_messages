@@ -9,13 +9,10 @@
   <% nav.with_close(href: origin) if origin.present? %>
 <% end %>
 
-<%= turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID,
-                    class: "block w-full min-w-0" do %>
-  <%= render FlatPack::Grid::Component.new(cols: 2) do |grid| %>
-    <% grid.with_item do %>
-      <%= render "recording_studio_messages/message_centers/list", rows: @rows %>
-    <% end %>
-    <% grid.with_item do %>
-    <% end %>
+<%= render FlatPack::Grid::Component.new(cols: 2) do |grid| %>
+  <% grid.with_item do %>
+    <%= render "recording_studio_messages/message_centers/list", rows: @rows %>
+  <% end %>
+  <% grid.with_item do %>
   <% end %>
 <% end %>

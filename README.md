@@ -182,6 +182,15 @@ Pin `recording_studio_messages/controllers` in the host importmap so `recording-
 
 The dummy staff message center proves the + item, a lazy picker with **Find a page**, a pending composer chip, Brand notes LinkCards (outgoing and incoming), and the Unavailable card. Screenshots live in `docs/screenshots/composer-pending-reference-desktop.png`, `docs/screenshots/message-link-card-outgoing-desktop.png`, `docs/screenshots/message-link-card-incoming-desktop.png`, `docs/screenshots/message-link-card-unavailable-desktop.png`, and the matching `*-mobile.png` files.
 
+### Upgrading to 0.56.15
+
+Messages `0.56.15` drops the leftover Turbo Frame around the full-page message centers Grid. A row click is a normal visit into that center.
+
+1. Install Messages `0.56.15`. There is no Messages migration.
+2. `GET /message_centers` is still `Grid` `cols: 2`. There is no `turbo-frame#messages-message-centers` on that page.
+3. A row click is `row.href` with no `data-turbo-frame` (My Messages or the mount inbox), as in `0.56.9`.
+4. The Messages picker modal is unchanged. No host call change. No new ENV.
+
 ### Upgrading to 0.56.14
 
 Messages `0.56.14` puts the full-page message centers index on a plain two-column Flatpack Grid. Column 2 stays blank. A row click is still a plain link into that center.
