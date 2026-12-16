@@ -286,6 +286,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     panel_frame = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_groups/_panel_frame.html.erb", __dir__)
     )
+    empty_inbox = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_groups/_empty_inbox.html.erb", __dir__)
+    )
     list_groups = File.read(
       File.expand_path("../lib/recording_studio_messages/services/list_groups.rb", __dir__)
     )
@@ -441,6 +444,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_frame, "messages_message_center_panel_id"
     assert_includes panel_frame, "empty_inbox"
     assert_includes panel_frame, "open_thread"
+    assert_includes empty_inbox, "flex min-h-full items-center justify-center"
     refute_includes panel_frame, "FlatPack::Chat::SystemMessage::Component"
     refute_includes panel_frame, "inbox.empty_panel"
     assert_includes panel, "membership_locked_for_group?"

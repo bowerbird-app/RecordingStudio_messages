@@ -3,7 +3,9 @@
      unread_filter: local_assigns[:unread_filter],
      mount_recording: local_assigns[:mount_recording]
    ) %>
-<%= render FlatPack::EmptyState::Component.new(
-      title: empty[:title],
-      description: empty[:description]
-    ) %>
+<div class="flex min-h-full items-center justify-center">
+  <%= render FlatPack::EmptyState::Component.new(
+        title: empty[:title],
+        description: empty[:description]
+      ) %>
+</div>

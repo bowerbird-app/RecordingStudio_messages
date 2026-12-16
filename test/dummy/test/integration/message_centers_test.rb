@@ -260,6 +260,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_empty_center_copy
+    assert_centered_empty_pane("No messages yet.")
     refute_select "[data-flat-pack-chat-panel-part=header]"
     refute_select "textarea[name='message[body]']"
     refute_select ".fp-inline-edit"
@@ -270,9 +271,28 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No messages yet."
     assert_select "[data-message-centers-pane] .fp-empty-state p",
                   text: "Journalists can reach you from the public page."
+    assert_centered_pane_in("[data-message-centers-pane]", "No messages yet.")
     refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
     refute_select "[data-message-centers-pane] textarea[name='message[body]']"
     refute_select "[data-message-centers-pane] .fp-inline-edit"
+
+    quiet = user("Quiet")
+    sign_in quiet
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    assert_centered_empty_pane("No messages")
+    refute_select "[data-flat-pack-chat-panel-part=header]"
+    refute_select "textarea[name='message[body]']"
+    refute_select ".fp-inline-edit"
+
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No messages"
+    assert_centered_pane_in("[data-message-centers-pane]", "No messages")
+    refute_select "[data-message-centers-pane] [data-flat-pack-chat-panel-part=header]"
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
   ensure
     if original
       RecordingStudio.set_capability_options(:messages, on: Mailbox, **original)
@@ -481,6 +501,14 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   text: "Journalists can reach you from the public page."
     assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state p",
                   text: "Journalists can reach you from the public page."
+  end
+
+  def assert_centered_empty_pane(title)
+    assert_centered_pane_in("[data-flat-pack--chat-layout-target=panel]", title)
+  end
+
+  def assert_centered_pane_in(scope, title)
+    assert_select "#{scope} .flex.min-h-full.items-center.justify-center .fp-empty-state h3", text: title
   end
 
   def center_rows
