@@ -13,7 +13,7 @@ The full-page message centers index no longer wraps the Grid in a Turbo Frame. A
 
 ### Changed
 
-- `GET /message_centers` keeps `FlatPack::Grid::Component.new(cols: 2)` and drops `turbo_frame_tag MessageCenterHelper::FRAME_ID`. Row links stay `row.href` with no `data-turbo-frame`.
+- `GET /message_centers` keeps `FlatPack::Grid::Component.new(cols: 2)` and drops `turbo_frame_tag MessageCenterHelper::FRAME_ID`. Row links stay `row.href` with no `data-turbo-frame` or `data-turbo-action`: My Messages is `my_messages_path`, and each center is that center's messages page, as in `0.56.9`.
 
 ### Upgrade notes
 

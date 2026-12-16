@@ -398,6 +398,11 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes message_centers_index, "split_breakpoint: :md"
     assert_includes message_centers_index, "grid.with_item"
     refute_includes message_centers_index, "frame_id:"
+    message_centers_list = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_centers/_list.html.erb", __dir__)
+    )
+    assert_includes message_centers_list, "href = frame_id.present? ? message_center_split_href(row) : row.href"
+    refute_includes message_centers_list, "data-turbo-frame"
     refute_includes message_centers_index, "message_centers/pane"
     refute_includes message_centers_index, "data-message-centers-stack"
     refute_includes message_centers_index, "grid-cols-[340px_minmax(0,1fr)]"
@@ -408,6 +413,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     page_nav_helper_source = File.read(
       File.expand_path("../app/helpers/recording_studio_messages/message_center_page_nav_helper.rb", __dir__)
     )
+    assert_includes helper_source, "message_groups_path(mount_id: mount.id)"
+    assert_includes helper_source, "inbox_path:"
+    assert_includes helper_source, "mine_path: -> { message_center_routes.my_messages_path }"
     assert_includes helper_source, "def messages_back_href"
     assert_includes helper_source, "def messages_register_center_page_nav"
     assert_includes helper_source, "messages_center_open_href"

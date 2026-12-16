@@ -188,7 +188,7 @@ Messages `0.56.15` drops the leftover Turbo Frame around the full-page message c
 
 1. Install Messages `0.56.15`. There is no Messages migration.
 2. `GET /message_centers` is still `Grid` `cols: 2`. There is no `turbo-frame#messages-message-centers` on that page.
-3. A row click is `row.href` with no `data-turbo-frame` (My Messages or the mount inbox), as in `0.56.9`.
+3. A row click is `row.href` with no `data-turbo-frame` or `data-turbo-action`. My Messages is `my_messages_path`. Each center is that center's messages page. Same as `0.56.9`.
 4. The Messages picker modal is unchanged. No host call change. No new ENV.
 
 ### Upgrading to 0.56.14

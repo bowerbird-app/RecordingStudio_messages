@@ -189,8 +189,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "turbo-frame#messages-message-centers"
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center][href]"
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center][data-turbo-frame]", count: 0
-    assert_plain_center_row @inbox.id.to_s, "/inbox"
+    assert_select "div.grid.md\\:grid-cols-2 a[data-message-center][data-turbo-action]", count: 0
     assert_plain_center_row "my_messages", recording_studio_messages.my_messages_path
+    assert_plain_center_row @inbox.id.to_s, "/inbox"
+    assert_plain_center_row @mount.id.to_s, "/staff/message_center"
   end
 
   test "desktop split shows both columns with no center selected on a plain GET" do
@@ -613,6 +615,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
   def assert_plain_center_row(key, href)
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=?][href=?]", key, href
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=?][data-turbo-frame]", key, count: 0
+    assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=?][data-turbo-action]", key, count: 0
   end
 
   def assert_one_empty_center(title)
