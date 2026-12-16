@@ -10,16 +10,17 @@
 <% right_header = plain ? nil : messages_panel_right_header(group_recording, actor: current_actor, mount: hook_mount) %>
 <% right_header_mobile = plain ? nil : messages_panel_right_header_mobile(group_recording, actor: current_actor, mount: hook_mount) %>
 <% panel_after = plain ? nil : messages_panel_after(group_recording, actor: current_actor, mount: hook_mount) %>
+<% header_title = messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox) %>
+<% show_people = !membership_locked && local_assigns.fetch(:show_people, true) %>
+<% face_group = show_people ? messages_thread_face_group(group_recording) : nil %>
 
 <%= render FlatPack::Chat::Panel::Component.new(class: "flat-pack--chat-panel") do |panel| %>
   <% panel.header do %>
     <%= messages_header_title_style %>
-    <%= render FlatPack::Chat::Header::Component.new(
-      title: messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)
-    ) do |header| %>
-      <% if !membership_locked && local_assigns.fetch(:show_people, true) %>
+    <%= render FlatPack::Chat::Header::Component.new(title: header_title) do |header| %>
+      <% if show_people %>
         <% header.right do %>
-          <%= messages_thread_face_group(group_recording) %>
+          <%= face_group %>
         <% end %>
       <% end %>
     <% end %>

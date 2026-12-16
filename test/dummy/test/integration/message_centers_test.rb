@@ -185,25 +185,25 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "nav.flat-pack-page-nav a[href='/'][aria-label='Close']"
   end
 
-  test "desktop split shows both columns with My Messages selected by default" do
+  test "desktop split shows both columns with no center selected on a plain GET" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
 
     assert_response :success
     assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID}"
-    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]"
+    assert_select "[data-message-centers-split] a[data-message-center=my_messages][aria-current=page]", count: 0
     assert_select "[data-message-centers-split] a[data-message-center=inbox][aria-current=page]", count: 0
     assert_select "[data-message-centers-split] a[data-message-center=my_messages][data-turbo-frame=?][data-turbo-action=advance]",
                   RecordingStudioMessages::MessageCenterHelper::FRAME_ID
     assert_select "[data-message-centers-split] a[data-message-center=?][href=?]",
                   @inbox.id.to_s,
                   recording_studio_messages.message_centers_path(center: @inbox.id)
-    assert_select "[data-message-centers-pane]", text: /Needs a reply/
+    refute_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "Pick a message center"
     refute_select "[data-message-centers-stack]"
     assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
     assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
-    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
-    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']"
+    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']", count: 0
     assert_includes response.body, "grid-template-columns: 340px"
   end
 
@@ -212,11 +212,11 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select "[data-message-centers-split] [data-message-centers-list] a[data-message-center=my_messages][aria-current=page]"
+    assert_select "[data-message-centers-split] [data-message-centers-list] a[data-message-center=my_messages]"
     assert_select "[data-message-centers-list] [data-controller='flat-pack--chat-layout']", count: 0
-    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout'] a[data-message-center]", count: 0
-    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']"
-    assert_select "[data-message-centers-pane] .flat-pack--chat-panel"
+    assert_select "[data-message-centers-pane] [data-controller='flat-pack--chat-layout']", count: 0
+    assert_select "[data-message-centers-pane] .fp-empty-state", count: 1
+    refute_select "[data-message-centers-pane] .flat-pack--chat-panel"
   end
 
   test "centers list, thread list, and pane do not wrap in Card padding lg" do
@@ -328,7 +328,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "textarea[name='message[body]']"
     refute_select ".fp-inline-edit"
 
-    get recording_studio_messages.message_centers_path
+    get recording_studio_messages.message_centers_path(center: "my_messages")
 
     assert_response :success
     assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "No messages"
@@ -386,7 +386,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
   test "unread filter on the split pane stays on message centers" do
     sign_in @owner
-    get recording_studio_messages.message_centers_path
+    get recording_studio_messages.message_centers_path(center: "my_messages")
 
     assert_response :success
     assert_select "[data-message-centers-pane] a[aria-label=?][aria-pressed=false][data-turbo-frame=?][data-turbo-action=advance]",
@@ -468,34 +468,36 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    assert_select ".fp-button-group-menu a[data-message-center-picker=true][href=?]",
+    assert_select ".fp-button-dropdown a[data-message-center-picker=true][href=?]",
                   recording_studio_messages.message_centers_path,
                   text: "Messages"
-    assert_select ".fp-button-group-menu a[href=?]",
+    assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @inbox.id),
                   text: "Picker mailbox"
-    assert_select ".fp-button-group-menu a[href=?]",
+    assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
-    refute_select ".fp-button-group-menu a", text: "My Messages"
+    assert_select ".fp-button-dropdown a[href=?]",
+                  recording_studio_messages.message_centers_path(center: "my_messages"),
+                  text: "My Messages"
     refute_select ".fp-button-group__overflow"
 
     get recording_studio_messages.my_messages_path
 
     assert_response :success
-    assert_select ".fp-button-group-menu a[href=?]",
+    assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
-    refute_select ".fp-button-group-menu a", text: "My Messages"
+    refute_select ".fp-button-dropdown a", text: "My Messages"
     refute_select ".fp-button-group__overflow"
 
     get recording_studio_messages.message_groups_path(mount_id: @mount.id)
 
     assert_response :success
-    assert_select ".fp-button-group-menu a[href=?]",
+    assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: "my_messages"),
                   text: "My Messages"
-    refute_select ".fp-button-group-menu a[href=?]",
+    refute_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
     refute_select ".fp-button-group__overflow"
@@ -507,7 +509,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     href = recording_studio_messages.message_centers_path(center: @mount.id)
-    assert_select ".fp-button-group-menu a[href=?]", href, text: @workspace.name
+    assert_select ".fp-button-dropdown a[href=?]", href, text: @workspace.name
 
     get href
 
@@ -532,10 +534,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   other_mount.id.to_s,
                   recording_studio_messages.message_centers_path(center: other_mount.id)
     assert_select "[data-message-centers-split] a[data-message-center=support]", count: 0
-    assert_select ".fp-button-group-menu a[href=?]",
+    assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
-    assert_select ".fp-button-group-menu a[href=?]",
+    assert_select ".fp-button-dropdown a[href=?]",
                   recording_studio_messages.message_centers_path(center: other_mount.id),
                   text: other_workspace.name
 
@@ -544,6 +546,59 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", other_mount.id.to_s
     assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s, count: 0
+  end
+
+  test "other centers sit in one page-nav dropdown" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select ".fp-button-dropdown", count: 1
+    assert_select ".fp-button-dropdown button", text: "Messages"
+    assert_select ".fp-button-dropdown a[data-message-center-picker=true][data-modal-id=?][href=?]",
+                  RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
+                  recording_studio_messages.message_centers_path
+    assert_select ".fp-button-dropdown a[href=?]",
+                  recording_studio_messages.message_centers_path(center: @mount.id),
+                  text: @workspace.name
+    assert_select ".fp-button-dropdown a[href=?]",
+                  recording_studio_messages.message_centers_path(center: @inbox.id),
+                  text: "Picker mailbox"
+    refute_select ".fp-button-group-menu__row > a", text: @workspace.name
+    refute_select ".fp-button-group-menu__row > a", text: "Picker mailbox"
+    refute_select ".fp-button-group__overflow"
+  end
+
+  test "a thread show also has the centers dropdown" do
+    sign_in @owner
+    get recording_studio_messages.message_group_path(@group)
+
+    assert_response :success
+    assert_select ".fp-button-dropdown button", text: @workspace.name
+    assert_select ".fp-button-dropdown a[href=?]",
+                  recording_studio_messages.message_centers_path(center: "my_messages"),
+                  text: "My Messages"
+    refute_select ".fp-button-dropdown a[href=?]",
+                  recording_studio_messages.message_centers_path(center: @mount.id),
+                  text: @workspace.name
+  end
+
+  test "a plain GET of message centers has no thread list and one pick empty state" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
+    assert_includes response.body, "grid-template-columns: 340px"
+    assert_select "[data-message-centers-list] a[data-message-center]"
+    assert_select "[data-message-centers-pane] .fp-empty-state", count: 1
+    assert_select "[data-message-centers-pane] .fp-empty-state h3", text: "Pick a message center"
+    assert_select "[data-message-centers-pane] .flex.min-h-full.items-center.justify-center .fp-empty-state"
+    refute_select "[data-message-centers-pane] [data-flat-pack--chat-layout-target=sidebar]"
+    refute_select "[data-message-centers-pane] .flat-pack--chat-panel"
+    refute_select "[data-message-centers-pane]", text: /Needs a reply/
+    assert_select "a[data-message-center-picker=true][data-modal-id=?]",
+                  RecordingStudioMessages::MessageCenterHelper::MODAL_ID
   end
 
   test "a forged center param falls back to My Messages" do

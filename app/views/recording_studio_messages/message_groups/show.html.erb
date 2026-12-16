@@ -5,6 +5,7 @@
              current_actor: current_messages_actor,
              open_thread: true %>
 <% else %>
+  <%= messages_register_center_page_nav(current_key: @mount_recording&.id) %>
   <% content_for :title, messages_group_title(@group_recording) %>
   <% content_for :head do %>
     <style>

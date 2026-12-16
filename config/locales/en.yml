@@ -52,6 +52,7 @@ en:
         mine_hint: Personal messages
         empty: Nothing here yet.
         default_label: Messages
+        pick_title: Pick a message center
       page_nav:
         back: Back
         home: Home
