@@ -95,7 +95,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-message-centers-split][data-controller='flat-pack--chat-layout']"
     assert_select "[data-message-centers-list] a[data-message-center=my_messages]"
-    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}", count: 0
+    assert_select "a[data-message-center-picker=true][data-modal-id=?][href=?]",
+                  RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
+                  recording_studio_messages.message_centers_path
+    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
   end
 
   test "the picker back control uses history back with the host root as fallback" do
@@ -440,11 +443,33 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane] a[aria-label=?][href*='thread=#{@group.id}']", "Show all"
   end
 
+  test "a host picker page-nav item still opens the modal and is not replaced" do
+    sign_in @owner
+    get dummy_host_picker_nav_path
+
+    assert_response :success
+    way_in = recording_studio_messages.message_centers_path
+    assert_select "a[href=?][data-message-center-picker=true][data-modal-id=?]",
+                  way_in,
+                  RecordingStudioMessages::MessageCenterHelper::MODAL_ID
+    assert_select "a[href=?]:not([data-message-center-picker])", way_in, count: 0
+    assert_select ".fp-button-group__overflow"
+    assert_select ".fp-button-group-menu a[href=?]",
+                  recording_studio_messages.message_centers_path(center: @mount.id),
+                  text: @workspace.name
+    assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
+    assert_includes response.body, "preventDefault"
+    refute_includes response.body, "host-body-end-modal-slot"
+  end
+
   test "page nav lists the other centers and omits the current one" do
     sign_in @owner
     get recording_studio_messages.message_centers_path
 
     assert_response :success
+    assert_select ".fp-button-group-menu a[data-message-center-picker=true][href=?]",
+                  recording_studio_messages.message_centers_path,
+                  text: "Messages"
     assert_select ".fp-button-group-menu a[href=?]",
                   recording_studio_messages.message_centers_path(center: @inbox.id),
                   text: "Picker mailbox"

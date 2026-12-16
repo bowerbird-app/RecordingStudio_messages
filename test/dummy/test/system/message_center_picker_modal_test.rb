@@ -31,6 +31,23 @@ class MessageCenterPickerModalTest < ApplicationSystemTestCase
 
     assert_selector "[data-message-centers-split]"
     assert_selector "[data-message-centers-list] a[data-message-center=my_messages]"
-    assert_no_selector "##{modal_id}"
+    assert_current_path recording_studio_messages.message_centers_path
+  end
+
+  test "a host picker page-nav item opens the modal when page nav is also registered" do
+    visit dummy_host_picker_nav_path
+
+    modal_id = RecordingStudioMessages::MessageCenterHelper::MODAL_ID
+    assert_selector "##{modal_id}.hidden", visible: :all
+    find("header .fp-button-group__overflow > button").click
+    find("a.fp-menu-row[data-message-center-picker=true]", visible: :visible).click
+
+    assert_selector "##{modal_id}:not(.hidden)"
+    assert_current_path dummy_host_picker_nav_path
+
+    visit recording_studio_messages.message_centers_path
+
+    assert_selector "[data-message-centers-split]"
+    assert_current_path recording_studio_messages.message_centers_path
   end
 end

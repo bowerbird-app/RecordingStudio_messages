@@ -22,6 +22,7 @@ Metrics/ModuleLength:
     - 'lib/recording_studio_messages/admin/queries.rb'
     - 'lib/recording_studio_messages/api/catalog.rb'
     - 'app/helpers/recording_studio_messages/inbox_helper.rb'
+    - 'app/helpers/recording_studio_messages/message_center_helper.rb'
     - 'app/helpers/recording_studio_messages/panel_helper.rb'
 
 Metrics/ClassLength:

@@ -406,6 +406,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper_source, "def messages_register_center_page_nav"
     assert_includes helper_source, "messages_center_open_href"
     assert_includes helper_source, "register_page_nav"
+    assert_includes helper_source, "messages_page_nav_picker?"
+    assert_includes helper_source, "message_center_picker: \"true\""
     refute_includes helper_source, "overflow: true"
     refute_includes helper_source, "history.back"
     my_messages_stream = File.read(

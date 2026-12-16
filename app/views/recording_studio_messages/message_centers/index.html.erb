@@ -1,4 +1,4 @@
-<% messages_register_center_page_nav(current_key: @selected_row&.key) %>
+<%= messages_register_center_page_nav(current_key: @selected_row&.key) %>
 <% content_for :title, RecordingStudioMessages.message_center_title %>
 <% origin = FlatPack::ReturnTo.origin_url(self) %>
 <% flat_pack_page_nav(round: true, style: :default) do |nav| %>
