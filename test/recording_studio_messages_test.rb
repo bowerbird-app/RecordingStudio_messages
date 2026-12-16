@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.10", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.11", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -20,12 +20,16 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes api, ".except(:includes).reorder(created_at: :desc, id: :desc).first"
     assert_includes reads, "latest_message_recording(group_recording)"
     refute_includes reads, "message_recordings(group_recording).last"
-    assert_includes controller, "latest_message_recording(group)"
+    inbox_list_source = File.read(
+      File.expand_path("../app/controllers/recording_studio_messages/inbox_list.rb", __dir__)
+    )
+    assert_includes inbox_list_source, "latest_message_recording(group)"
     refute_includes controller, "message_recordings(group).last"
+    refute_includes inbox_list_source, "message_recordings(group).last"
     assert_includes inbox, "DISTINCT ON (recording_studio_recordings.parent_recording_id)"
     assert_includes inbox, ":root_recording"
     refute_includes centers, "parent_recording: :recordable"
-    assert_includes centers, "preload_unlabeled_parent_recordables"
+    assert_includes centers, "preload_parent_recordables"
   end
 
   def test_facade_creates_and_lists_groups_by_tag_without_an_actor
@@ -64,10 +68,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_equal ">= 7.0", gemspec_constraint(gemspec, "recording_studio")
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     refute_includes gemspec, "recording_studio_trashable"
-    assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.44.0", "< 1.0"'
-    accessible_requirement = Gem::Requirement.new(">= 0.44.0", "< 1.0")
-    assert accessible_requirement.satisfied_by?(Gem::Version.new("0.44.0"))
-    refute accessible_requirement.satisfied_by?(Gem::Version.new("0.43.9"))
+    assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.69.1", "< 1.0"'
+    accessible_requirement = Gem::Requirement.new(">= 0.69.1", "< 1.0")
+    assert accessible_requirement.satisfied_by?(Gem::Version.new("0.69.1"))
+    refute accessible_requirement.satisfied_by?(Gem::Version.new("0.69.0"))
     refute accessible_requirement.satisfied_by?(Gem::Version.new("0.23.9"))
     refute accessible_requirement.satisfied_by?(Gem::Version.new("1.0.0"))
     assert_includes gemspec, 'spec.add_dependency "recording_studio_attachable", ">= 0.28.0", "< 1.0"'
@@ -99,7 +103,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     gemfile = File.read(File.expand_path("../Gemfile", __dir__))
 
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
-    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.65.2", "~> 0.65")
+    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.69.1", "~> 0.69")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
     assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.25.0", "~> 0.25")
     assert_github_pin(gemfile, "recording_studio_user", "RecordingStudio_users", "v0.47.0", ">= 0.39.0")
@@ -120,7 +124,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_github_pin(gemfile, "recording_studio_moveable", "RecordingStudio_moveable", "v6.1.0", "~> 6.1")
     assert_equal "~> 7.8", gemfile_constraint(gemfile, "recording_studio")
     assert_equal "~> 0.2", gemfile_constraint(gemfile, "flat_pack")
-    assert_equal "~> 0.65", gemfile_constraint(gemfile, "recording_studio_accessible")
+    assert_equal "~> 0.69", gemfile_constraint(gemfile, "recording_studio_accessible")
     refute_includes gemfile, "widen_recording_studio_requirement"
     refute_includes gemfile, 'branch: "main"'
     refute_includes gemfile, 'tag: "v0.3.4"'
@@ -132,7 +136,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
 
     assert_github_pin(gemfile, "recording_studio", "RecordingStudio", "v7.8.0", "~> 7.8")
-    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.65.2", "~> 0.65")
+    assert_github_pin(gemfile, "recording_studio_accessible", "RecordingStudio_accessible", "v0.69.1", "~> 0.69")
     assert_github_pin(gemfile, "recording_studio_attachable", "RecordingStudio_attachable", "v0.34.0", "~> 0.34")
     assert_github_pin(gemfile, "recording_studio_notifications", "RecordingStudio_notifications", "v0.25.0", "~> 0.25")
     assert_github_pin(
@@ -197,6 +201,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes root_lock, "recording_studio (7.8.0)"
     assert_includes dummy_lock, "tag: v7.8.0"
     assert_includes dummy_lock, "recording_studio (7.8.0)"
+    assert_includes root_lock, "tag: v0.69.1"
+    assert_includes root_lock, "recording_studio_accessible (0.69.1)"
+    assert_includes dummy_lock, "tag: v0.69.1"
+    assert_includes dummy_lock, "recording_studio_accessible (0.69.1)"
     assert_includes root_lock, "tag: v0.2.32"
     assert_includes root_lock, "flat_pack (0.2.32)"
     assert_includes dummy_lock, "tag: v0.2.32"
@@ -278,6 +286,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     panel_frame = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_groups/_panel_frame.html.erb", __dir__)
     )
+    empty_inbox = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_groups/_empty_inbox.html.erb", __dir__)
+    )
     list_groups = File.read(
       File.expand_path("../lib/recording_studio_messages/services/list_groups.rb", __dir__)
     )
@@ -287,9 +298,14 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes routes, "patch :rename, on: :member"
     assert_includes routes, "resources :my_messages, only: %i[index show]"
     assert_includes application_controller, "include RecordingStudio::ControllerLayout"
+    inbox_list = File.read(
+      File.expand_path("../app/controllers/recording_studio_messages/inbox_list.rb", __dir__)
+    )
     assert_includes controller, "def index"
     assert_includes controller, "viewable_group_recordings"
-    assert_includes controller, "unread_filter?"
+    assert_includes controller, "include InboxList"
+    assert_includes inbox_list, "def unread_filter?"
+    assert_includes inbox_list, "PAGE_SIZE = 50"
     assert_includes controller, "older_href_for"
     assert_includes controller, "authorize_mount_parent!"
     assert_includes controller, "authorize_group!(:view)"
@@ -329,6 +345,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "def messages_list_toolbar(mount:, actor:)"
     assert_includes helper, "def messages_list_header_title(mount:, actor:)"
     assert_includes helper, "messages_unread_filter_index_path"
+    assert_includes helper, "pressed: on"
+    assert_includes helper, "turbo_frame: MessageCenterHelper::FRAME_ID"
     assert_includes helper, 'icon: "bell-alert"'
     refute_includes helper, "funnel"
     refute_includes helper, "unread_count:"
@@ -347,7 +365,6 @@ class RecordingStudioMessagesTest < Minitest::Test
     )
     assert_includes my_messages_controller, "my_group_recordings"
     assert_includes my_messages_controller, "mark_read"
-    assert_includes my_messages_controller, "unread_filter?"
     refute_includes my_messages_controller, "viewable_group_recordings"
     refute_includes my_messages_controller, "authorize_mount_parent!"
     assert_includes my_messages_controller, "unless turbo_frame_request?"
@@ -366,11 +383,37 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/views/recording_studio_messages/public_contacts/_step.html.erb", __dir__)
     )
     refute_includes my_messages_index, "anchor_href"
+    assert_includes my_messages_index, "back_href: messages_back_href"
+    assert_includes my_messages_index, "messages_register_center_page_nav"
     refute_includes my_messages_show, "anchor_href"
     refute_includes message_centers_index, "anchor_href"
     refute_includes public_contact_step, "anchor_href"
     assert_includes message_centers_index, "fallback_url: origin.presence || main_app.root_path"
     assert_includes message_centers_index, 'tooltip: messages_t("page_nav.back")'
+    assert_includes message_centers_index, "turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID"
+    assert_includes message_centers_index, "message_centers_split: true"
+    refute_includes message_centers_index, "FlatPack::Grid::Component.new("
+    assert_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
+    assert_includes message_centers_index, 'sidebar_width: "340px"'
+    assert_includes message_centers_index, "split_breakpoint: :md"
+    refute_includes message_centers_index, "data-message-centers-stack"
+    refute_includes message_centers_index, "grid-cols-[340px_minmax(0,1fr)]"
+    assert_includes message_centers_index, "messages_register_center_page_nav"
+    helper_source = File.read(
+      File.expand_path("../app/helpers/recording_studio_messages/message_center_helper.rb", __dir__)
+    )
+    page_nav_helper_source = File.read(
+      File.expand_path("../app/helpers/recording_studio_messages/message_center_page_nav_helper.rb", __dir__)
+    )
+    assert_includes helper_source, "def messages_back_href"
+    assert_includes helper_source, "def messages_register_center_page_nav"
+    assert_includes helper_source, "messages_center_open_href"
+    assert_includes helper_source, "register_page_nav"
+    assert_includes helper_source, "include MessageCenterPageNavHelper"
+    assert_includes page_nav_helper_source, "messages_page_nav_picker?"
+    assert_includes page_nav_helper_source, "message_center_picker: \"true\""
+    refute_includes helper_source, "overflow: true"
+    refute_includes helper_source, "history.back"
     my_messages_stream = File.read(
       File.expand_path("../app/views/recording_studio_messages/my_messages/show.turbo_stream.erb", __dir__)
     )
@@ -397,19 +440,30 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes show, "turbo_frame_request?"
     assert_includes show, "panel_frame"
     assert_includes message_center, "FlatPack::Chat::Layout::Component.new("
-    assert_includes message_center, "variant: :split"
+    assert_includes message_center, "variant: layout_variant"
+    refute_includes message_center, "padding: :lg"
+    refute_includes message_center, "h-full min-h-0"
+    centers_list = File.read(
+      File.expand_path("../app/views/recording_studio_messages/message_centers/_list.html.erb", __dir__)
+    )
+    refute_includes centers_list, "padding: :lg"
+    refute_includes centers_list, "FlatPack::Card::Component"
     assert_includes message_center, "layout.sidebar"
     assert_includes message_center, "layout.panel"
     assert_includes message_center, "messages_inbox_rows"
+    assert_includes message_center, "empty_center"
     assert_includes message_center, "turbo_frame_tag inbox_row[:title_frame_id]"
     assert_includes list_toolbar, "unread_badge"
     assert_includes message_center, "panel_frame"
     assert_includes panel_frame, "messages_message_center_panel_id"
-    assert_includes panel_frame, "FlatPack::EmptyState::Component"
-    assert_includes panel_frame, "inbox.empty_unread"
-    assert_includes panel_frame, "inbox.empty_hint"
+    assert_includes panel_frame, "empty_inbox"
+    assert_includes panel_frame, "open_thread"
+    assert_includes empty_inbox, "flex min-h-full items-center justify-center"
+    refute_includes panel_frame, "FlatPack::Chat::SystemMessage::Component"
+    refute_includes panel_frame, "inbox.empty_panel"
     assert_includes panel, "membership_locked_for_group?"
-    assert_includes panel, "hide_access_for_group?"
+    refute_includes panel, "hide_access_for_group?"
+    assert_includes panel_helper, "hide_access_for_group?"
     assert_includes panel, "messages_panel_header_title(group_recording, actor: current_actor, inbox: inbox)"
     assert_includes panel, "messages_panel_right_header(group_recording, actor: current_actor, mount:"
     assert_includes panel, "messages_panel_right_header_mobile(group_recording, actor: current_actor, mount:"
@@ -433,8 +487,17 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes panel_helper, "[data-flat-pack-chat-panel-part=header]"
     refute_includes panel_helper, 'data-flat-pack-chat-panel-part="header"'
     assert_includes panel, "messages_header_title_style"
-    assert_includes panel, "if membership_open"
-    assert_includes panel, "recording_studio_accessible_avatars"
+    assert_includes panel, "if !membership_locked && local_assigns.fetch(:show_people, true)"
+    assert_includes panel, "messages_thread_face_group(group_recording)"
+    refute_includes panel, "recording_studio_accessible_viewer_avatars"
+    refute_includes panel, "recording_studio_accessible_avatars"
+    assert_includes panel_helper, "def messages_thread_face_group"
+    assert_includes panel_helper, "recording_studio_accessible_viewer_avatars"
+    assert_includes panel_helper, "recording_studio_accessible_avatars"
+    refute_includes panel, "if membership_open"
+    refute_includes panel_helper, "def messages_header_people"
+    refute_includes panel_helper, "def messages_read_only_avatar_items"
+    refute_includes panel_helper, "FlatPack::AvatarGroup::Component"
     refute_includes panel, "show_access:"
     refute_includes message_center, "show_access"
     refute_includes panel_frame, "show_access"
@@ -445,8 +508,11 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes index, "show_access"
     assert_includes index, "content_for :title"
     assert_includes index, "flat_pack_page_nav("
-    assert_includes index, "back_href: message_centers_path"
-    assert_includes index, "RecordingStudioMessages.message_center_title"
+    assert_includes index, "back_href: messages_back_href"
+    assert_includes index, 'back_tooltip: messages_t("page_nav.back")'
+    refute_includes index, "back_href: message_centers_path"
+    assert_includes index, "messages_register_center_page_nav"
+    refute_includes index, "RecordingStudioMessages.message_center_title"
     refute_includes index, "anchor_href"
     refute_includes show, "anchor_href"
     refute_includes index, "recording_studio_page_nav"

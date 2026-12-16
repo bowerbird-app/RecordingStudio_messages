@@ -28,6 +28,7 @@ Rails.application.routes.draw do
     get "inbox_cards", to: "inbox_cards#show", as: :inbox_cards
     get "inbox_widget", to: "inbox_cards#widget", as: :inbox_widget
     get "empty_message_centers", to: "empty_message_centers#show", as: :empty_message_centers
+    get "host_picker_nav", to: "host_picker_nav#show", as: :host_picker_nav
   end
   get "/inbox", to: "customer/inboxes#show", as: :inbox
 

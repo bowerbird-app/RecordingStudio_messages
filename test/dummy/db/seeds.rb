@@ -170,7 +170,7 @@ begin
   end
   if support_messages.size >= 3
     origin = Time.zone.now.change(hour: 10, min: 0, sec: 0)
-    origin -= 1.day if origin > Time.current
+    origin -= 1.day if (origin + 25.minutes) > Time.current
     [ 0, 5, 25 ].each_with_index do |minutes, index|
       recording = support_messages[index]
       stamped = origin + minutes.minutes

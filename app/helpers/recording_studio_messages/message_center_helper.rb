@@ -2,7 +2,13 @@
 
 module RecordingStudioMessages
   module MessageCenterHelper
+    include MessageCenterPageNavHelper
+
     MODAL_ID = "recording-studio-messages-message-centers"
+    FRAME_ID = "messages-message-centers"
+    CENTER_PARAM = :center
+    THREAD_PARAM = :thread
+    PICKER_MODAL_KEY = "recording_studio_messages.picker_modal"
 
     def message_center_picker(label: nil, root: nil, actor: nil)
       render "recording_studio_messages/message_centers/picker",
@@ -30,6 +36,61 @@ module RecordingStudioMessages
 
     def message_center_routes
       respond_to?(:message_centers_path) ? self : recording_studio_messages
+    end
+
+    def messages_return_to_path(raw = params[:return_to])
+      url = FlatPack::ReturnTo.safe_url(request, raw)
+      return if url.blank?
+      return url unless url.start_with?("http://", "https://")
+
+      URI.parse(url).request_uri.presence || url
+    rescue URI::InvalidURIError
+      url
+    end
+
+    def messages_back_href
+      [
+        messages_return_to_path,
+        messages_return_to_path(request.referer),
+        message_center_routes.message_centers_path
+      ].compact.find { |path| !messages_back_to_here?(path) }
+    end
+
+    def message_center_split_href(row)
+      message_center_routes.message_centers_path(CENTER_PARAM => row.key)
+    end
+
+    def messages_center_open_href(row)
+      if row.key.to_s == Services::MessageCenters::MINE_KEY
+        message_center_routes.my_messages_path
+      else
+        message_center_routes.message_groups_path(mount_id: row.key)
+      end
+    end
+
+    def messages_register_center_page_nav(current_key: nil)
+      return unless respond_to?(:register_page_nav)
+
+      messages_register_centers_way_in unless messages_page_nav_picker?
+      messages_register_other_center_page_nav(current_key: current_key)
+      messages_picker_modal_markup
+    end
+
+    private
+
+    def messages_back_to_here?(path)
+      path == request.fullpath || path == request.path
+    end
+
+    def messages_register_other_center_page_nav(current_key: nil)
+      message_center_rows.each do |row|
+        next if current_key.present? && row.key.to_s == current_key.to_s
+
+        href = message_center_split_href(row)
+        next if href.blank? || messages_centers_way_in_href?(href)
+
+        register_page_nav row.label, href, role: :secondary, icon: row.icon
+      end
     end
   end
 end

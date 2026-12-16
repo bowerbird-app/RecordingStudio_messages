@@ -1,24 +1,41 @@
 <% rows = local_assigns.fetch(:rows) %>
+<% selected_key = local_assigns[:selected_key] %>
+<% frame_id = local_assigns[:frame_id] %>
+<% list_attrs = {} %>
+<% list_attrs[:data] = { message_centers_list: true } if frame_id.present? %>
 <% if rows.blank? %>
   <%= render FlatPack::Text::Component.new(
     text: RecordingStudioMessages.message_center_empty,
     size: :sm,
     style: :muted,
-    as: :p
+    as: :p,
+    **list_attrs
   ) %>
 <% else %>
-  <%= render FlatPack::List::Component.new(spacing: :dense) do %>
+  <%= render FlatPack::List::Component.new(
+        spacing: :dense,
+        selectable: selected_key.present?,
+        **list_attrs
+      ) do %>
     <% rows.each do |row| %>
       <% unread = row.unread_count.to_i %>
+      <% active = selected_key.present? && selected_key == row.key %>
+      <% href = frame_id.present? ? message_center_split_href(row) : row.href %>
+      <% data = { message_center: row.key } %>
+      <% if frame_id.present? %>
+        <% data[:turbo_frame] = frame_id %>
+        <% data[:turbo_action] = "advance" %>
+      <% end %>
       <%= render FlatPack::List::Item.new(
-        href: row.href,
+        href: href,
         leading: render(FlatPack::Shared::IconComponent.new(name: row.icon, size: :lg)),
-        hover: row.href.present?,
+        hover: href.present?,
         align: :center,
         title: row.label,
         subtitle: row.hint,
+        active: active,
         trailing: (unread.positive? ? render(FlatPack::Badge::Component.new(text: unread.to_s, style: :primary, size: :sm)) : nil),
-        link_arguments: { data: { message_center: row.key } }
+        link_arguments: { data: data, aria: { current: (active ? "page" : nil) } }
       ) %>
     <% end %>
   <% end %>

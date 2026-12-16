@@ -127,14 +127,27 @@ module RecordingStudioMessages
         current: on,
         icon_variant: on ? :solid : :outline,
         title: label,
-        aria: { label: label }
+        aria: { label: label, pressed: on }
       }
     end
 
     def messages_unread_filter_href(filtered:)
-      query = request.query_parameters.stringify_keys.except("after_id", "unread", "id", "group_id")
+      query = request.query_parameters.stringify_keys.except("after_id", "unread")
       query = query.merge("unread" => 1) if filtered
-      messages_unread_filter_index_path(query)
+      messages_unread_filter_thread_href(query) ||
+        messages_unread_filter_index_path(query.except("id", "group_id"))
+    end
+
+    def messages_unread_filter_thread_href(query)
+      id = params[:id].presence
+      return if id.blank?
+
+      case controller_name
+      when "message_groups"
+        message_group_path(id, query.except("id", "group_id"))
+      when "my_messages"
+        my_message_path(id, query.except("id", "group_id"))
+      end
     end
 
     def messages_unread_filter_index_path(query)
@@ -147,6 +160,28 @@ module RecordingStudioMessages
       else
         url_for(query.merge(only_path: true))
       end
+    end
+
+    def messages_picker_unread_filter_button(unread_filter:)
+      on = ActiveModel::Type::Boolean.new.cast(unread_filter) == true
+      messages_unread_filter_button(unread_filter: unread_filter).merge(
+        href: messages_picker_unread_filter_href(filtered: !on),
+        data: { turbo_frame: MessageCenterHelper::FRAME_ID, turbo_action: "advance" }
+      )
+    end
+
+    def messages_picker_unread_filter_href(filtered:)
+      query = request.query_parameters.stringify_keys.except("after_id", "unread", "id", "group_id")
+      query = query.merge("unread" => 1) if filtered
+      message_centers_path(messages_picker_unread_location(query))
+    end
+
+    def messages_picker_unread_location(query)
+      center = query[MessageCenterHelper::CENTER_PARAM.to_s].presence || @selected_row&.key
+      query = query.merge(MessageCenterHelper::CENTER_PARAM.to_s => center) if center.present?
+      thread = query[MessageCenterHelper::THREAD_PARAM.to_s].presence || @group_recording&.id
+      query = query.merge(MessageCenterHelper::THREAD_PARAM.to_s => thread) if thread.present?
+      query
     end
 
     def messages_list_toolbar(mount:, actor:)

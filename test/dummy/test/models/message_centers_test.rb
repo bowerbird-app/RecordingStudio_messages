@@ -34,7 +34,7 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
     assert_includes hrefs(rows), "/m/#{other.id}"
     refute_includes hrefs(rows), "/m/#{@mount.id}"
     refute_includes hrefs(rows), "/m/#{hidden_mount.id}"
-    assert_equal [ "my_messages" ], rows.map(&:key) - [ "support" ]
+    assert_equal [ "my_messages" ], rows.map(&:key) - [ other.id.to_s ]
   end
 
   test "a mount that was never created is not a row" do
@@ -46,7 +46,7 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
   end
 
   test "an actor without parent view is omitted and does not raise" do
-    assert_equal [ "my_messages" ], listed(actor: @stranger).map(&:key)
+    assert_equal [ RecordingStudioMessages::Services::MessageCenters::MINE_KEY ], listed(actor: @stranger).map(&:key)
     assert_equal [], RecordingStudioMessages.message_centers(actor: nil)
     assert_equal 0, RecordingStudioMessages.unread_count(actor: nil, mount_recording: @mount)
   end
@@ -116,16 +116,16 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
 
     rows = listed(actor: @owner)
     support = rows.find { |row| row.href == "/help/#{@mount.id}" }
-    incoming = rows.find { |row| row.key == "inbox" }
+    incoming = rows.find { |row| row.href == "/incoming" }
 
-    assert_equal "Team help", support.label
+    assert_equal @workspace.name, support.label
     assert_equal @workspace.name, support.hint
     assert_equal "lifebuoy", support.icon
-    assert_equal "Site mailbox", incoming.label
+    assert_equal mailbox.name, incoming.label
     assert_equal "Notes for this site", incoming.hint
     assert_equal "inbox", incoming.icon
     assert_equal "/incoming", incoming.href
-    assert_equal [ "my_messages", "inbox", "support" ], rows.map(&:key)
+    assert_equal [ "my_messages", inbox.id.to_s, @mount.id.to_s ], rows.map(&:key)
 
     RecordingStudioMessages.register_message_center(
       :support,
@@ -137,7 +137,7 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
     assert_includes hrefs(listed(actor: @owner)), "/incoming"
   end
 
-  test "a labelled mount does not load the parent recordable" do
+  test "a labelled mount still uses the parent title" do
     RecordingStudioMessages.register_message_center(
       :support,
       parent_type: "Workspace",
@@ -145,10 +145,10 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
     )
 
     names = center_query_names { listed(actor: @owner) }
-    row = listed(actor: @owner).find { |item| item.key == "support" }
+    row = listed(actor: @owner).find { |item| item.key == @mount.id.to_s }
 
-    refute_includes names, "Workspace Load"
-    assert_equal "Team help", row.label
+    assert_includes names, "Workspace Load"
+    assert_equal @workspace.name, row.label
   end
 
   test "an unlabelled mount loads its parent recordable once" do
@@ -160,22 +160,21 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
       parent_recording: @root,
       actor: @owner
     ).recording
-    mailbox_recording.ensure_message_mount("inbox", actor: @owner)
+    inbox = mailbox_recording.ensure_message_mount("inbox", actor: @owner)
     RecordingStudioMessages.register_message_center(:inbox, label: "Site mailbox")
 
     names = center_query_names { listed(actor: @owner) }
     rows = listed(actor: @owner)
 
-    assert_equal 1, names.count("Workspace Load")
-    refute_includes names, "Mailbox Load"
-    assert_equal @workspace.name, rows.find { |item| item.key == "support" }.label
-    assert_equal "Site mailbox", rows.find { |item| item.key == "inbox" }.label
+    assert_includes names, "Workspace Load"
+    assert_equal @workspace.name, rows.find { |item| item.key == @mount.id.to_s }.label
+    assert_equal mailbox.name, rows.find { |item| item.key == inbox.id.to_s }.label
   end
 
   test "an unregistered mount uses the parent name inbox icon and inbox path" do
     RecordingStudioMessages.configuration.message_centers.clear
 
-    row = listed(actor: @owner).find { |item| item.key == "support" }
+    row = listed(actor: @owner).find { |item| item.key == @mount.id.to_s }
 
     assert_equal @workspace.name, row.label
     assert_nil row.hint
@@ -194,7 +193,7 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
       mine_path: "/mine"
     )
 
-    assert_equal [ "my_messages", "support" ], rows.map(&:key)
+    assert_equal [ "my_messages", @mount.id.to_s ], rows.map(&:key)
     assert_includes hrefs(rows), "/m/#{@mount.id}"
     refute_includes hrefs(rows), "/m/#{other_mount.id}"
   end

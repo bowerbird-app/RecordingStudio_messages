@@ -1,0 +1,13 @@
+<% content_for :title, "Host picker nav" %>
+<% register_page_nav RecordingStudioMessages.message_center_trigger,
+                     recording_studio_messages.message_centers_path,
+                     role: :secondary,
+                     overflow: true,
+                     icon: "chat-bubble-left-right",
+                     data: {
+                       modal_id: RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
+                       message_center_picker: "true"
+                     } %>
+<% content_for(:body_end, "host-body-end-modal-slot") %>
+<%= message_center_picker %>
+<%= messages_register_center_page_nav %>

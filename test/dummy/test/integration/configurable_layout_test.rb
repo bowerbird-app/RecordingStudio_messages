@@ -72,7 +72,7 @@ class ConfigurableLayoutTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_groups_path
 
     assert_response :success
-    assert_includes response.body, "flat-pack--chat-layout"
+    assert_select "turbo-frame#messages-message-center-panel .fp-empty-state"
     refute_match(/<html/i, response.body)
     assert_select "body[data-recording-studio-default-layout]", count: 0
   end

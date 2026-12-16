@@ -58,6 +58,7 @@ module RecordingStudioMessages
     initializer "recording_studio_messages.message_center_helper" do
       ActiveSupport.on_load(:action_controller_base) do
         helper RecordingStudioMessages::MessageCenterHelper
+        helper RecordingStudioMessages::MessageCenterPageNavHelper
       end
     end
 

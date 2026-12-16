@@ -37,7 +37,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
     refute_includes response.body, recording_studio_messages.message_group_path(DummyCatalog.empty_group_recording)
     assert_select "nav.flat-pack-page-nav a[href=?][aria-label=?]",
                   recording_studio_messages.message_centers_path,
-                  "Messages"
+                  "Back"
   end
 
   test "opening a conversation from my messages keeps the sidebar and names the mount parent" do
@@ -337,6 +337,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".fp-empty-state", count: 1
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
     assert_select ".fp-empty-state h3", text: "No messages"
     assert_select ".fp-empty-state p",
                   text: "They show up when you contact a site, when someone contacts you, " \
@@ -367,6 +368,7 @@ class MyMessagesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".fp-empty-state", count: 1
+    refute_select "[data-flat-pack--chat-layout-target=sidebar]"
     assert_select ".fp-empty-state h3", text: "No unread messages right now"
     assert_select ".fp-empty-state p",
                   text: "They show up when you contact a site, when someone contacts you, " \

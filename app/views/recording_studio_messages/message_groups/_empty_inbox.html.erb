@@ -1,0 +1,11 @@
+<% empty = messages_empty_center_state(
+     inbox: local_assigns[:inbox],
+     unread_filter: local_assigns[:unread_filter],
+     mount_recording: local_assigns[:mount_recording]
+   ) %>
+<div class="flex min-h-full items-center justify-center">
+  <%= render FlatPack::EmptyState::Component.new(
+        title: empty[:title],
+        description: empty[:description]
+      ) %>
+</div>

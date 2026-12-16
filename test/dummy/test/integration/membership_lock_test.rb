@@ -23,7 +23,9 @@ class MembershipLockTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.message_group_path(DummyCatalog.empty_group_recording)
 
     assert_response :success
-    assert_includes response.body, "+ Access"
+    assert_includes response.body, "Manage access"
+    refute_includes response.body, "+ Access"
+    assert_match(/--fp-avatar-overlap|flat-pack--avatar/i, response.body)
     refute RecordingStudioMessages.membership_locked?(DummyCatalog.support_mount_recording)
   end
 

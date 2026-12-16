@@ -21,11 +21,13 @@ class UnreadFilterTooltipTest < ActionDispatch::IntegrationTest
     get recording_studio_messages.my_messages_path
 
     assert_response :success
+    assert_select "a[aria-label=?][aria-pressed=false]", @show_unread
     assert_unread_filter_tooltip(@show_unread)
 
     get recording_studio_messages.my_messages_path(unread: 1)
 
     assert_response :success
+    assert_select "a[aria-label=?][aria-pressed=true]", @show_all
     assert_unread_filter_tooltip(@show_all)
   end
 

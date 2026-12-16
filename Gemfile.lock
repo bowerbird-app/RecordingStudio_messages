@@ -9,10 +9,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_accessible.git
-  revision: 22bd9f572a78e9a98b19c1aae13e87d1041feb54
-  tag: v0.65.2
+  revision: 784999620674d7c67ba73ac9d5c37145e220ade2
+  tag: v0.69.1
   specs:
-    recording_studio_accessible (0.65.2)
+    recording_studio_accessible (0.69.1)
       rails (~> 8.1.0)
       recording_studio (>= 7.7.0, < 8.0)
 
@@ -173,11 +173,11 @@ GIT
 PATH
   remote: .
   specs:
-    recording_studio_messages (0.56.10)
+    recording_studio_messages (0.56.11)
       flat_pack (>= 0.1.349)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
-      recording_studio_accessible (>= 0.44.0, < 1.0)
+      recording_studio_accessible (>= 0.69.1, < 1.0)
       recording_studio_attachable (>= 0.28.0, < 1.0)
       recording_studio_metrics (>= 0.9.0, < 1.0)
       recording_studio_notifications (>= 0.25.0, < 1)
@@ -558,7 +558,7 @@ DEPENDENCIES
   minitest-mock (~> 5.27)
   puma (= 8.1.0)
   recording_studio (~> 7.8)!
-  recording_studio_accessible (~> 0.65)!
+  recording_studio_accessible (~> 0.69)!
   recording_studio_admin (~> 2.20)!
   recording_studio_api (~> 1.28)!
   recording_studio_attachable (~> 0.34)!
@@ -677,14 +677,14 @@ CHECKSUMS
   rbs (4.2.0) sha256=51f7b886dcc05bc09e10b901daa6a81829f6adc03101d6ca9ea4aac6103e0674
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   recording_studio (7.8.0)
-  recording_studio_accessible (0.65.2)
+  recording_studio_accessible (0.69.1)
   recording_studio_admin (2.20.0)
   recording_studio_api (1.28.0)
   recording_studio_attachable (0.34.0)
   recording_studio_cache (0.8.0)
   recording_studio_icons (0.5.0)
   recording_studio_logs (0.9.0)
-  recording_studio_messages (0.56.10)
+  recording_studio_messages (0.56.11)
   recording_studio_metrics (0.10.0)
   recording_studio_moveable (6.1.0)
   recording_studio_notifications (0.25.0)

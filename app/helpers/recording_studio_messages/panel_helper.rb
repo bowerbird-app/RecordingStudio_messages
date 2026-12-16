@@ -98,6 +98,19 @@ module RecordingStudioMessages
       request.fullpath
     end
 
+    def messages_thread_face_group(group_recording)
+      if messages_thread_manage_faces?(group_recording)
+        recording_studio_accessible_avatars(group_recording, button_style: :ghost, scope: :all)
+      else
+        recording_studio_accessible_viewer_avatars(group_recording, size: :sm, max: 3, overlap: :sm, scope: :all)
+      end
+    end
+
+    def messages_thread_manage_faces?(group_recording)
+      !RecordingStudioMessages.hide_access_for_group?(group_recording) &&
+        recording_studio_accessible_manage_access?(group_recording)
+    end
+
     def messages_panel_right_header(group_recording, actor:, mount:)
       return unless group_recording && actor && mount
 
@@ -114,6 +127,31 @@ module RecordingStudioMessages
       return unless group_recording && actor && mount
 
       nil
+    end
+
+    def messages_empty_center_state(unread_filter:, inbox: nil, mount_recording: nil, **)
+      unread_only = ActiveModel::Type::Boolean.new.cast(unread_filter) == true
+      return messages_empty_copy("inbox.empty_unread") if unread_only
+      return messages_empty_copy("inbox.empty") if inbox == :my_messages
+
+      thread = messages_empty_thread_copy(nil, mount_recording)
+      if RecordingStudioMessages::EmptyThread.spec_for(mount_recording).present?
+        return { title: thread.title, description: thread.hint.presence }
+      end
+
+      messages_empty_copy("inbox.empty")
+    end
+
+    def messages_empty_copy(title_key)
+      { title: messages_t(title_key), description: messages_t("inbox.empty_hint") }
+    end
+
+    def messages_empty_thread_copy(group_recording, mount_recording)
+      if group_recording
+        RecordingStudioMessages.empty_thread_copy(group_recording)
+      else
+        RecordingStudioMessages::EmptyThread.copy_for_mount(mount_recording)
+      end
     end
 
     def messages_panel_list_id(group_recording)

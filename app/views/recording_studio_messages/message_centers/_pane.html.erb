@@ -1,0 +1,16 @@
+<div class="h-full min-h-0 min-w-0" data-message-centers-pane>
+  <% if @selected_row.present? %>
+    <%= render "recording_studio_messages/message_groups/message_center",
+               group_recordings: @group_recordings || [],
+               group_recording: @group_recording,
+               message_recordings: @message_recordings,
+               current_actor: current_messages_actor,
+               inbox: @inbox,
+               mount_recording: @mount_recording,
+               unread_filter: @unread_filter,
+               older_href: @older_href,
+               plain: true,
+               show_people: true,
+               picker: true %>
+  <% end %>
+</div>
