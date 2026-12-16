@@ -13,15 +13,16 @@ module RecordingStudioMessages
 
       def type_specs
         {
-          RecordingStudioMessages::MESSAGE_TYPE => spec(:body),
-          RecordingStudioMessages::MESSAGE_GROUP_TYPE => spec(:title),
-          RecordingStudioMessages::MESSAGE_MOUNT_TYPE => spec(:key)
+          RecordingStudioMessages::MESSAGE_TYPE => spec(body: { type: "string", nullable: true }),
+          RecordingStudioMessages::MESSAGE_GROUP_TYPE => spec(title: { type: "string", nullable: true }),
+          RecordingStudioMessages::MESSAGE_MOUNT_TYPE => spec(key: { type: "string" })
         }
       end
 
-      def spec(key)
+      def spec(**output_keys)
+        key = output_keys.keys.fetch(0)
         {
-          output_keys: [key],
+          output_keys: output_keys,
           serializer: ->(recordable, **) { { key => recordable.public_send(key) } }
         }
       end

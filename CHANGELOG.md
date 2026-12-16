@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-16
+
+Message, conversation, and message center show responses declare typed output fields for Recording Studio API 1.31.0.
+
+### Changed
+
+- `Message` show output is `body`, a nullable string. `MessageGroup` show output is `title`, a nullable string. `MessageMount` show output is `key`, a string.
+- The gem depends on `recording_studio_api` `>= 1.31.0`, `< 2.0`. Development and the dummy pin tag `v1.31.0`.
+
+### Upgrade notes
+
+Bump to **0.57.0**. Hosts need `recording_studio_api` >= 1.31.0. There is no Messages migration. No host call change. No new ENV. Show responses still return the same fields.
+
 ## [0.56.15] - 2026-12-16
 
 The full-page message centers index no longer wraps the Grid in a Turbo Frame. A row click is a full-page visit.
