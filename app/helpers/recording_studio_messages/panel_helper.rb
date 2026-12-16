@@ -116,13 +116,11 @@ module RecordingStudioMessages
       nil
     end
 
-    def messages_empty_center_state(inbox:, unread_filter:, group_recording: nil, mount_recording: nil)
+    def messages_empty_center_state(unread_filter:, **)
       unread_only = ActiveModel::Type::Boolean.new.cast(unread_filter) == true
       return messages_empty_copy("inbox.empty_unread") if unread_only
-      return messages_empty_copy("inbox.empty") if inbox == :my_messages
 
-      copy = messages_empty_thread_copy(group_recording, mount_recording)
-      { title: copy.title, description: copy.hint.presence }
+      messages_empty_copy("inbox.empty")
     end
 
     def messages_empty_copy(title_key)

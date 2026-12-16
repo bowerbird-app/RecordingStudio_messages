@@ -9,22 +9,10 @@
                inbox: local_assigns[:inbox],
                plain: local_assigns[:plain],
                show_people: local_assigns.fetch(:show_people, true) %>
-  <% elsif local_assigns[:picker_empty] %>
+  <% else %>
     <%= render "recording_studio_messages/message_groups/empty_inbox",
                inbox: local_assigns[:inbox],
                unread_filter: local_assigns[:unread_filter],
                mount_recording: local_assigns[:mount_recording] %>
-  <% else %>
-    <% if local_assigns[:inbox] == :my_messages %>
-      <% unread_only = ActiveModel::Type::Boolean.new.cast(local_assigns[:unread_filter]) %>
-      <%= render FlatPack::EmptyState::Component.new(
-            title: messages_t(unread_only ? "inbox.empty_unread" : "inbox.empty"),
-            description: messages_t("inbox.empty_hint")
-          ) %>
-    <% else %>
-      <%= render FlatPack::Chat::SystemMessage::Component.new do %>
-        <%= messages_t("inbox.empty_panel") %>
-      <% end %>
-    <% end %>
   <% end %>
 <% end %>

@@ -29,19 +29,26 @@
                      picker: local_assigns[:picker] %>
         <% end %>
       <% end %>
-      <%= render FlatPack::List::Component.new(spacing: :dense, selectable: true) do %>
-        <% inbox_rows.each do |inbox_row| %>
-          <%= turbo_frame_tag inbox_row[:title_frame_id] do %>
-            <%= render FlatPack::Chat::InboxRow::Component.new(**inbox_row.except(:title_frame_id)) %>
+      <% if inbox_rows.empty? %>
+        <%= render "recording_studio_messages/message_groups/empty_inbox",
+                   inbox: inbox,
+                   unread_filter: unread_filter,
+                   mount_recording: mount_recording %>
+      <% else %>
+        <%= render FlatPack::List::Component.new(spacing: :dense, selectable: true) do %>
+          <% inbox_rows.each do |inbox_row| %>
+            <%= turbo_frame_tag inbox_row[:title_frame_id] do %>
+              <%= render FlatPack::Chat::InboxRow::Component.new(**inbox_row.except(:title_frame_id)) %>
+            <% end %>
           <% end %>
-        <% end %>
-        <% if local_assigns[:older_href].present? %>
-          <%= render FlatPack::Button::Component.new(
-                text: messages_t("inbox.older"),
-                href: local_assigns[:older_href],
-                style: :secondary,
-                size: :sm
-              ) %>
+          <% if local_assigns[:older_href].present? %>
+            <%= render FlatPack::Button::Component.new(
+                  text: messages_t("inbox.older"),
+                  href: local_assigns[:older_href],
+                  style: :secondary,
+                  size: :sm
+                ) %>
+          <% end %>
         <% end %>
       <% end %>
     <% end %>

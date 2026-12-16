@@ -24,11 +24,11 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
       actor: @owner
     ).recording
     @inbox = mailbox_recording.ensure_message_mount("inbox", actor: @owner)
-    group = RecordingStudioMessages.create_group(@mount, title: "Needs a reply", actor: @owner)
+    @group = RecordingStudioMessages.create_group(@mount, title: "Needs a reply", actor: @owner)
     writer = user("Writer")
-    grant!(group, writer, :edit)
+    grant!(@group, writer, :edit)
     RecordingStudioMessages.send_message(
-      group_recording: group,
+      group_recording: @group,
       body: "Still open",
       actor: writer,
       notify: false
@@ -216,14 +216,37 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-message-centers-pane]", text: /Needs a reply/
   end
 
-  test "an empty mount inbox keeps the system empty line" do
+  test "an empty mount inbox shows empty state in the threads list and pane" do
     sign_in @owner
     get recording_studio_messages.message_groups_path(mount_id: @inbox.id)
 
     assert_response :success
-    assert_includes response.body, "Nothing here yet."
-    refute_select ".fp-empty-state"
+    assert_empty_center_columns("No messages")
+    refute_includes response.body, "Nothing here yet."
     refute_select "textarea[name='message[body]']"
+  end
+
+  test "a center with no threads shows empty state in the threads list and pane" do
+    sign_in @owner
+    get recording_studio_messages.message_centers_path(center: @inbox.id)
+
+    assert_response :success
+    assert_empty_center_columns("No messages")
+    refute_includes response.body, "Nothing here yet."
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    refute_select "[data-message-centers-pane] .fp-inline-edit"
+  end
+
+  test "unread filter with no unread threads shows empty state in the threads list and pane" do
+    sign_in @owner
+    RecordingStudioMessages.mark_read(group_recording: @group, actor: @owner)
+    get recording_studio_messages.message_centers_path(center: @mount.id, unread: 1)
+
+    assert_response :success
+    assert_empty_center_columns("No unread messages right now")
+    refute_includes response.body, "Nothing here yet."
+    refute_select "[data-message-centers-pane] textarea[name='message[body]']"
+    refute_select "[data-message-centers-pane]", text: /Needs a reply/
   end
 
   test "unread filter on the split pane stays on message centers" do
@@ -355,6 +378,15 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#dummy-thread-status"
+  end
+
+  def assert_empty_center_columns(title)
+    hint = "They show up when you contact a site, when someone contacts you, " \
+           "or when someone starts a conversation with you."
+    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state h3", text: title
+    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state h3", text: title
+    assert_select "[data-flat-pack--chat-layout-target=sidebar] .fp-empty-state p", text: hint
+    assert_select "[data-flat-pack--chat-layout-target=panel] .fp-empty-state p", text: hint
   end
 
   def center_rows
