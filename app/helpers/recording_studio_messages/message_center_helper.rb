@@ -70,7 +70,7 @@ module RecordingStudioMessages
       message_center_rows.each do |row|
         next if current_key.present? && row.key.to_s == current_key.to_s
 
-        href = messages_center_open_href(row)
+        href = message_center_split_href(row)
         next if href.blank?
 
         register_page_nav row.label, href, role: :secondary, icon: row.icon, overflow: true

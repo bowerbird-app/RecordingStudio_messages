@@ -244,10 +244,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".fp-button-group-menu a[href=?]",
-                  recording_studio_messages.message_groups_path(mount_id: @inbox.id),
+                  recording_studio_messages.message_centers_path(center: @inbox.id),
                   text: "Picker mailbox"
     assert_select ".fp-button-group-menu a[href=?]",
-                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
     refute_select ".fp-button-group-menu a", text: "My Messages"
 
@@ -255,7 +255,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".fp-button-group-menu a[href=?]",
-                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
     refute_select ".fp-button-group-menu a", text: "My Messages"
 
@@ -263,11 +263,26 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".fp-button-group-menu a[href=?]",
-                  "/recording_studio_messages/my_messages",
+                  recording_studio_messages.message_centers_path(center: "my_messages"),
                   text: "My Messages"
     refute_select ".fp-button-group-menu a[href=?]",
-                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
+  end
+
+  test "a page nav mount link opens the picker pane" do
+    sign_in @owner
+    get recording_studio_messages.my_messages_path
+
+    assert_response :success
+    href = recording_studio_messages.message_centers_path(center: @mount.id)
+    assert_select ".fp-button-group-menu a[href=?]", href, text: @workspace.name
+
+    get href
+
+    assert_response :success
+    assert_select "[data-message-centers-split] a[data-message-center=?][aria-current=page]", @mount.id.to_s
+    assert_select "[data-message-centers-pane]", text: /Needs a reply/
   end
 
   test "two mounts that share a registry key stay distinct" do
@@ -287,10 +302,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   recording_studio_messages.message_centers_path(center: other_mount.id)
     assert_select "[data-message-centers-split] a[data-message-center=support]", count: 0
     assert_select ".fp-button-group-menu a[href=?]",
-                  recording_studio_messages.message_groups_path(mount_id: @mount.id),
+                  recording_studio_messages.message_centers_path(center: @mount.id),
                   text: @workspace.name
     assert_select ".fp-button-group-menu a[href=?]",
-                  recording_studio_messages.message_groups_path(mount_id: other_mount.id),
+                  recording_studio_messages.message_centers_path(center: other_mount.id),
                   text: other_workspace.name
 
     get recording_studio_messages.message_centers_path(center: other_mount.id)

@@ -21,14 +21,14 @@
       <% if !membership_locked && local_assigns.fetch(:show_people, true) %>
         <% header.right do %>
           <% if !hide_access && recording_studio_accessible_manage_access?(group_recording) %>
-            <%= recording_studio_accessible_avatars(group_recording, button_style: :ghost) %>
+            <%= recording_studio_accessible_avatars(group_recording, button_style: :ghost, scope: :all) %>
           <% else %>
             <%= recording_studio_accessible_viewer_avatars(
                   group_recording,
                   size: :sm,
                   max: 3,
                   overlap: :sm,
-                  scope: :direct
+                  scope: :all
                 ) %>
           <% end %>
         <% end %>

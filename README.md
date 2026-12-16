@@ -184,11 +184,11 @@ The dummy staff message center proves the + item, a lazy picker with **Find a pa
 
 ### Upgrading to 0.56.10
 
-Messages `0.56.10` makes the full-screen picker a two-column `Chat::Layout`, follows `return_to` then referer for back through Flatpack `ReturnTo.safe_url`, shows Empty State on an empty center pane, filters unread with `unread=1`, and registers other centers in default-layout page nav on each mount's own inbox URL. Thread faces use one Accessible avatar group. Managers get `recording_studio_accessible_avatars` (faces plus manage). Everyone else, and `hide_access` mounts, get `recording_studio_accessible_viewer_avatars`.
+Messages `0.56.10` makes the full-screen picker a two-column `Chat::Layout`, follows `return_to` then referer for back through Flatpack `ReturnTo.safe_url`, shows Empty State on an empty center pane, filters unread with `unread=1`, and registers other centers in default-layout page nav on `/message_centers?center=`. Thread faces use one Accessible avatar group with `scope: :all`, so inherited grants still show. Managers get `recording_studio_accessible_avatars` (faces plus manage). Everyone else, and `hide_access` mounts, get `recording_studio_accessible_viewer_avatars`.
 
 1. Install Messages `0.56.10`. There is no Messages migration. Pin Accessible `0.69.1`.
 2. Hosts that linked at the picker as a full-page list still get that list; wide windows show the selected center beside it.
-3. `?center=` is the mount recording id (or `my_messages`). A value that is not one of the signed-in person's rows opens My Messages. Two mounts that share a registry key stay distinct. Page-nav labels use the parent recording title.
+3. `?center=` is the mount recording id (or `my_messages`). A value that is not one of the signed-in person's rows opens My Messages. Two mounts that share a registry key stay distinct. Page-nav labels use the parent recording title. More-menu links use that same picker URL, not `message_groups_path`.
 4. The picker pane renders the selected center with `plain: true`, so host `messages_panel_right_header` / `_mobile` / `messages_panel_after` hooks do not run in `MessageCentersController`. Open the center's `message_groups` URL for those hooks.
 5. There is no new ENV. Hosts that passed `hide_access:` keep that option; faces still show for viewers.
 
@@ -1564,7 +1564,7 @@ form
 
 The pending row expires 24 hours after `begin`. An expired row does not send. Once the conversation exists, the body is cleared and `message_group_id` is set in the same write as the group, the grants, and the message. A retry of that intent returns the conversation. It cannot send twice. The form does not accept attachments.
 
-Header faces come from one Accessible avatar group (Accessible `0.69.1`). When Accessible `recording_studio_accessible_manage_access?` is true and `hide_access` is off, that group is `recording_studio_accessible_avatars` (faces plus manage, or **+ Access** when the grant list is empty). Otherwise it is `recording_studio_accessible_viewer_avatars`. On a `membership_locked` mount the header omits faces and Accessible refuses membership changes (see Enablement). On a `hide_access` mount the header still shows faces, without a link into Access, and omits **+ Access**. Accessible still allows grants.
+Header faces come from one Accessible avatar group (Accessible `0.69.1`) with `scope: :all`, so people who inherit access from the mount or parent still show. When Accessible `recording_studio_accessible_manage_access?` is true and `hide_access` is off, that group is `recording_studio_accessible_avatars` (faces plus manage, or **+ Access** when nobody listed has a face). Otherwise it is `recording_studio_accessible_viewer_avatars`. On a `membership_locked` mount the header omits faces and Accessible refuses membership changes (see Enablement). On a `hide_access` mount the header still shows faces, without a link into Access, and omits **+ Access**. Accessible still allows grants. The picker pane keeps `plain: true` (no host header hooks) and still shows people.
 
 ## Overridable helpers
 

@@ -58,7 +58,7 @@
                  mount_recording: mount_recording,
                  picker_empty: local_assigns[:picker],
                  plain: plain,
-                 show_people: !plain %>
+                 show_people: local_assigns.fetch(:show_people, !plain) %>
     <% end %>
   <% end %>
 </div>

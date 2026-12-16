@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.56.10] - 2026-12-16
 
-The full-screen message centers page is a two-column desktop layout, Messages page-nav back follows the previous page through Flatpack `ReturnTo.safe_url`, an empty center pane is Empty State only, unread-only follows `unread=1`, and other centers sit in the default-layout page-nav group on each mount's own inbox URL.
+The full-screen message centers page is a two-column desktop layout, Messages page-nav back follows the previous page through Flatpack `ReturnTo.safe_url`, an empty center pane is Empty State only, unread-only follows `unread=1`, and other centers sit in the default-layout page-nav group on each mount's picker URL (`/message_centers?center=`).
 
 ### Changed
 
@@ -17,13 +17,13 @@ The full-screen message centers page is a two-column desktop layout, Messages pa
 - My Messages and a mount inbox no longer hard-code page-nav back to the picker. Back uses Flatpack `ReturnTo.safe_url` on `return_to`, then on the referer, then the picker. The picker page still uses history back. Close-X is unchanged.
 - An empty message center pane (no selected conversation) is Flatpack Empty State from `_empty_inbox`. It does not draw a thread title, inline-edit, or composer. A conversation that is already selected, including a Turbo Frame click, still renders the panel.
 - The unread bell toggles `?unread=1`. On, the list is unread conversations for the current person, through the same `unread:` path as `mark_read` / `unread_count`. Off, every conversation. Pressed state is `aria-pressed` and `current`. On the two-column picker the href stays on `/message_centers` with `center` and `unread`, inside `turbo-frame#messages-message-centers`. An empty filter uses `inbox.empty_unread`.
-- Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` (`overflow: true`) using `message_groups_path(mount_id:)` (or My Messages). Labels use the parent recording title. The current center is left out.
-- The picker pane passes `plain: true` so host panel header/after hooks do not run inside `MessageCentersController`.
-- Thread header faces come from one Accessible avatar group (Accessible `0.69.1`). Managers get `recording_studio_accessible_avatars` (faces plus manage). Viewers, and any `hide_access` mount, get `recording_studio_accessible_viewer_avatars`. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
+- Message centers, My Messages, and a mount inbox register the other centers with `register_page_nav` (`overflow: true`) using `message_centers_path(center:)` (the picker pane). Labels use the parent recording title. The current center is left out. That path keeps `plain: true`, so a host hook on `message_groups` (for example Support ticket controls) does not run from More.
+- The picker pane passes `plain: true` so host panel header/after hooks do not run inside `MessageCentersController`. It still passes `show_people: true` so inherited faces stay in the header.
+- Thread header faces come from one Accessible avatar group (Accessible `0.69.1`) with `scope: :all`, so inherited grants on the mount or parent still show. Managers get `recording_studio_accessible_avatars` (faces plus manage). Viewers, and any `hide_access` mount, get `recording_studio_accessible_viewer_avatars`. `hide_access` still hides **+ Access**; it does not hide the faces. `membership_locked` still omits the people slot.
 
 ### Upgrade notes
 
-Bump to **0.56.10**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list; desktop browsers see the selected center beside it. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and `?center=` use the mount's own Messages inbox. Hosts that passed `hide_access:` keep that option; faces still show for viewers.
+Bump to **0.56.10**. There is no Messages migration. Pin Accessible `0.69.1` (the gemspec floor is `>= 0.69.1, < 1.0`). No host call change. No new ENV. Hosts that linked at the picker list as a full-page index still get that list; desktop browsers see the selected center beside it. Hosts that registered a custom message-center `href` still use it on the modal list; page nav and the split list use `/message_centers?center=`. Hosts that passed `hide_access:` keep that option; faces still show for viewers, including inherited access.
 
 ## [0.56.9] - 2026-12-15
 
