@@ -29,9 +29,10 @@ class MessageCenterPickerModalTest < ApplicationSystemTestCase
 
     visit recording_studio_messages.message_centers_path
 
-    assert_selector "[data-message-centers-split]"
-    assert_selector "[data-message-centers-split] a[data-message-center=my_messages]"
-    assert_no_selector "[data-message-centers-split] .fp-empty-state"
+    assert_selector "turbo-frame#messages-message-centers > div.grid.md\\:grid-cols-2"
+    assert_selector "turbo-frame#messages-message-centers > div.grid > .fp-grid__item", count: 2
+    assert_selector "turbo-frame#messages-message-centers > div.grid > .fp-grid__item:first-child a[data-message-center=my_messages]"
+    assert_no_selector "turbo-frame#messages-message-centers > div.grid > .fp-grid__item:nth-child(2) .fp-empty-state"
     assert_no_selector "[data-message-centers-pane]"
     assert_current_path recording_studio_messages.message_centers_path
   end
@@ -49,7 +50,7 @@ class MessageCenterPickerModalTest < ApplicationSystemTestCase
 
     visit recording_studio_messages.message_centers_path
 
-    assert_selector "[data-message-centers-split]"
+    assert_selector "turbo-frame#messages-message-centers > div.grid.md\\:grid-cols-2"
     assert_current_path recording_studio_messages.message_centers_path
   end
 end

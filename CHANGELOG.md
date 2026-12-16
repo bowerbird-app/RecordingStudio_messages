@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.14] - 2026-12-16
+
+The full-page message centers index is a plain two-column Flatpack Grid. Column 2 is blank. A row click is a plain link into that center.
+
+### Changed
+
+- `GET /message_centers` uses `FlatPack::Grid::Component.new(cols: 2)` instead of `Chat::Layout` `:split`. The centers `List` is the first grid item. The second item is empty. That page no longer draws Chat::Layout's border, radius, or background.
+
+### Upgrade notes
+
+Bump to **0.56.14**. There is no Messages migration. No host call change. No new ENV. Hosts that restyled the Chat::Layout split on this page should restyle Grid. Row links and the picker modal are unchanged.
+
 ## [0.56.13] - 2026-12-16
 
 The full-page message centers index is still two columns. Column 2 is blank. A row click is a plain link into that center.
@@ -2044,7 +2056,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.13...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.14...HEAD
+[0.56.14]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.13...v0.56.14
 [0.56.13]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.12...v0.56.13
 [0.56.12]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...v0.56.12
 [0.56.11]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.10...v0.56.11

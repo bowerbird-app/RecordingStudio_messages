@@ -11,16 +11,11 @@
 
 <%= turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID,
                     class: "block w-full min-w-0" do %>
-  <%= render FlatPack::Chat::Layout::Component.new(
-        variant: :split,
-        split_breakpoint: :md,
-        sidebar_width: "340px",
-        data: { message_centers_split: true }
-      ) do |layout| %>
-    <% layout.sidebar do %>
+  <%= render FlatPack::Grid::Component.new(cols: 2) do |grid| %>
+    <% grid.with_item do %>
       <%= render "recording_studio_messages/message_centers/list", rows: @rows %>
     <% end %>
-    <% layout.panel do %>
+    <% grid.with_item do %>
     <% end %>
   <% end %>
 <% end %>

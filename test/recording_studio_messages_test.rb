@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.56.13", ::RecordingStudioMessages::VERSION
+    assert_equal "0.56.14", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -391,11 +391,12 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_centers_index, "fallback_url: origin.presence || main_app.root_path"
     assert_includes message_centers_index, 'tooltip: messages_t("page_nav.back")'
     assert_includes message_centers_index, "turbo_frame_tag RecordingStudioMessages::MessageCenterHelper::FRAME_ID"
-    assert_includes message_centers_index, "message_centers_split: true"
-    refute_includes message_centers_index, "FlatPack::Grid::Component.new("
-    assert_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
-    assert_includes message_centers_index, 'sidebar_width: "340px"'
-    assert_includes message_centers_index, "split_breakpoint: :md"
+    refute_includes message_centers_index, "message_centers_split: true"
+    assert_includes message_centers_index, "FlatPack::Grid::Component.new(cols: 2)"
+    refute_includes message_centers_index, "FlatPack::Chat::Layout::Component.new("
+    refute_includes message_centers_index, 'sidebar_width: "340px"'
+    refute_includes message_centers_index, "split_breakpoint: :md"
+    assert_includes message_centers_index, "grid.with_item"
     refute_includes message_centers_index, "frame_id:"
     refute_includes message_centers_index, "message_centers/pane"
     refute_includes message_centers_index, "data-message-centers-stack"

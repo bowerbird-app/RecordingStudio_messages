@@ -43,9 +43,9 @@ class InheritedThreadFacesTest < ActionDispatch::IntegrationTest
     assert_inherited_thread
     assert_response :success
     refute_select "[data-message-centers-pane]"
-    refute_select "[data-message-centers-split] .fp-empty-state"
+    refute_select "turbo-frame#messages-message-centers .fp-empty-state"
     refute_includes response.body, "Inherited thread"
-    refute_includes css_select("[data-message-centers-split]").text, "Inherited body"
+    refute_includes css_select("turbo-frame#messages-message-centers").text, "Inherited body"
   end
 
   test "a manager sees one inherited face group on the full-page show" do
@@ -97,8 +97,8 @@ class InheritedThreadFacesTest < ActionDispatch::IntegrationTest
     assert_inherited_thread
     assert_response :success
     refute_select "[data-message-centers-pane]"
-    refute_select "[data-message-centers-split] .fp-empty-state"
-    refute_includes css_select("[data-message-centers-split]").text, "Inherited thread"
+    refute_select "turbo-frame#messages-message-centers .fp-empty-state"
+    refute_includes css_select("turbo-frame#messages-message-centers").text, "Inherited thread"
     refute_includes response.body, "Manage access"
     refute_includes response.body, "+ Access"
   end
