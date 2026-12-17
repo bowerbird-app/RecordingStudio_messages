@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A person who can `:view` the conversation root keeps `:message_received` on that root when `admin_notification_root` is set, even if they can also `:view` the admin root. `:message_received_staff` is only for recipients who cannot view the conversation root.
+
+### Upgrade notes
+
+Hosts that set `admin_notification_root` get `:message_received_staff` on that root only when the recipient does not have `:view` on the conversation root. Workspace members and workspace admins keep the workspace bell, including a site admin who belongs to that workspace. There is no Messages migration. No new ENV. No host call change.
+
 ## [0.57.0] - 2026-12-16
 
 Message, conversation, and message center show responses declare typed output fields for Recording Studio API 1.31.0.

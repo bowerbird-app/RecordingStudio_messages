@@ -64,6 +64,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   test "opted-in staff recipient is filed under the admin root" do
     RecordingStudioMessages.configuration.admin_notification_root = @admin_root
+    ops = staff_outside_workspace
 
     notify_send(
       group_recording: @group,
@@ -72,13 +73,14 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       url: "/admin/support/messages?group_id=#{@group.id}"
     )
 
-    staff_note = last_staff_for(@staff)
+    staff_note = last_staff_for(ops)
     assert_equal @admin_root.id, staff_note.root_recording_id
     assert_nil staff_note.recording_id
     assert_equal "Root filing", staff_note.body
     refute_includes staff_note.body.to_s, "Staff should see this in Admin."
     assert_equal @group.id, staff_note.metadata["message_group_id"]
     assert_equal @ticket_root, @group.root_recording
+    assert_equal 0, message_received_count(ops)
   end
 
   test "a member who can view the workspace stays on the ticket root when admin filing is on" do
@@ -108,8 +110,73 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal "/inbox", member_note.url
   end
 
+  test "a recipient who can view the workspace and the admin root keeps the workspace notice" do
+    RecordingStudioMessages.configuration.admin_notification_root = @admin_root
+    ops = staff_outside_workspace
+    guest = User.create!(
+      email: "guest-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: "Extra Guest"
+    )
+    grant_group!(guest)
+    assert RecordingStudioAccessible.authorized?(actor: @staff, recording: @ticket_root, role: :view)
+    assert RecordingStudioAccessible.authorized?(actor: @staff, recording: @admin_root, role: :view)
+    refute RecordingStudioAccessible.authorized?(actor: ops, recording: @ticket_root, role: :view)
+    assert RecordingStudioAccessible.authorized?(actor: ops, recording: @admin_root, role: :view)
+
+    access_calls = 0
+    root_checks = 0
+    original_access = RecordingStudioAccessible.method(:actors_with_access)
+    original_authorized = RecordingStudioAccessible.method(:authorized?)
+
+    RecordingStudioAccessible.stub(:actors_with_access, lambda { |**kwargs|
+      access_calls += 1 if kwargs[:recording] == @ticket_root
+      original_access.call(**kwargs)
+    }) do
+      RecordingStudioAccessible.stub(:authorized?, lambda { |**kwargs|
+        root_checks += 1 if kwargs[:recording] == @ticket_root
+        original_authorized.call(**kwargs)
+      }) do
+        notify_send(
+          group_recording: @group,
+          body: "Workspace bell keeps this.",
+          actor: @customer,
+          url: "/inbox"
+        )
+      end
+    end
+
+    assert_equal 1, access_calls
+    assert_equal 0, root_checks
+
+    workspace_note = last_message_received_for(@staff)
+    assert_equal @staff, workspace_note.recipient
+    assert_equal @ticket_root.id, workspace_note.root_recording_id
+    refute_equal @admin_root.id, workspace_note.root_recording_id
+    assert_equal @group.id, workspace_note.recording_id
+    assert_equal "Workspace bell keeps this.", workspace_note.body
+    assert_equal "/inbox", workspace_note.url
+    assert_equal 0, staff_count(@staff)
+
+    staff_note = last_staff_for(ops)
+    assert_equal "message_received_staff", staff_note.notification_type
+    assert_equal @admin_root.id, staff_note.root_recording_id
+    assert_nil staff_note.recording_id
+    assert_equal "Root filing", staff_note.body
+    refute_includes staff_note.body.to_s, "Workspace bell keeps this."
+    assert_equal 0, message_received_count(ops)
+
+    guest_note = last_personal_for(guest)
+    assert_nil guest_note.root_recording_id
+    assert_equal "Workspace bell keeps this.", guest_note.body
+    assert_equal 0, message_received_count(guest)
+    assert_equal 0, staff_count(guest)
+  end
+
   test "admin root notice omits the message text" do
     RecordingStudioMessages.configuration.admin_notification_root = @admin_root
+    ops = staff_outside_workspace
     secret = "Quiet line #{SecureRandom.hex(4)} stays off the admin copy."
 
     notify_send(
@@ -119,7 +186,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       url: "/admin/support/messages?group_id=#{@group.id}"
     )
 
-    staff_note = last_staff_for(@staff)
+    staff_note = last_staff_for(ops)
     assert_equal @admin_root.id, staff_note.root_recording_id
     assert_nil staff_note.recording_id
     assert_equal "recording_studio.messages.notices.staff_body", staff_note.body_key
@@ -132,7 +199,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal "Root filing", staff_note.params["conversation"]
     assert_equal "New message", staff_note.title
 
-    RecordingStudioMessages.mark_read(group_recording: @group, actor: @staff)
+    RecordingStudioMessages.mark_read(group_recording: @group, actor: ops)
     assert staff_note.reload.read_at
   end
 
@@ -161,6 +228,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   test "callable admin_notification_root files staff under the returned recording" do
     RecordingStudioMessages.configuration.admin_notification_root = -> { @admin_root }
+    ops = staff_outside_workspace
 
     notify_send(
       group_recording: @group,
@@ -168,7 +236,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       actor: @customer
     )
 
-    staff_note = last_staff_for(@staff)
+    staff_note = last_staff_for(ops)
     assert_equal @admin_root.id, staff_note.root_recording_id
     assert_equal "Root filing", staff_note.body
     refute_includes staff_note.body.to_s, "Resolver points at Admin."
@@ -261,6 +329,46 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @group.id, note.recording_id
     assert_equal "/staff/message_center", note.url
     assert_equal 0, personal_count(@customer)
+  end
+
+  test "older notifications keep a workspace member on the ticket and outside staff on the admin root" do
+    RecordingStudioMessages.configuration.admin_notification_root = @admin_root
+    ops = staff_outside_workspace
+    guest = User.create!(
+      email: "legacy-guest-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: "Legacy Guest"
+    )
+    grant_group!(guest)
+
+    RecordingStudioMessages.stub(:personal_notices_supported?, false) do
+      notify_send(
+        group_recording: @group,
+        body: "Legacy filing.",
+        actor: @customer,
+        url: "/staff/message_center"
+      )
+    end
+
+    member_note = last_message_received_for(@staff)
+    assert_equal @ticket_root.id, member_note.root_recording_id
+    assert_equal @group.id, member_note.recording_id
+    assert_equal "Legacy filing.", member_note.body
+    assert_equal 0, staff_count(@staff)
+
+    staff_note = last_staff_for(ops)
+    assert_equal @admin_root.id, staff_note.root_recording_id
+    assert_nil staff_note.recording_id
+    assert_equal "Root filing", staff_note.body
+    refute_includes staff_note.body.to_s, "Legacy filing."
+    assert_equal 0, message_received_count(ops)
+
+    guest_note = last_message_received_for(guest)
+    assert_equal @ticket_root.id, guest_note.root_recording_id
+    assert_equal @group.id, guest_note.recording_id
+    assert_equal 0, personal_count(guest)
+    assert_equal 0, staff_count(guest)
   end
 
   test "ticket and personal notices store a truncated preview" do
@@ -376,6 +484,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   end
 
   test "a caller notification type replaces the audience default and keeps the same params" do
+    RecordingStudioMessages.configuration.admin_notification_root = @admin_root
     register_host_type(:host_message)
 
     notify_send(
@@ -391,9 +500,11 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       params: { conversation: "Root filing", body: "Use the caller type." }
     )
     assert_equal @ticket_root.id, staff_note.root_recording_id
+    assert_equal @group.id, staff_note.recording_id
     assert_equal "New message", staff_note.title
     assert_equal "Use the caller type.", staff_note.body
     assert_equal 0, message_received_count(@staff)
+    assert_equal 0, staff_count(@staff)
 
     notify_send(
       group_recording: @group,
@@ -413,6 +524,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   test "a caller notification type still leaves the team inbox copy without the line" do
     RecordingStudioMessages.configuration.admin_notification_root = @admin_root
+    ops = staff_outside_workspace
     register_host_type(:host_message)
     secret = "Quiet line #{SecureRandom.hex(4)} stays off the team copy."
 
@@ -423,12 +535,14 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
       notification_type: :host_message
     )
 
-    staff_note = last_staff_for(@staff)
+    staff_note = last_staff_for(ops)
     assert_equal "message_received_staff", staff_note.notification_type
+    assert_equal @admin_root.id, staff_note.root_recording_id
+    assert_nil staff_note.recording_id
     refute_includes staff_note.params.values.map(&:to_s).join, secret
     assert_equal 0, RecordingStudioNotifications::Notification.where(
       notification_type: "host_message",
-      recipient: @staff
+      recipient: ops
     ).count
   end
 
@@ -458,6 +572,28 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   def notify_send(**kwargs)
     RecordingStudioMessages.send_message(**kwargs).tap { perform_notify_jobs }
+  end
+
+  def staff_outside_workspace
+    person = User.create!(
+      email: "ops-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: "Outside Staff"
+    )
+    grant_admin!(person)
+    grant_group!(person)
+    person
+  end
+
+  def grant_admin!(actor)
+    result = RecordingStudioAccessible.grant_access(
+      recording: @admin_root,
+      actor: actor,
+      role: :view,
+      manager_actor: @staff
+    )
+    raise result.error if result.failure?
   end
 
   def grant_root!(actor)
@@ -496,6 +632,13 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
   def personal_count(recipient)
     RecordingStudioNotifications::Notification.where(
       notification_type: "message_received_personal",
+      recipient: recipient
+    ).count
+  end
+
+  def staff_count(recipient)
+    RecordingStudioNotifications::Notification.where(
+      notification_type: "message_received_staff",
       recipient: recipient
     ).count
   end
