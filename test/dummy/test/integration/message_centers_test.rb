@@ -532,6 +532,20 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select ".fp-button-group__overflow"
   end
 
+  test "the page-nav centers dropdown and the picker button render at medium size" do
+    sign_in @owner
+
+    get root_path
+
+    assert_response :success
+    assert_medium_control "nav.flat-pack-page-nav a[data-message-center-picker=true]"
+
+    get recording_studio_messages.message_centers_path
+
+    assert_response :success
+    assert_medium_control ".fp-top-nav .fp-button-dropdown button.fp-button-dropdown__trigger"
+  end
+
   test "a thread show also has the centers dropdown" do
     sign_in @owner
     get recording_studio_messages.message_group_path(@group)
@@ -591,6 +605,17 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#dummy-thread-status"
+  end
+
+  def assert_medium_control(selector)
+    nodes = css_select(selector)
+    assert_equal 1, nodes.size, selector
+    classes = nodes.first["class"].to_s.split
+    medium = FlatPack::Button::Component::SIZES.fetch(:md).split
+    small = FlatPack::Button::Component::SIZES.fetch(:sm).split - medium
+
+    medium.each { |token| assert_includes classes, token }
+    small.each { |token| refute_includes classes, token }
   end
 
   def assert_two_column_centers_grid
