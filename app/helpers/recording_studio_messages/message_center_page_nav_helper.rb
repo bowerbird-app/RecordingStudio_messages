@@ -77,7 +77,6 @@ module RecordingStudioMessages
       FlatPack::Button::Dropdown::Component.new(
         text: messages_centers_switcher_label(current_key),
         style: :ghost,
-        size: :sm,
         icon: "chat-bubble-left-right",
         show_chevron: true
       ).tap { |dropdown| items.each { |item| dropdown.menu_item(**item) } }

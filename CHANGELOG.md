@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.2] - 2026-12-17
+
+Top-nav message center buttons render at medium size.
+
+### Changed
+
+- The page-nav message center dropdown and the centers picker button use Flatpack's medium size.
+
+### Upgrade notes
+
+Bump to **0.57.2**. Top-nav message center buttons now render at medium size. No host changes are needed. There is no Messages migration. No new ENV. No host call change.
+
 ## [0.57.1] - 2026-12-17
 
 A person who can view the conversation root keeps the workspace notice when admin notification filing is on.
@@ -2093,7 +2105,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.2...HEAD
+[0.57.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.1...v0.57.2
 [0.57.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.0...v0.57.1
 [0.57.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.15...v0.57.0
 [0.56.14]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.13...v0.56.14
