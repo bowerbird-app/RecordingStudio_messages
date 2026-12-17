@@ -230,6 +230,29 @@ class InboxCardTest < ActiveSupport::TestCase
     assert_equal @root.recordable.name, filled.data.title
   end
 
+  test "a filled card does not run an exists query" do
+    open_conversation(@mount, "Ready", "Hello from the desk.")
+
+    sql = capture_sql { render_card(actor: @viewer, title: "My messages", mine: true) }
+
+    refute_match(/SELECT 1 AS one/i, sql.join("\n"))
+  end
+
+  test "a mount badge counts every unread conversation in SQL" do
+    first, = Array.new(3) { |index| open_conversation(@mount, "Note #{index}", "Line #{index}") }
+    RecordingStudioMessages.mark_read(group_recording: first, actor: @viewer)
+
+    html = nil
+    sql = capture_sql do
+      html = render_card(actor: @viewer, title: "Team inbox", mount: @mount, limit: 1)
+    end
+
+    assert_includes html, ">2<"
+    assert_equal 1, html.scan(/Note \d/).uniq.size
+    assert sql.any? { |query| query.match?(/COUNT\(/i) }
+    refute_match(/SELECT 1 AS one/i, sql.join("\n"))
+  end
+
   test "dashboard registration is skipped until the gem is loaded, then once" do
     refute defined?(RecordingStudioDashboard)
     assert_nil RecordingStudioMessages::InboxCard.register_dashboard_widget!
@@ -305,6 +328,15 @@ class InboxCardTest < ActiveSupport::TestCase
     controller.request = ActionDispatch::TestRequest.create
     controller.response = ActionDispatch::TestResponse.new
     controller.view_context.render(RecordingStudioMessages::InboxCard.new(...))
+  end
+
+  def capture_sql
+    queries = []
+    callback = lambda do |*_args, payload|
+      queries << payload[:sql].to_s unless payload[:name].to_s == "SCHEMA"
+    end
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries
   end
 
   def query_count

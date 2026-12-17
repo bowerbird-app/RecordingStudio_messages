@@ -7,6 +7,7 @@ en:
       inbox: Inbox
       my_messages: My messages
       inbox_cards: Inbox cards
+      messages_overview: Messages overview
       admin: Admin
     inbox_cards:
       title: Inbox cards
@@ -15,6 +16,10 @@ en:
     inbox_widget:
       title: Press center messages
       press_center_messages: Press center messages
+    messages_overview:
+      title: Messages
+      empty_title: Messages
+      press_center: Press center
     composer:
       attach_page: Attach a page
       find_a_page: Find a page

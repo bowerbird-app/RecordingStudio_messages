@@ -18,8 +18,8 @@ module RecordingStudioMessages
         @mount = mount
         @limit = Integer(limit)
         validate!
-        @visible = any_conversations?
-        @groups = @visible ? preview_groups : []
+        @groups = preview_groups
+        @visible = @groups.any?
         @unread_count = @visible ? count_unread : 0
       end
 
@@ -49,12 +49,6 @@ module RecordingStudioMessages
         raise ArgumentError, "pass mine: true or mount:"
       end
 
-      def any_conversations?
-        return false if @actor.blank?
-
-        conversations_with_messages.except(:includes).exists?
-      end
-
       def preview_groups
         scope = conversations_with_messages
         scope = scope.preload(:recordable) unless mine?
@@ -64,7 +58,9 @@ module RecordingStudioMessages
       def count_unread
         return RecordingStudioMessages.unread_count(actor: @actor) if mine?
 
-        mount_unread_groups.count { |group| group.recordable&.last_message_at.present? }
+        MessageReads.unread_relation(ordered_mount_scope, actor: @actor)
+                    .unscope(:order)
+                    .count("DISTINCT recording_studio_recordings.id")
       end
 
       def conversations_with_messages
@@ -83,14 +79,6 @@ module RecordingStudioMessages
             ON recording_studio_message_groups.id = recording_studio_recordings.recordable_id
             AND recording_studio_recordings.recordable_type = #{quoted_type}
         SQL
-      end
-
-      def mount_unread_groups
-        RecordingStudioMessages.viewable_group_recordings(
-          actor: @actor,
-          mount_recording: @mount,
-          unread: true
-        )
       end
 
       def mine_scope

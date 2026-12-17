@@ -42,6 +42,7 @@ en:
         title_pair: "%{a} x %{b}"
         title_more: "%{a}, %{b} +%{count}"
       inbox_card:
+        empty: No messages yet
         unread:
           one: "%{count} unread"
           other: "%{count} unread"

@@ -1,0 +1,8 @@
+<% content_for :title, t("dummy.messages_overview.title") %>
+<% flat_pack_page_nav(round: true, style: :default) %>
+
+<%= messages_overview_card(
+      actor: @actor,
+      mine: true,
+      mounts: [{ mount: @mount, label: t("dummy.messages_overview.press_center") }]
+    ) %>
