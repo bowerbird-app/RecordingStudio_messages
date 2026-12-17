@@ -7,13 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.1] - 2026-12-17
+
+A person who can view the conversation root keeps the workspace notice when admin notification filing is on.
+
 ### Fixed
 
 - A person who can `:view` the conversation root keeps `:message_received` on that root when `admin_notification_root` is set, even if they can also `:view` the admin root. `:message_received_staff` is only for recipients who cannot view the conversation root.
 
 ### Upgrade notes
 
-Hosts that set `admin_notification_root` get `:message_received_staff` on that root only when the recipient does not have `:view` on the conversation root. Workspace members and workspace admins keep the workspace bell, including a site admin who belongs to that workspace. There is no Messages migration. No new ENV. No host call change.
+Bump to **0.57.1**. Hosts that set `admin_notification_root` get `:message_received_staff` on that root only when the recipient does not have `:view` on the conversation root. Workspace members and workspace admins keep the workspace bell, including a site admin who belongs to that workspace. There is no Messages migration. No new ENV. No host call change.
 
 ## [0.57.0] - 2026-12-16
 
@@ -2089,7 +2093,9 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.14...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.1...HEAD
+[0.57.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.0...v0.57.1
+[0.57.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.15...v0.57.0
 [0.56.14]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.13...v0.56.14
 [0.56.13]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.12...v0.56.13
 [0.56.12]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.11...v0.56.12
