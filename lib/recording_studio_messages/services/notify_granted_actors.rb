@@ -21,13 +21,14 @@ module RecordingStudioMessages
       def call
         recipients = other_granted_actors
         return if recipients.empty?
-        return file_by_root(recipients) unless RecordingStudioMessages.personal_notices_supported?
 
-        staff, others = divide_staff(recipients)
-        file_workspace(staff, admin_root) if staff.any?
-        members, guests = MessageNotice.partition(others, root: ticket_root)
+        members, others = MessageNotice.partition(recipients, root: ticket_root)
+        staff, rest = divide_staff(others)
+        return file_by_root(members, staff, rest) unless RecordingStudioMessages.personal_notices_supported?
+
         file_workspace(members, ticket_root) if members.any?
-        file_personal(guests) if guests.any?
+        file_workspace(staff, admin_root) if staff.any?
+        file_personal(rest) if rest.any?
       end
 
       private
@@ -40,10 +41,10 @@ module RecordingStudioMessages
         )
       end
 
-      def file_by_root(recipients)
-        recipients.group_by { |recipient| notification_root_for(recipient) }.each do |root_recording, batch|
-          file_workspace(batch, root_recording)
-        end
+      def file_by_root(members, staff, rest)
+        on_ticket = members + rest
+        file_workspace(on_ticket, ticket_root) if on_ticket.any?
+        file_workspace(staff, admin_root) if staff.any?
       end
 
       def divide_staff(recipients)
@@ -88,13 +89,6 @@ module RecordingStudioMessages
         return @admin_root if defined?(@admin_root)
 
         @admin_root = RecordingStudioMessages.configuration.resolved_admin_notification_root
-      end
-
-      def notification_root_for(recipient)
-        return ticket_root if admin_root.blank?
-        return ticket_root unless staff_recipient?(recipient, admin_root)
-
-        admin_root
       end
 
       def staff_recipient?(recipient, root)
