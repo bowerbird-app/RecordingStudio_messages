@@ -435,7 +435,7 @@ module RecordingStudioMessages
         trigger_key: "#{Copy::PREFIX}.notifications.#{name}.trigger",
         icon: :chat_bubble_left,
         category: :general,
-        available_channels: %i[in_app email]
+        available_channels: %i[in_app email push]
       }
     end
     private :audience_type_options, :catalog

@@ -171,6 +171,12 @@ class LocalesTest < Minitest::Test
     received = RecordingStudioMessages.message_received_type_options
     personal = RecordingStudioMessages.personal_type_options
     staff = RecordingStudioMessages.staff_type_options
+    assert_equal %i[in_app email push], received[:available_channels]
+    assert_equal [:in_app], received[:default_channels]
+    assert_equal %i[in_app email push], personal[:available_channels]
+    assert_equal RecordingStudioMessages.personal_default_channels, personal[:default_channels]
+    assert_equal %i[in_app email push], staff[:available_channels]
+    assert_equal [:in_app], staff[:default_channels]
     assert_equal "recording_studio.messages.notices.title", received[:title_key]
     assert_equal "recording_studio.messages.notices.body", received[:body_key]
     assert_equal %i[conversation body], received[:params]

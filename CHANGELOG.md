@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.3] - 2026-12-17
+
+Message notice types list `:push` as an opt-in channel in Notification preferences.
+
+### Changed
+
+- `:message_received`, `:message_received_personal`, and `:message_received_staff` include `:push` in `available_channels`. `default_channels` are unchanged.
+
+### Upgrade notes
+
+Bump to **0.57.3**. People can turn on Push for those message types in Notification preferences. Existing defaults stay as they are. There is no Messages migration. No new ENV. No host call change.
+
 ## [0.57.2] - 2026-12-17
 
 Top-nav message center buttons render at medium size.
@@ -2105,7 +2117,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.3...HEAD
+[0.57.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.2...v0.57.3
 [0.57.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.1...v0.57.2
 [0.57.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.0...v0.57.1
 [0.57.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.56.15...v0.57.0
