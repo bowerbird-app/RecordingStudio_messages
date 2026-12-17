@@ -13,7 +13,7 @@ One Messages card lists My Messages and the message centers a host chooses.
 
 ### Added
 
-- `:messages_overview` and `messages_overview_card`. `default_span` is 6. `supported_spans` are 6 and 12. Options are `title` (default "Messages"), `mine` (default true), `mounts` (recordings, `{ mount:, label: }` specs, or a Proc), and `limit` (default 5). The card stays visible when there are no conversations and shows "No messages yet". The title opens Messages. Each row names its source and opens that conversation.
+- `:messages_overview` and `messages_overview_card`. `default_span` is 6. `supported_spans` are 6 and 12. `loading` is `:lazy`, so the card loads in the background with a shimmer. A placement can set `loading: :eager`. Options are `title` (default "Messages"), `mine` (default true), `mounts` (recordings, `{ mount:, label: }` specs, or a Proc), and `limit` (default 5). The card stays visible when there are no conversations and shows "No messages yet". The title opens Messages. Each row names its source and opens that conversation.
 
 ### Changed
 
@@ -30,7 +30,7 @@ widget :messages_overview, id: :messages, span: 6, config: {
 }
 ```
 
-A conversation the person can open from My Messages and from a listed center appears once, and the unread badge counts it once. There is no Messages migration. No new ENV.
+A conversation the person can open from My Messages and from a listed center appears once, and the unread badge counts it once. The widget loads lazily. A placement can set `loading: :eager` to draw it with the page. There is no Messages migration. No new ENV.
 
 ## [0.57.3] - 2026-12-17
 

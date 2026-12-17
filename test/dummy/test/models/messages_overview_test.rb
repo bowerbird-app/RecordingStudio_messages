@@ -155,6 +155,7 @@ class MessagesOverviewTest < ActiveSupport::TestCase
     assert_equal RecordingStudioMessages::MessagesOverview, widget.component
     assert_equal 6, widget.attrs[:default_span]
     assert_equal [6, 12], widget.attrs[:supported_spans]
+    assert_equal :lazy, widget.attrs[:loading]
     assert_equal %i[title mine mounts limit], widget.attrs[:options]
     assert_nil widget.attrs[:empty]
     assert_nil RecordingStudioMessages::MessagesOverview.register_dashboard_widget!

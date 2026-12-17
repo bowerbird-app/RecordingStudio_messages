@@ -17,6 +17,7 @@ module RecordingStudioMessages
         component: self,
         default_span: 6,
         supported_spans: [6, 12],
+        loading: :lazy,
         options: %i[title mine mounts limit]
       )
     end

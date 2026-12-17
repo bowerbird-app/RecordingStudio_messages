@@ -1477,7 +1477,7 @@ RecordingStudioDashboard.register(:home) do
 end
 ```
 
-`default_span` is 6. `supported_spans` are 6 and 12. Options are `title`, `mine`, `mounts`, and `limit`.
+`default_span` is 6. `supported_spans` are 6 and 12. `loading` is `:lazy`, so Dashboard loads the card in the background and shows a shimmer until it is ready. A placement can set `loading: :eager`. Options are `title`, `mine`, `mounts`, and `limit`.
 
 ## Public contact
 
