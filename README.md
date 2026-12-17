@@ -1469,7 +1469,7 @@ Only conversations the actor can `:view` are included. `mine: true` uses `my_gro
 ```ruby
 RecordingStudioDashboard.register(:home) do
   row :messages do
-    widget :messages_overview, id: :messages, span: 12, config: {
+    widget :messages_overview, id: :messages, span: 6, config: {
       mine: true,
       mounts: ->(context) { [{ mount: context.press_center_mount, label: "Press center" }] }
     }
@@ -1477,7 +1477,7 @@ RecordingStudioDashboard.register(:home) do
 end
 ```
 
-`default_span` is 12. `supported_spans` are 6 and 12. Options are `title`, `mine`, `mounts`, and `limit`.
+`default_span` is 6. `supported_spans` are 6 and 12. Options are `title`, `mine`, `mounts`, and `limit`.
 
 ## Public contact
 

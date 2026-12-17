@@ -17,7 +17,7 @@ class MessagesOverviewIntegrationTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "html[data-theme='rounded']"
-    assert_select "[data-messages-overview=ready]"
+    assert_select "[class*='md:grid-cols-2'] [data-messages-overview=ready]"
     assert_select "h2 a[href=?][data-turbo-frame=_top]", recording_studio_messages.message_centers_path, text: "Messages"
     assert_select "[data-messages-overview] a[href=?][data-turbo-frame=_top]",
                   recording_studio_messages.my_message_path(DummyCatalog.support_group_recording)
@@ -36,7 +36,7 @@ class MessagesOverviewIntegrationTest < ActionDispatch::IntegrationTest
     get dummy_messages_overview_empty_path
 
     assert_response :success
-    assert_select "[data-messages-overview=empty]"
+    assert_select "[class*='md:grid-cols-2'] [data-messages-overview=empty]"
     assert_select "h2 a[href=?][data-turbo-frame=_top]", recording_studio_messages.message_centers_path, text: "Messages"
     assert_includes response.body, "No messages yet"
     refute_includes response.body, "Studio help"

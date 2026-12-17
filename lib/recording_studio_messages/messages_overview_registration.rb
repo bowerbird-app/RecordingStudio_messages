@@ -15,7 +15,7 @@ module RecordingStudioMessages
       ::RecordingStudioDashboard.register_widget(
         MessagesOverview::WIDGET_ID,
         component: self,
-        default_span: 12,
+        default_span: 6,
         supported_spans: [6, 12],
         options: %i[title mine mounts limit]
       )

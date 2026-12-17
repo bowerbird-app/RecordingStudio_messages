@@ -144,7 +144,7 @@ class MessagesOverviewTest < ActiveSupport::TestCase
     assert_includes html, "No messages yet"
   end
 
-  test "dashboard registration uses a full-width widget and does not hide empties" do
+  test "dashboard registration defaults to a half-width widget and does not hide empties" do
     refute defined?(RecordingStudioDashboard)
     assert_nil RecordingStudioMessages::MessagesOverview.register_dashboard_widget!
 
@@ -153,7 +153,7 @@ class MessagesOverviewTest < ActiveSupport::TestCase
 
     assert_equal :messages_overview, widget.id
     assert_equal RecordingStudioMessages::MessagesOverview, widget.component
-    assert_equal 12, widget.attrs[:default_span]
+    assert_equal 6, widget.attrs[:default_span]
     assert_equal [6, 12], widget.attrs[:supported_spans]
     assert_equal %i[title mine mounts limit], widget.attrs[:options]
     assert_nil widget.attrs[:empty]

@@ -13,7 +13,7 @@ One Messages card lists My Messages and the message centers a host chooses.
 
 ### Added
 
-- `:messages_overview` and `messages_overview_card`. `default_span` is 12. `supported_spans` are 6 and 12. Options are `title` (default "Messages"), `mine` (default true), `mounts` (recordings, `{ mount:, label: }` specs, or a Proc), and `limit` (default 5). The card stays visible when there are no conversations and shows "No messages yet". The title opens Messages. Each row names its source and opens that conversation.
+- `:messages_overview` and `messages_overview_card`. `default_span` is 6. `supported_spans` are 6 and 12. Options are `title` (default "Messages"), `mine` (default true), `mounts` (recordings, `{ mount:, label: }` specs, or a Proc), and `limit` (default 5). The card stays visible when there are no conversations and shows "No messages yet". The title opens Messages. Each row names its source and opens that conversation.
 
 ### Changed
 
@@ -24,7 +24,7 @@ One Messages card lists My Messages and the message centers a host chooses.
 Bump to **0.58.0**. Existing `:messages_inbox` calls stay valid, including `mine: true`, `mount:`, and `empty: :hide`. To replace two inbox widgets with one card, register `:messages_overview` and remove those placements.
 
 ```ruby
-widget :messages_overview, id: :messages, span: 12, config: {
+widget :messages_overview, id: :messages, span: 6, config: {
   mine: true,
   mounts: ->(context) { [{ mount: context.press_center_mount, label: "Press center" }] }
 }
