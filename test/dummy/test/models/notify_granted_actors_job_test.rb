@@ -7,7 +7,8 @@ class NotifyGrantedActorsJobTest < ActiveSupport::TestCase
 
   # origin/main inline notify after commit, measured in this dummy with the same
   # 2-member and 20-member setup. Slope is (queries_at_20 - queries_at_2) / 18.
-  MAIN_SEND_NOTIFY_PER_MEMBER_SLOPE = 31.0
+  # 0.57.3 lists :push on message notice types, which adds one query per extra member.
+  MAIN_SEND_NOTIFY_PER_MEMBER_SLOPE = 32.0
 
   setup do
     @staff = User.create!(

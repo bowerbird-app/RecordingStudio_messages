@@ -174,11 +174,17 @@ class InboundReplyTest < ActiveSupport::TestCase
     refute RecordingStudioMessages.message_recordings(@group).any? { |message| message.recordable.body == "Held" }
   end
 
-  test "message_received offers email and keeps in-app as the default" do
-    type = RecordingStudioNotifications.notification_types[:message_received]
+  test "message_received offers email and push and keeps in-app as the default" do
+    received = RecordingStudioNotifications.notification_types[:message_received]
+    personal = RecordingStudioNotifications.notification_types[:message_received_personal]
+    staff = RecordingStudioNotifications.notification_types[:message_received_staff]
 
-    assert_equal [:in_app], type.default_channels
-    assert_equal %i[in_app email], type.available_channels
+    assert_equal [:in_app], received.default_channels
+    assert_equal %i[in_app email push], received.available_channels
+    assert_equal %i[in_app email], personal.default_channels
+    assert_equal %i[in_app email push], personal.available_channels
+    assert_equal [:in_app], staff.default_channels
+    assert_equal %i[in_app email push], staff.available_channels
     assert RecordingStudioNotifications.replyable?(:message_received)
     assert RecordingStudioNotifications.replyable?(:message_received_personal)
     assert RecordingStudioNotifications.replyable?(:message_received_staff)

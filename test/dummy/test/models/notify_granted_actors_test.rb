@@ -548,7 +548,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   test "personal email default follows whether that channel is registered" do
     type = RecordingStudioNotifications.notification_types[:message_received_personal]
-    assert_equal %i[in_app email], type.available_channels
+    assert_equal %i[in_app email push], type.available_channels
 
     without_email = lambda { |name| name.to_sym == :in_app }
     with_email = lambda { |name| %i[in_app email].include?(name.to_sym) }
