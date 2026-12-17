@@ -12,6 +12,17 @@ module RecordingStudioMessages
       Copy.t("inbox.title")
     end
 
+    def messages_overview_card(actor: nil, title: nil, mine: true, mounts: [],
+                               limit: Services::MessagesOverview::PREVIEW_LIMIT)
+      render RecordingStudioMessages::MessagesOverview.new(
+        title: title,
+        actor: actor || inbox_actor,
+        mine: mine,
+        mounts: mounts,
+        limit: limit
+      )
+    end
+
     def messages_inbox_card(title:, actor: nil, mine: false, mount: nil, limit: Services::InboxCard::PREVIEW_LIMIT)
       render RecordingStudioMessages::InboxCard.new(
         title: title,

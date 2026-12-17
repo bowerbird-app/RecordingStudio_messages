@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-17
+
+One Messages card lists My Messages and the message centers a host chooses.
+
+### Added
+
+- `:messages_overview` and `messages_overview_card`. `default_span` is 6. `supported_spans` are 6 and 12. `loading` is `:lazy`, so the card loads in the background with a shimmer. A placement can set `loading: :eager`. Options are `title` (default "Messages"), `mine` (default true), `mounts` (recordings, `{ mount:, label: }` specs, or a Proc), and `limit` (default 5). The card stays visible when there are no conversations and shows "No messages yet". The title opens Messages. Each row names its source and opens that conversation.
+
+### Changed
+
+- `:messages_inbox` still hides when its one source has no conversation with a message. The preview query is that check. A mount card counts unread with SQL.
+
+### Upgrade notes
+
+Bump to **0.58.0**. Existing `:messages_inbox` calls stay valid, including `mine: true`, `mount:`, and `empty: :hide`. To replace two inbox widgets with one card, register `:messages_overview` and remove those placements.
+
+```ruby
+widget :messages_overview, id: :messages, span: 6, config: {
+  mine: true,
+  mounts: ->(context) { [{ mount: context.press_center_mount, label: "Press center" }] }
+}
+```
+
+A conversation the person can open from My Messages and from a listed center appears once, and the unread badge counts it once. The widget loads lazily. A placement can set `loading: :eager` to draw it with the page. There is no Messages migration. No new ENV.
+
 ## [0.57.3] - 2026-12-17
 
 Message notice types list `:push` as an opt-in channel in Notification preferences.

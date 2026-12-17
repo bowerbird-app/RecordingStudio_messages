@@ -1415,7 +1415,7 @@ Register `:host_message` with Notifications before you pass it. `params` must be
 
 ## Inbox cards
 
-Render one card per source. A person with several kinds of conversation gets several cards. There is no toggle. A source renders nothing until that actor can view a conversation that has a message. The hide check is `exists?` for `last_message_at` on that source, so placeholder groups and a large message center do not open an empty card.
+Render one card per source. A person with several kinds of conversation gets several cards. There is no toggle. A source renders nothing until that actor can view a conversation that has a message. The preview query is that check. Placeholder groups and a large message center do not open an empty card.
 
 ```ruby
 messages_inbox_card(title: "My messages", actor: current_actor, mine: true)
@@ -1424,7 +1424,7 @@ messages_inbox_card(title: "Team inbox", actor: current_actor, mount: mount)
 
 `RecordingStudioMessages::InboxCard.new` takes the same keywords. Pass `title:` and either `mine: true` or `mount:`. `limit:` defaults to 3.
 
-`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: a linked title, an unread badge when the count is above zero, and those rows from `messages_inbox_rows` and `InboxPage`. `mine: true` links the title to My messages. `mount:` links it to that mount's conversation index. The title and each row open as a full page (`data-turbo-frame="_top"`). The same rows inside My messages and a message center keep their in-place links. The unread badge uses `unread_count` for `mine: true` and the unread list for a mount. A group with no messages is not a row and is not part of that count.
+`mine: true` reads `my_group_recordings`. That is direct grants. `mount:` reads the same Accessible list as `viewable_group_recordings` for that message center. Both keep a group only when `last_message_at` is set, then take the latest rows. The card is a Flatpack card: a linked title, an unread badge when the count is above zero, and those rows from `messages_inbox_rows` and `InboxPage`. `mine: true` links the title to My messages. `mount:` links it to that mount's conversation index. The title and each row open as a full page (`data-turbo-frame="_top"`). The same rows inside My messages and a message center keep their in-place links. The unread badge uses `unread_count` for `mine: true` and a SQL count of unread viewable groups for a mount. A group with no messages is not a row and is not part of that count.
 
 `mine: true` means direct grants. On a mount using `access: :members`, team members also hold direct grants, so the same thread can appear in both a `mine` card and that mount's card. Hosts that want a clean split use `access: :inherited` on the shared inbox mount.
 
@@ -1445,6 +1445,39 @@ end
 ```
 
 Pass that context to `RecordingStudioDashboard.component(:home, context:)`.
+
+## Combined messages card
+
+`:messages_overview` is one card for My Messages and the message centers you list. `:messages_inbox` stays available, including `empty: :hide`. Use the combined card when a dashboard should keep a single messages slot instead of one card per source.
+
+```ruby
+messages_overview_card(
+  actor: current_actor,
+  mine: true,
+  mounts: [{ mount: press_center_mount, label: "Press center" }]
+)
+```
+
+`RecordingStudioMessages::MessagesOverview.new` takes the same keywords. `title:` defaults to "Messages". `mine:` defaults to true. `limit:` defaults to 5. `mounts:` is an array of message center recordings, or hashes `{ mount:, label: }`. `label` is optional. A Proc is allowed for `title:` and `mounts:` when the dashboard calls `prepare`. The Proc receives the dashboard context.
+
+The card lists the latest conversations across those sources in one query, ordered by `last_message_at` descending, then recording id. A conversation the actor can open from My Messages and from a listed center appears once. The unread badge is one SQL count of those same conversations, and it is hidden at zero. Each row shows the source. A listed center uses its `label`, or the message center title from `MessageCenters` (parent name or title, then the registered label). Anything only in My Messages is labeled "My Messages". A center row opens that conversation. A My Messages row opens it in My Messages. The title opens `message_centers_path`. Title and rows set `data-turbo-frame` to `_top`.
+
+With zero conversations the card stays on the page and shows "No messages yet". It does not use `empty: :hide`. `prepare` returns `Preparation.content` even when the list is empty, so Dashboard does not drop the placement.
+
+Only conversations the actor can `:view` are included. `mine: true` uses `my_group_recordings` (direct grants, membership-locked centers excluded). Each mount uses Accessible `recordings_for` with `minimum_role: :view`. A conversation on another root, or one with no grant, is left out.
+
+```ruby
+RecordingStudioDashboard.register(:home) do
+  row :messages do
+    widget :messages_overview, id: :messages, span: 6, config: {
+      mine: true,
+      mounts: ->(context) { [{ mount: context.press_center_mount, label: "Press center" }] }
+    }
+  end
+end
+```
+
+`default_span` is 6. `supported_spans` are 6 and 12. `loading` is `:lazy`, so Dashboard loads the card in the background and shows a shimmer until it is ready. A placement can set `loading: :eager`. Options are `title`, `mine`, `mounts`, and `limit`.
 
 ## Public contact
 

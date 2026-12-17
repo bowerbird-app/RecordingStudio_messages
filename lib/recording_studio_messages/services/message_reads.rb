@@ -26,6 +26,10 @@ module RecordingStudioMessages
         new(actor: actor).unread_count
       end
 
+      def self.unread_relation(scope, actor:)
+        new(actor: actor).unread_relation(scope)
+      end
+
       def self.unread_ids_among(group_ids, actor:)
         new(actor: actor).unread_ids_among(group_ids)
       end
@@ -100,6 +104,12 @@ module RecordingStudioMessages
                                .except(:includes)
                                .unscope(:order)
                                .count
+      end
+
+      def unread_relation(scope)
+        return scope.none if @actor.blank?
+
+        scope.joins(read_join).where(UNREAD_SQL)
       end
 
       def unread_ids_among(group_ids)

@@ -1,0 +1,10 @@
+<% content_for :title, t("dummy.messages_overview.title") %>
+<% flat_pack_page_nav(round: true, style: :default) %>
+
+<%= render FlatPack::Grid::Component.new(cols: 2, gap: :md) do %>
+  <%= messages_overview_card(
+        actor: @actor,
+        mine: true,
+        mounts: [{ mount: @mount, label: t("dummy.messages_overview.press_center") }]
+      ) %>
+<% end %>

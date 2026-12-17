@@ -27,6 +27,8 @@ Rails.application.routes.draw do
     get "page_picker", to: "page_picker#show", as: :page_picker
     get "inbox_cards", to: "inbox_cards#show", as: :inbox_cards
     get "inbox_widget", to: "inbox_cards#widget", as: :inbox_widget
+    get "messages_overview", to: "inbox_cards#overview", as: :messages_overview
+    get "messages_overview_empty", to: "inbox_cards#overview_empty", as: :messages_overview_empty
     get "empty_message_centers", to: "empty_message_centers#show", as: :empty_message_centers
     get "host_picker_nav", to: "host_picker_nav#show", as: :host_picker_nav
   end
