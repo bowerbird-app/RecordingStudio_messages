@@ -66,6 +66,23 @@ class ConversationSwitchTest < Minitest::Test
     assert_includes application, "authorized: true"
   end
 
+  def test_delayed_older_stream_still_resolves_after_newer_row_clears_loading
+    script = read_app("app/javascript/recording_studio_messages/controllers/conversation_switch_controller.js")
+    clear_loading = script[/clearLoading\(\) \{.*?\n  \}/m]
+    disconnect = script[/disconnect\(\) \{.*?\n  \}/m]
+
+    refute_nil clear_loading
+    refute_nil disconnect
+    refute_includes clear_loading, "this.switchIdByUrl"
+    refute_includes clear_loading, "this.streamSwitchIds"
+    assert_includes disconnect, "this.switchIdByUrl = new Map()"
+    assert_includes disconnect, "this.streamSwitchIds = []"
+    assert_includes script, "const switchId = this.switchIdForUrl(fetchResponse?.response?.url)"
+    assert_includes script, "if (switchId == null) return"
+    assert_includes script, "if (switchId != null && switchId < this.latestSwitchId)"
+    assert_includes script, "event.preventDefault()"
+  end
+
   private
 
   def read_app(path)

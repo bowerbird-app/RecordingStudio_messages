@@ -48,6 +48,8 @@ export default class extends Controller {
     document.removeEventListener("turbo:before-stream-render", this.onBeforeStreamRender)
     document.removeEventListener("turbo:before-cache", this.onBeforeCache)
     this.clearLoading()
+    this.switchIdByUrl = new Map()
+    this.streamSwitchIds = []
   }
 
   onClick(event) {
@@ -195,8 +197,6 @@ export default class extends Controller {
     this.pendingUrl = null
     this.pendingSwitchId = null
     this.inflightSwitchId = null
-    this.switchIdByUrl = new Map()
-    this.streamSwitchIds = []
   }
 
   urlHref(url) {
