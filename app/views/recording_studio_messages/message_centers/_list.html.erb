@@ -36,7 +36,7 @@
           title: row.label,
           subtitle: row.hint,
           active: active,
-          trailing: (unread.positive? ? render(FlatPack::Badge::Component.new(text: unread.to_s, style: :primary, size: :sm)) : nil),
+          trailing: (unread.positive? ? render(FlatPack::Badge::Component.new(text: unread.to_s, style: :danger, size: :sm)) : nil),
           link_arguments: { data: data, aria: { current: (active ? "page" : nil) } }
         ) %>
       <% end %>

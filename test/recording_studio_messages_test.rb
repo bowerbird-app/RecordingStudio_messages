@@ -467,6 +467,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     )
     assert_includes centers_list, "FlatPack::Card::Component.new(border: :default, padding: :md)"
     assert_includes centers_list, "divider: true"
+    assert_includes centers_list, "style: :danger"
+    refute_includes centers_list, "style: :primary"
     refute_includes centers_list, "padding: :lg"
     assert_includes message_center, "layout.sidebar"
     assert_includes message_center, "layout.panel"

@@ -9,15 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.58.1] - 2026-12-17
 
-The message centers list sits in a bordered Flatpack card. Rows have a horizontal line between them.
+The message centers list sits in a bordered Flatpack card. Rows have a horizontal line between them. An unread count uses the danger badge.
 
 ### Changed
 
 - `message_centers/_list` renders `FlatPack::Card::Component` with `border: :default` and `padding: :md` around the list. `FlatPack::List::Component` sets `divider: true`. The full-page index and the picker modal both use that partial. `frame_id` still switches a row to the split href.
+- The unread count on a message centers row uses `FlatPack::Badge::Component` `style: :danger` and `size: :sm`.
 
 ### Upgrade notes
 
-Bump to **0.58.1**. The message centers page and the picker modal draw a bordered card around the list, with padding between the border and the rows, and a line between rows. There is no Messages migration. No new ENV. No host call change.
+Bump to **0.58.1**. The message centers page and the picker modal draw a bordered card around the list, with padding between the border and the rows, and a line between rows. Unread counts on those rows use the danger badge. There is no Messages migration. No new ENV. No host call change.
 
 ## [0.58.0] - 2026-12-17
 
