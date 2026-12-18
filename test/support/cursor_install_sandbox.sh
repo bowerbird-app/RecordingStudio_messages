@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run .cursor/install.sh against stubbed PATH. Modes: warm, cold-apt-fail.
+# Run .cursor/install.sh against stubbed PATH. Modes: warm, ruby-without-gems, cold-apt-fail.
 # Prints SANDBOX_* lines a test can parse. Does not talk to apt or the network.
 
 set -euo pipefail
 
-MODE="${1:?mode required: warm or cold-apt-fail}"
+MODE="${1:?mode required: warm, ruby-without-gems, or cold-apt-fail}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 INSTALL_SH="${INSTALL_SH:-${ROOT}/.cursor/install.sh}"
 RUBY_VERSION="$(tr -d '[:space:]' < "${ROOT}/.ruby-version")"
@@ -53,7 +53,7 @@ cp "${INSTALL_SH}" "${FAKE_CURSOR}/install.sh"
 chmod +x "${FAKE_CURSOR}/install.sh"
 printf '%s\n' "${RUBY_VERSION}" > "${FAKE_ROOT}/.ruby-version"
 
-if [[ "${MODE}" == "warm" ]]; then
+if [[ "${MODE}" == "warm" || "${MODE}" == "ruby-without-gems" ]]; then
   cat > "${BIN}/ruby" << EOF
 #!/usr/bin/env bash
 printf 'ruby %s\n' "\$*" >> "\${STUB_LOG}"
@@ -63,11 +63,22 @@ if [[ "\$1" == "-e" && "\$2" == "print RUBY_VERSION" ]]; then
 fi
 exit 0
 EOF
-  cat > "${BIN}/bundle" << 'EOF'
+  if [[ "${MODE}" == "ruby-without-gems" ]]; then
+    cat > "${BIN}/bundle" << 'EOF'
+#!/usr/bin/env bash
+printf 'bundle %s\n' "$*" >> "${STUB_LOG}"
+if [[ "$1" == "check" ]]; then
+  exit 1
+fi
+exit 0
+EOF
+  else
+    cat > "${BIN}/bundle" << 'EOF'
 #!/usr/bin/env bash
 printf 'bundle %s\n' "$*" >> "${STUB_LOG}"
 exit 0
 EOF
+  fi
   cat > "${BIN}/pg_isready" << 'EOF'
 #!/usr/bin/env bash
 printf 'pg_isready %s\n' "$*" >> "${STUB_LOG}"
@@ -99,10 +110,13 @@ grep -q 'apt-get' "${LOG}" && SANDBOX_APT=1
 SANDBOX_SKIP=0
 grep -q 'already usable' "${STDOUT_FILE}" && SANDBOX_SKIP=1
 
+SANDBOX_BUNDLE_INSTALL=$(grep -c '^bundle install$' "${LOG}" || true)
+
 printf 'SANDBOX_EXIT=%s\n' "${SANDBOX_EXIT}"
 printf 'SANDBOX_FETCHED=%s\n' "${SANDBOX_FETCHED}"
 printf 'SANDBOX_APT=%s\n' "${SANDBOX_APT}"
 printf 'SANDBOX_SKIP=%s\n' "${SANDBOX_SKIP}"
+printf 'SANDBOX_BUNDLE_INSTALL=%s\n' "${SANDBOX_BUNDLE_INSTALL}"
 printf 'SANDBOX_DIR=%s\n' "${SANDBOX}"
 printf 'SANDBOX_LOG=%s\n' "${LOG}"
 printf 'SANDBOX_STDOUT=%s\n' "${STDOUT_FILE}"

@@ -2,9 +2,10 @@
 # Cloud Agent install hook for Recording Studio Messages.
 #
 # Cold image: provision Ruby, PostgreSQL 16, gems, the dummy database, and CSS.
-# Warm snapshot: skip apt, ruby-build, db:prepare, and tailwind when Ruby, bundle,
-# and Postgres are already usable. Always fetch skills last. A skippable
-# provision failure must not fail the Build.
+# Warm snapshot: skip apt, ruby-build, bundle install, db:prepare, and tailwind
+# when Ruby, the Gemfile gems, and Postgres are already usable. A bundle binary
+# is not enough: Ruby ships with Bundler before any Gemfile gems are installed.
+# Always fetch skills last. A skippable provision failure must not fail the Build.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,8 +34,11 @@ ruby_ok() {
   [ "$(ruby -e 'print RUBY_VERSION')" = "${RUBY_VERSION}" ]
 }
 
-bundle_ok() {
-  command -v bundle >/dev/null 2>&1
+# `command -v bundle` is true on a fresh ruby-build. Require both Gemfiles.
+gems_ok() {
+  command -v bundle >/dev/null 2>&1 || return 1
+  bundle check >/dev/null 2>&1 || return 1
+  ( cd "${ROOT}/test/dummy" && bundle check >/dev/null 2>&1 )
 }
 
 postgres_ok() {
@@ -103,8 +107,8 @@ start_postgres() {
 
 write_dummy_master_key
 
-if ruby_ok && bundle_ok && postgres_ok; then
-  log "Ruby ${RUBY_VERSION}, bundle, and Postgres already usable; skipping apt, ruby-build, db:prepare, and tailwind"
+if ruby_ok && gems_ok && postgres_ok; then
+  log "Ruby ${RUBY_VERSION}, gems, and Postgres already usable; skipping apt, ruby-build, bundle install, db:prepare, and tailwind"
 else
   if ruby_ok; then
     log "Ruby ${RUBY_VERSION} already present; skipping apt and ruby-build"
@@ -130,8 +134,8 @@ else
     postgres_ok || log "Postgres is not ready; continuing to fetch-skills"
   fi
 
-  if ruby_ok && bundle_ok; then
-    log "bundle already usable; skipping bundle install, db:prepare, and tailwind"
+  if gems_ok; then
+    log "Gems already installed; skipping bundle install, db:prepare, and tailwind"
   elif ! ruby_ok; then
     log "Ruby is not usable; skipping bundle install, db:prepare, and tailwind"
   else

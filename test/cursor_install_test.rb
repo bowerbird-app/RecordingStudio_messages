@@ -46,6 +46,7 @@ class CursorInstallTest < Minitest::Test
 
     assert apt_at, "cold images still need apt-get"
     assert_includes install, "ruby-build"
+    assert_includes install, "bundle check"
     assert_includes install, "db:prepare"
     assert_includes install, "tailwindcss:build"
     assert_includes install, "RAILS_MASTER_KEY"
@@ -76,6 +77,19 @@ class CursorInstallTest < Minitest::Test
     assert_equal 1, result.fetch("SANDBOX_FETCHED"), result.fetch("log")
     assert_equal 0, result.fetch("SANDBOX_APT"), result.fetch("log")
     assert_equal 1, result.fetch("SANDBOX_SKIP"), result.fetch("stdout")
+    assert_equal 0, result.fetch("SANDBOX_BUNDLE_INSTALL"), result.fetch("log")
+    assert_match(/^bundle check$/, result.fetch("log"))
+  end
+
+  def test_ruby_without_installed_gems_still_runs_bundle_install
+    result = run_sandbox("ruby-without-gems")
+
+    assert_equal 0, result.fetch("SANDBOX_EXIT"), result.fetch("stdout")
+    assert_equal 1, result.fetch("SANDBOX_FETCHED"), result.fetch("log")
+    assert_equal 0, result.fetch("SANDBOX_APT"), result.fetch("log")
+    assert_operator result.fetch("SANDBOX_BUNDLE_INSTALL"), :>=, 1
+    assert_includes result.fetch("stdout"), "Installing gem dependencies"
+    refute_includes result.fetch("stdout"), "skipping apt, ruby-build"
   end
 
   def test_failed_skippable_provision_still_fetches_skills
@@ -98,7 +112,7 @@ class CursorInstallTest < Minitest::Test
       parsed[key] = value if key && value
     end
 
-    %w[SANDBOX_EXIT SANDBOX_FETCHED SANDBOX_APT SANDBOX_SKIP].each do |key|
+    %w[SANDBOX_EXIT SANDBOX_FETCHED SANDBOX_APT SANDBOX_SKIP SANDBOX_BUNDLE_INSTALL].each do |key|
       parsed[key] = Integer(parsed.fetch(key))
     end
 
