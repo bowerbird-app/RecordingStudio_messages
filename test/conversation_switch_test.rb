@@ -10,6 +10,7 @@ class ConversationSwitchTest < Minitest::Test
     groups = read_app("app/controllers/recording_studio_messages/message_groups_controller.rb")
     mine = read_app("app/controllers/recording_studio_messages/my_messages_controller.rb")
     application = read_app("app/controllers/recording_studio_messages/application_controller.rb")
+    stream = read_app("app/views/recording_studio_messages/my_messages/show.turbo_stream.erb")
     style = File.expand_path(
       "../app/views/recording_studio_messages/message_groups/_conversation_switch_style.html.erb",
       __dir__
@@ -20,7 +21,9 @@ class ConversationSwitchTest < Minitest::Test
     refute_includes center, "<style>"
     refute_includes center, "display: none"
     refute File.exist?(style)
-    assert_includes frame, 'class: "relative block h-full min-h-0"'
+    assert_includes frame, 'class="relative block h-full min-h-0"'
+    assert_includes frame, 'class: "block h-full min-h-0"'
+    assert frame.index("messages-panel-loading") < frame.index("turbo_frame_tag")
     assert_includes frame, "messages-panel-loading pointer-events-none absolute inset-0 z-10 hidden"
     assert_includes frame, "FlatPack::Spinner::Component"
     assert_includes script, '[data-flat-pack--chat-layout-target="sidebar"]'
@@ -45,6 +48,18 @@ class ConversationSwitchTest < Minitest::Test
     assert_includes script, "turbo:before-stream-render"
     assert_includes script, "turbo:before-cache"
     assert_includes script, "messages-message-center-panel"
+    assert_includes script, "event.defaultPrevented"
+    assert_includes script, "event.button !== 0"
+    assert_includes script, "event.metaKey"
+    assert_includes script, "event.ctrlKey"
+    assert_includes script, "event.shiftKey"
+    assert_includes script, "event.altKey"
+    assert_includes script, 'link.target === "_blank"'
+    assert_includes script, 'link.hasAttribute("download")'
+    assert_includes script, "switchId < this.pendingSwitchId"
+    assert_includes script, "event.preventDefault()"
+    assert_includes script, ":scope > .messages-panel-loading"
+    refute_includes stream, "messages-panel-loading"
     assert_includes groups, "mark_open_conversation_read"
     assert_includes mine, "mark_open_conversation_read"
     assert_includes application, "authorized: true"

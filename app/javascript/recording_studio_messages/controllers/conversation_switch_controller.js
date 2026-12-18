@@ -50,8 +50,11 @@ export default class extends Controller {
   }
 
   onClick(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
     const link = event.target.closest?.(LINK_SELECTOR)
     if (!link || !this.element.contains(link)) return
+    if (link.target === "_blank" || link.hasAttribute("download")) return
 
     const sidebar = link.closest(SIDEBAR_SELECTOR)
     if (!sidebar || !this.element.contains(sidebar)) return
@@ -140,6 +143,11 @@ export default class extends Controller {
 
     const switchId = this.streamSwitchIds.shift() ?? null
     this.inflightSwitchId = switchId
+    if (switchId != null && this.pendingSwitchId != null && switchId < this.pendingSwitchId) {
+      event.preventDefault()
+      return
+    }
+
     const render = event.detail.render
     event.detail.render = async (streamElement) => {
       try {
@@ -167,7 +175,7 @@ export default class extends Controller {
 
     panel.setAttribute("aria-busy", "true")
     panel.classList.add(DIM_CLASS)
-    const loading = panel.querySelector(LOADING_SELECTOR)
+    const loading = this.loadingOverlay(panel)
     loading?.classList.remove("hidden")
     loading?.classList.add(SPINNER_CLASS)
   }
@@ -177,7 +185,7 @@ export default class extends Controller {
     if (panel) {
       panel.removeAttribute("aria-busy")
       panel.classList.remove(DIM_CLASS)
-      const loading = panel.querySelector(LOADING_SELECTOR)
+      const loading = this.loadingOverlay(panel)
       loading?.classList.add("hidden")
       loading?.classList.remove(SPINNER_CLASS)
     }
@@ -206,6 +214,10 @@ export default class extends Controller {
 
   panel() {
     return this.element.querySelector(`#${PANEL_ID}`) || document.getElementById(PANEL_ID)
+  }
+
+  loadingOverlay(panel) {
+    return panel.parentElement?.querySelector(":scope > .messages-panel-loading") || panel.querySelector(LOADING_SELECTOR)
   }
 
   frameUrl(frame) {
