@@ -45,6 +45,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
+    assert_danger_unread_badge "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}", @mount.id.to_s
     modal = center_rows
     assert_select "a[href=?][data-modal-id=?][data-message-center-picker=true]",
                   recording_studio_messages.message_centers_path,
@@ -67,8 +68,10 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_plain_center_row @inbox.id.to_s, "/inbox"
     assert_plain_center_row "my_messages", recording_studio_messages.my_messages_path
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=?] span.fp-type-pill", @mount.id.to_s, text: "1"
+    assert_danger_unread_badge "div.grid.md\\:grid-cols-2", @mount.id.to_s
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=?] span.fp-type-pill", @inbox.id.to_s, count: 0
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=my_messages] span.fp-type-pill", count: 0
+    assert_danger_unread_badge "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}", @mount.id.to_s
     assert_rendered_heroicon "lifebuoy"
     assert_rendered_heroicon "inbox"
     assert_rendered_heroicon "user"
@@ -219,12 +222,21 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "div.grid.md\\:grid-cols-2 .flat-pack--chat-panel"
   end
 
-  test "centers list does not wrap in Card padding lg" do
+  test "the centers list is a bordered card with padding and row dividers" do
     sign_in @owner
+    modal = "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}"
+
+    get root_path
+
+    assert_response :success
+    assert_centers_list_card(modal)
+
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    refute_select "div.grid.md\\:grid-cols-2 [data-fp-card-padding]"
+    assert_centers_list_card("div.grid.md\\:grid-cols-2 > .fp-grid__item:first-child")
+    assert_select "div.grid.md\\:grid-cols-2 > .fp-grid__item:nth-child(2) .fp-card", count: 0
+    assert_centers_list_card(modal)
   end
 
   test "the centers page is a two-column Grid with an empty second item" do
@@ -616,6 +628,28 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     medium.each { |token| assert_includes classes, token }
     small.each { |token| refute_includes classes, token }
+  end
+
+  def assert_danger_unread_badge(scope, key)
+    badges = css_select("#{scope} a[data-message-center='#{key}'] span.fp-type-pill")
+    assert_equal 1, badges.size
+    classes = badges.first["class"].to_s
+    assert_includes classes, "bg-[var(--badge-danger-background-color)]"
+    assert_includes classes, "text-[var(--badge-danger-text-color)]"
+    refute_includes classes, "bg-[var(--badge-primary-background-color)]"
+  end
+
+  def assert_centers_list_card(scope)
+    cards = css_select("#{scope} .fp-card[data-fp-card-padding=md]")
+    assert_equal 1, cards.size
+    classes = cards.first["class"].to_s.split
+    assert_includes classes, "border"
+    assert_includes classes, "border-[var(--card-border-color)]"
+    assert_includes classes, "p-[var(--card-padding-md)]"
+    refute_includes classes, "p-[var(--card-padding-lg)]"
+    refute_includes classes, "border-0"
+    assert_equal 1, css_select("#{scope} ul.flat-pack-list.flat-pack-list-divided").size
+    assert_operator css_select("#{scope} ul.flat-pack-list.flat-pack-list-divided > li").size, :>=, 2
   end
 
   def assert_two_column_centers_grid
