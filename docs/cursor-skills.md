@@ -8,8 +8,10 @@ The repository tracks four boot files:
 - `.cursor/environment.json` defines the Build hooks, terminals, and port.
 - `.cursor/install.sh` provisions Ruby, PostgreSQL, dependencies, the dummy
   database, and CSS on a cold image. On a warm snapshot it skips that
-  provision when Ruby, bundle, and Postgres are already usable. If
-  `RAILS_MASTER_KEY` is set, it writes gitignored
+  provision when Ruby, the Gemfile gems, and Postgres are already usable.
+  A `bundle` binary is not enough: `bundle check` must pass for this gem
+  and for `test/dummy`, because Ruby ships with Bundler before those gems
+  exist. If `RAILS_MASTER_KEY` is set, it writes gitignored
   `test/dummy/config/master.key` so dummy credentials decrypt. A skippable
   provision failure does not fail the Build. It always runs
   `.cursor/fetch-skills.sh` last.

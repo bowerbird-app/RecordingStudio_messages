@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.2] - 2026-12-18
+
+Cloud Agent install runs `bundle install` when the Gemfile gems are missing. A fresh Ruby still ships Bundler, so the old check skipped the gems, the dummy database, and CSS.
+
+### Fixed
+
+- `.cursor/install.sh` treats gems as installed only when `bundle check` passes for this gem and for `test/dummy`. Ruby, those gems, and Postgres still skip apt, ruby-build, and a second install.
+
+### Upgrade notes
+
+Bump to **0.58.2**. No host call change. No Messages migration. No new ENV. Rebuild the Cloud Agent environment with Draft off so the next Build installs gems before it snapshots.
+
 ## [0.58.1] - 2026-12-17
 
 The message centers list sits in a bordered Flatpack card. Rows have a horizontal line between them. An unread count uses the danger badge.

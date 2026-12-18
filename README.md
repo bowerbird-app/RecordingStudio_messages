@@ -1813,8 +1813,10 @@ Engine internals stay in `docs/gem_template/` as architectural reference. The RE
 
 Cloud Agent Builds run `.cursor/install.sh`, then `.cursor/fetch-skills.sh`.
 The install hook provisions a cold image. On a warm snapshot it skips apt,
-ruby-build, db:prepare, and tailwind when Ruby, bundle, and Postgres are
-already usable. If `RAILS_MASTER_KEY` is set, it writes gitignored
+ruby-build, bundle install, db:prepare, and tailwind when Ruby, the Gemfile
+gems, and Postgres are already usable. A `bundle` binary is not enough:
+`bundle check` must pass for this gem and for `test/dummy`. If
+`RAILS_MASTER_KEY` is set, it writes gitignored
 `test/dummy/config/master.key` so dummy credentials decrypt. Fetch-skills
 always runs last. `.cursor/start.sh` starts
 PostgreSQL on each boot. Rebuild with Draft off to load a new pack. See
