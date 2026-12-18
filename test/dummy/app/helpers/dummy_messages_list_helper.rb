@@ -1,21 +1,18 @@
 # frozen_string_literal: true
 
 module DummyMessagesListHelper
-  def messages_list_toolbar(mount:, actor:)
-    return if actor.blank?
-    return unless mount&.recordable&.key.to_s == DummyCatalog::SUPPORT_KEY
-    return unless RecordingStudioAccessible.authorized?(
-      actor: actor,
-      recording: mount.parent_recording,
-      role: :view
-    )
+  def messages_list_header_title(mount:, actor:)
+    return unless actor
 
-    render FlatPack::Button::Component.new(
-      text: "New",
-      style: :secondary,
-      size: :sm,
-      href: main_app.staff_message_center_path,
-      id: "dummy-list-toolbar"
-    )
+    return messages_t("inbox.my_title") if mount.nil?
+
+    case mount.recordable&.key.to_s
+    when DummyCatalog::SUPPORT_KEY
+      I18n.t("dummy.home.staff_message_center")
+    when DummyCatalog::INBOX_KEY
+      I18n.t("dummy.home.inbox")
+    else
+      messages_inbox_title(mount)
+    end
   end
 end

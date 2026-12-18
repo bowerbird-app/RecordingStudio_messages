@@ -41,6 +41,7 @@ class ConversationSwitchTest < Minitest::Test
     assert_includes script, "try {"
     assert_includes script, "finally {"
     assert_includes script, "pendingSwitchId"
+    assert_includes script, "latestSwitchId"
     assert_includes script, "inflightSwitchId"
     assert_includes script, "turbo:frame-load"
     assert_includes script, "turbo:frame-missing"
@@ -48,7 +49,7 @@ class ConversationSwitchTest < Minitest::Test
     assert_includes script, "turbo:before-stream-render"
     assert_includes script, "turbo:before-cache"
     assert_includes script, "messages-message-center-panel"
-    assert_includes script, "event.defaultPrevented"
+    refute_includes script, "event.defaultPrevented"
     assert_includes script, "event.button !== 0"
     assert_includes script, "event.metaKey"
     assert_includes script, "event.ctrlKey"
@@ -56,7 +57,7 @@ class ConversationSwitchTest < Minitest::Test
     assert_includes script, "event.altKey"
     assert_includes script, 'link.target === "_blank"'
     assert_includes script, 'link.hasAttribute("download")'
-    assert_includes script, "switchId < this.pendingSwitchId"
+    assert_includes script, "switchId < this.latestSwitchId"
     assert_includes script, "event.preventDefault()"
     assert_includes script, ":scope > .messages-panel-loading"
     refute_includes stream, "messages-panel-loading"

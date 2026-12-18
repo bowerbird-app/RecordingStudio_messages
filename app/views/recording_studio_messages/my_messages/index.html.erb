@@ -1,5 +1,5 @@
 <%= messages_register_center_page_nav(current_key: RecordingStudioMessages::Services::MessageCenters::MINE_KEY) %>
-<% content_for :title, messages_t("inbox.my_title") %>
+<% messages_center_document_title(messages_t("inbox.my_title")) %>
 <% flat_pack_page_nav(
      round: true,
      style: :default,

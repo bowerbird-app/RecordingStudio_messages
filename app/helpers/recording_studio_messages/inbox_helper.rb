@@ -202,9 +202,26 @@ module RecordingStudioMessages
     end
 
     def messages_list_header_title(mount:, actor:)
-      return unless actor && (mount || mount.nil?)
+      return unless actor
 
-      nil
+      messages_default_list_header_title(mount)
+    end
+
+    def messages_default_list_header_title(mount)
+      return messages_t("inbox.my_title") if mount.nil?
+
+      messages_inbox_title(mount)
+    end
+
+    def messages_center_document_title(text)
+      text = text.to_s
+      return if text.blank?
+
+      script = javascript_tag(
+        "document.title = #{ERB::Util.json_escape(text.to_json)}",
+        nonce: true
+      )
+      content_for(:head, script)
     end
 
     def messages_unread_filter_label(unread_filter)

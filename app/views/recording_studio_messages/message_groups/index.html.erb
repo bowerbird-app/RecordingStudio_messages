@@ -1,5 +1,5 @@
 <%= messages_register_center_page_nav(current_key: @mount_recording&.id) %>
-<% content_for :title, messages_inbox_title(@mount_recording) %>
+<% messages_center_document_title(messages_inbox_title(@mount_recording)) %>
 <% flat_pack_page_nav(
      round: true,
      style: :default,

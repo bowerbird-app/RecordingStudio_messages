@@ -27,7 +27,8 @@ class ConfigurableLayoutTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "body[data-recording-studio-default-layout='true']", count: 1
-    assert_select "h1", count: 1
+    assert_select "h1", count: 0
+    assert_includes response.body, "h-[calc(100dvh-11rem)]"
   end
 
   test "a nil messages layout follows RecordingStudio.configuration.layout" do

@@ -14,6 +14,7 @@ export default class extends Controller {
 
   connect() {
     this.switchId = 0
+    this.latestSwitchId = 0
     this.pendingSwitchId = null
     this.pendingUrl = null
     this.inflightSwitchId = null
@@ -50,7 +51,7 @@ export default class extends Controller {
   }
 
   onClick(event) {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
     const link = event.target.closest?.(LINK_SELECTOR)
     if (!link || !this.element.contains(link)) return
@@ -61,6 +62,7 @@ export default class extends Controller {
     if (!this.targetsPanel(link)) return
 
     this.switchId += 1
+    this.latestSwitchId = this.switchId
     this.pendingSwitchId = this.switchId
     this.pendingUrl = this.absoluteUrl(link.getAttribute("href"))
     this.switchIdByUrl.set(this.pendingUrl, this.pendingSwitchId)
@@ -143,7 +145,7 @@ export default class extends Controller {
 
     const switchId = this.streamSwitchIds.shift() ?? null
     this.inflightSwitchId = switchId
-    if (switchId != null && this.pendingSwitchId != null && switchId < this.pendingSwitchId) {
+    if (switchId != null && switchId < this.latestSwitchId) {
       event.preventDefault()
       return
     }

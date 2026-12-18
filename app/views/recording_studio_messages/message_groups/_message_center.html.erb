@@ -7,6 +7,7 @@
 <% mount_recording = local_assigns[:mount_recording] %>
 <% list_toolbar = messages_list_toolbar(mount: mount_recording, actor: current_actor) %>
 <% list_title = messages_list_header_title(mount: mount_recording, actor: current_actor) %>
+<% list_title = messages_truncated_title(list_title) if list_title.present? %>
 <% inbox_rows = messages_inbox_rows(group_recordings, selected: selected_group, inbox: inbox) %>
 <% list_empty = inbox_rows.empty? %>
 <% open_selected = selected_group.present? && (
@@ -15,8 +16,9 @@
 <% empty_center = list_empty && !open_selected %>
 <% layout_variant = list_empty ? :single : :split %>
 <% plain = local_assigns[:plain] || messages_plain_conversation?(selected_group, inbox: inbox) %>
-<%# Fill the viewport under the host's page nav so the composer sits on the bottom edge. %>
-<% message_center_height_class = local_assigns[:message_center_height_class].presence || "h-[calc(100dvh-15.5rem)]" %>
+<%# Fill the viewport under the host's page nav so the composer sits on the bottom edge.
+    There is no page heading above the card. %>
+<% message_center_height_class = local_assigns[:message_center_height_class].presence || "h-[calc(100dvh-11rem)]" %>
 
 <%# Chat::Layout is h-full. w-full min-w-0 lets the fluid split shrink inside core main.
     Do not fork Layout's split CSS. Layout's stacked Back to conversations stays

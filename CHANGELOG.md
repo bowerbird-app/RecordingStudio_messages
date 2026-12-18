@@ -7,19 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.58.2] - 2026-12-18
+## [0.58.3] - 2026-12-18
 
 Switching conversations highlights the clicked row immediately, and an open thread loads attachments once.
 
 ### Changed
 
-- The split-view wrapper uses `recording-studio-messages--conversation-switch`. A plain left click on a sidebar row that targets `#messages-message-center-panel` moves the active row and shows the panel spinner before the thread response arrives. Modified clicks, a new tab, and downloads leave the row alone. The spinner sits beside the frame, so a My Messages stream does not remove it. A stream older than the latest click is not rendered. Loading clears when that visit lands, on a matching fetch or frame error, and before Turbo caches the page.
+- The split-view wrapper uses `recording-studio-messages--conversation-switch`. A plain left click on a sidebar row that targets `#messages-message-center-panel` moves the active row and shows the panel spinner before the thread response arrives. Modified clicks, a new tab, and downloads leave the row alone. A Turbo Stream click still tracks the visit after Turbo has already called `preventDefault`. The spinner sits beside the frame, so a My Messages stream does not remove it. A stream older than the latest click is not rendered, even after that click has already landed. Loading clears when that visit lands, on a matching fetch or frame error, and before Turbo caches the page.
 - The message list loads kept attachment recordings for the open lines in one query and passes that map into each line. A single-line render still uses `message_attachments_for`.
 - `mark_read` accepts `authorized: true` when the caller already checked `:view`. HTML show actions pass it. A cursor already on the latest line skips the read-row write and the notice update.
 
 ### Upgrade notes
 
-Bump to **0.58.2**. Hosts that override `_message_list` or `_message` should pass `attachments:` from `message_attachments_by_parent` when they render a whole thread. Omitting `attachments:` still loads that one line. `mark_read` still checks `:view` unless `authorized: true`. Opening a conversation that is already read no longer rewrites the read row or clears notices again. There is no Messages migration. No new ENV.
+Bump to **0.58.3**. Hosts that override `_message_list` or `_message` should pass `attachments:` from `message_attachments_by_parent` when they render a whole thread. Omitting `attachments:` still loads that one line. `mark_read` still checks `:view` unless `authorized: true`. Opening a conversation that is already read no longer rewrites the read row or clears notices again. There is no Messages migration. No new ENV.
+
+## [0.58.2] - 2026-12-18
+
+The message center title sits in the conversation list header. The page heading above the card is gone.
+
+### Changed
+
+- `messages_list_header_title` defaults to the message center name: `messages_inbox_title` on a mount, and `inbox.my_title` ("My messages") when `mount` is nil. A host string still replaces it. A nil return leaves the title blank. The title is one truncated line, and the full string is a `title` tooltip.
+- Message center screens no longer set `content_for :title`, so the layout does not draw a page heading above the card. `messages_center_document_title` sets the browser tab with `json_escape` and a CSP nonce, so a conversation title cannot close the script tag.
+- The message center wrapper default is `h-[calc(100dvh-11rem)]` so the card still fills the viewport without that heading. Hosts that pass `message_center_height_class` keep their own value.
+- The dummy app no longer renders a second New button from `messages_list_toolbar`. The round New message control stays. The dummy titles the support and inbox list headers "Staff message center" and "Inbox".
+
+### Upgrade notes
+
+Bump to **0.58.2**. The list header shows the message center name, and the heading above the chat card is gone. A host that already returns a string from `messages_list_header_title` is unchanged. Return nil from that hook to keep the title blank. `messages_list_toolbar` is unchanged. Hosts that sized the card with the old `15.5rem` offset can pass `message_center_height_class` if their own chrome still needs it. There is no Messages migration. No new ENV.
 
 ## [0.58.1] - 2026-12-17
 

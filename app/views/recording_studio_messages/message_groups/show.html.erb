@@ -6,16 +6,7 @@
              open_thread: true %>
 <% else %>
   <%= messages_register_center_page_nav(current_key: @mount_recording&.id) %>
-  <% content_for :title, messages_group_title(@group_recording) %>
-  <% content_for :head do %>
-    <style>
-      [data-recording-studio-default-layout] h1.fp-text-balance {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    </style>
-  <% end %>
+  <% messages_center_document_title(messages_group_title(@group_recording)) %>
   <% flat_pack_page_nav(
        round: true,
        style: :default,
