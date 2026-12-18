@@ -39,7 +39,7 @@ module RecordingStudioMessages
       end
 
       def self.workspace_fields(notice, recipients, root_recording, on_ticket, notification_type)
-        preview = on_ticket ? truncated_preview(notice[:body]) : nil
+        preview = on_ticket ? truncated_preview(notice[:body], notice[:actor]) : nil
         notice.merge(
           params: params_for(notice, preview),
           recipients: recipients,
@@ -52,7 +52,7 @@ module RecordingStudioMessages
 
       def self.personal_fields(notice, recipients, notification_type)
         notice.merge(
-          params: params_for(notice, truncated_preview(notice[:body])),
+          params: params_for(notice, truncated_preview(notice[:body], notice[:actor])),
           recipients: recipients,
           type: notification_type || RecordingStudioMessages::MESSAGE_RECEIVED_PERSONAL_TYPE,
           url: RecordingStudioMessages::Engine.routes.url_helpers.my_message_path(notice[:group_recording]),
@@ -121,8 +121,8 @@ module RecordingStudioMessages
       end
       private_class_method :same_root?
 
-      def self.truncated_preview(body)
-        body.to_s.truncate(NOTICE_PREVIEW_LENGTH)
+      def self.truncated_preview(body, actor)
+        ActorName.notice_line(body, actor).truncate(NOTICE_PREVIEW_LENGTH)
       end
       private_class_method :truncated_preview
     end

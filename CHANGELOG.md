@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.4] - 2026-12-18
+
+New message notices lead with the sender's first name.
+
+### Changed
+
+- `:message_received` and `:message_received_personal` store `body` as the sender's first name, a colon, and the line (`Marco: Sending a reply after deploy`), still truncated to 120 characters. `ActorName.first_name` uses the profile first name, or the actor's own first name, whole. When that is blank, it uses the first word of `full_name`, `name`, or a custom display name, then a last name. A sender with none of those keeps the line alone. The email prefix is not used. Params stay `conversation` and `body`. `:message_received_staff` still omits the line.
+
+### Upgrade notes
+
+Bump to **0.58.4**. Existing notice rows keep the body they already stored, and `notices.body` stays `"%{body}"`. Host types that declare `conversation` and `body` now receive the prefixed line in `body`. `ActorName.for` is unchanged, so bubbles and conversation titles still use the full display name. There is no Messages migration. No new ENV. No host call change.
+
 ## [0.58.3] - 2026-12-18
 
 Switching conversations highlights the clicked row immediately, and an open thread loads attachments once.

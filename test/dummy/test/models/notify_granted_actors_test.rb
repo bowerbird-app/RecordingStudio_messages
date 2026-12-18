@@ -57,9 +57,9 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal "recording_studio.messages.notices.title", staff_note.title_key
     assert_equal "recording_studio.messages.notices.body", staff_note.body_key
     assert_equal "Root filing", staff_note.params["conversation"]
-    assert_equal "Default filing stays on the ticket.", staff_note.params["body"]
+    assert_equal "Casey: Default filing stays on the ticket.", staff_note.params["body"]
     assert_equal "New message", staff_note.title
-    assert_equal "Default filing stays on the ticket.", staff_note.body
+    assert_equal "Casey: Default filing stays on the ticket.", staff_note.body
   end
 
   test "opted-in staff recipient is filed under the admin root" do
@@ -106,7 +106,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @ticket_root.id, member_note.root_recording_id
     refute_equal @admin_root.id, member_note.root_recording_id
     assert_equal @group.id, member_note.recording_id
-    assert_equal "Members keep the workspace inbox.", member_note.body
+    assert_equal "Ada: Members keep the workspace inbox.", member_note.body
     assert_equal "/inbox", member_note.url
   end
 
@@ -155,7 +155,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @ticket_root.id, workspace_note.root_recording_id
     refute_equal @admin_root.id, workspace_note.root_recording_id
     assert_equal @group.id, workspace_note.recording_id
-    assert_equal "Workspace bell keeps this.", workspace_note.body
+    assert_equal "Casey: Workspace bell keeps this.", workspace_note.body
     assert_equal "/inbox", workspace_note.url
     assert_equal 0, staff_count(@staff)
 
@@ -169,7 +169,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
     guest_note = last_personal_for(guest)
     assert_nil guest_note.root_recording_id
-    assert_equal "Workspace bell keeps this.", guest_note.body
+    assert_equal "Casey: Workspace bell keeps this.", guest_note.body
     assert_equal 0, message_received_count(guest)
     assert_equal 0, staff_count(guest)
   end
@@ -222,7 +222,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     )
 
     customer_note = last_personal_for(@customer)
-    assert_equal "Brand notes", customer_note.body
+    assert_equal "Ada: Brand notes", customer_note.body
     assert_equal "", RecordingStudioMessages.message_recordings(@group).last.recordable.body
   end
 
@@ -291,9 +291,9 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal "recording_studio.messages.notices.title", guest_note.title_key
     assert_equal "recording_studio.messages.notices.body", guest_note.body_key
     assert_equal "Root filing", guest_note.params["conversation"]
-    assert_equal "The proof is ready.", guest_note.params["body"]
+    assert_equal "Ada: The proof is ready.", guest_note.params["body"]
     assert_equal "New message", guest_note.title
-    assert_equal "The proof is ready.", guest_note.body
+    assert_equal "Ada: The proof is ready.", guest_note.body
     assert_equal guest_path, guest_note.url
     refute_includes guest_note.title.to_s, @workspace.name
     refute_includes guest_note.body.to_s, @workspace.name
@@ -306,7 +306,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal @ticket_root.id, member_note.root_recording_id
     assert_equal @group.id, member_note.recording_id
     assert_equal "/staff/message_center", member_note.url
-    assert_equal "The proof is ready.", member_note.body
+    assert_equal "Ada: The proof is ready.", member_note.body
     assert_equal 0, personal_count(member)
 
     inbox = inbox_for(@customer, @admin_root)
@@ -354,7 +354,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     member_note = last_message_received_for(@staff)
     assert_equal @ticket_root.id, member_note.root_recording_id
     assert_equal @group.id, member_note.recording_id
-    assert_equal "Legacy filing.", member_note.body
+    assert_equal "Casey: Legacy filing.", member_note.body
     assert_equal 0, staff_count(@staff)
 
     staff_note = last_staff_for(ops)
@@ -373,7 +373,8 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
   test "ticket and personal notices store a truncated preview" do
     long_line = "a" * 200
-    expected = "#{'a' * 117}..."
+    casey = "Casey: #{'a' * 110}..."
+    ada = "Ada: #{'a' * 112}..."
 
     notify_send(
       group_recording: @group,
@@ -384,8 +385,9 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
     staff_note = last_message_received_for(@staff)
     assert_equal "recording_studio.messages.notices.body", staff_note.body_key
-    assert_equal expected, staff_note.params["body"]
-    assert_equal expected, staff_note.body
+    assert_equal casey, staff_note.params["body"]
+    assert_equal casey, staff_note.body
+    assert_equal 120, staff_note.body.length
     assert_equal long_line, RecordingStudioMessages.message_recordings(@group).last.recordable.body
 
     notify_send(
@@ -397,8 +399,9 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
 
     personal = last_personal_for(@customer)
     assert_equal "recording_studio.messages.notices.body", personal.body_key
-    assert_equal expected, personal.params["body"]
-    assert_equal expected, personal.body
+    assert_equal ada, personal.params["body"]
+    assert_equal ada, personal.body
+    assert_equal 120, personal.body.length
   end
 
   test "a blank stored title notifies each person with their computed name" do
@@ -415,7 +418,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     assert_equal "recording_studio.messages.notices.title", staff_note.title_key
     assert_equal "Casey Patron x Ada Staff", staff_note.params["conversation"]
     assert_equal "New message", staff_note.title
-    assert_equal "No name on this one.", staff_note.params["body"]
+    assert_equal "Casey: No name on this one.", staff_note.params["body"]
   end
 
   test "french render uses the dummy title and the passthrough body" do
@@ -428,7 +431,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     staff_note = last_message_received_for(@staff)
     I18n.with_locale(:fr) do
       assert_equal "Nouveau message", staff_note.title
-      assert_equal "The proof is ready.", staff_note.body
+      assert_equal "Casey: The proof is ready.", staff_note.body
     end
     assert_equal "recording_studio.messages.notices.body", staff_note.body_key
   end
@@ -497,12 +500,12 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     staff_note = assert_notified(
       :host_message,
       recipient: @staff,
-      params: { conversation: "Root filing", body: "Use the caller type." }
+      params: { conversation: "Root filing", body: "Casey: Use the caller type." }
     )
     assert_equal @ticket_root.id, staff_note.root_recording_id
     assert_equal @group.id, staff_note.recording_id
     assert_equal "New message", staff_note.title
-    assert_equal "Use the caller type.", staff_note.body
+    assert_equal "Casey: Use the caller type.", staff_note.body
     assert_equal 0, message_received_count(@staff)
     assert_equal 0, staff_count(@staff)
 
@@ -516,7 +519,7 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     guest_note = assert_notified(
       :host_message,
       recipient: @customer,
-      params: { conversation: "Root filing", body: "Guest copy too." }
+      params: { conversation: "Root filing", body: "Ada: Guest copy too." }
     )
     assert_nil guest_note.root_recording_id
     assert_equal 0, personal_count(@customer)
@@ -568,10 +571,109 @@ class NotifyGrantedActorsTest < ActiveSupport::TestCase
     RecordingStudioMessages.register_message_received_personal_type!
   end
 
+  test "new message notices use the sender first name on workspace and personal copies" do
+    line = "Sending a reply after deploy"
+    marco = person(name: "Notmarco Extra")
+    record_name!(marco, first_name: "Marco", last_name: "Rossi")
+    grant_group!(marco)
+
+    assert_equal "Notmarco Extra", RecordingStudioMessages::ActorName.for(marco)
+    assert_equal "Marco", RecordingStudioMessages::ActorName.first_name(marco)
+    assert_equal %i[conversation body], RecordingStudioMessages::NOTICE_PARAMS
+
+    notify_send(group_recording: @group, body: line, actor: marco, url: "/inbox")
+
+    expected = "Marco: #{line}"
+    workspace = last_message_received_for(@staff)
+    personal = last_personal_for(@customer)
+    assert_notice_body(workspace, "message_received", expected)
+    assert_notice_body(personal, "message_received_personal", expected)
+    refute_includes workspace.body, "Rossi"
+    refute_includes personal.body, "Notmarco"
+    assert_equal line, RecordingStudioMessages.message_recordings(@group).last.recordable.body
+  end
+
+  test "a blank first name falls back to another name field" do
+    named = person(name: "Mary Ann Smith")
+    grant_group!(named)
+
+    notify_send(group_recording: @group, body: "From the name field.", actor: named, url: "/inbox")
+
+    expected = "Mary: From the name field."
+    assert_notice_body(last_message_received_for(@staff), "message_received", expected)
+    assert_notice_body(last_personal_for(@customer), "message_received_personal", expected)
+    refute_includes last_message_received_for(@staff).body, "Smith"
+    refute_includes last_personal_for(@customer).body, "Ann"
+
+    surname = person(name: nil, email_label: "surname-only")
+    grant_group!(surname)
+    # A profile requires a first name, and the recordable is readonly, so this
+    # stands in for a blank first name with only a last name left.
+    blank_profile = Struct.new(:first_name, :last_name).new("  ", "Rossi")
+    original = RecordingStudioUser.method(:profile_for)
+
+    RecordingStudioUser.stub(:profile_for, lambda { |actor|
+      actor == surname ? blank_profile : original.call(actor)
+    }) do
+      notify_send(group_recording: @group, body: "Surname only.", actor: surname, url: "/inbox")
+    end
+
+    expected = "Rossi: Surname only."
+    assert_notice_body(last_message_received_for(@staff), "message_received", expected)
+    assert_notice_body(last_personal_for(@customer), "message_received_personal", expected)
+    refute_includes last_message_received_for(@staff).body, surname.email
+  end
+
+  test "a sender with no name keeps the message preview alone" do
+    line = "Sending a reply after deploy"
+    sender = person(name: nil, email_label: "quiet-sender")
+    grant_group!(sender)
+    display = RecordingStudioMessages::ActorName.for(sender)
+
+    assert display.present?
+    assert_nil RecordingStudioMessages::ActorName.first_name(sender)
+
+    notify_send(group_recording: @group, body: line, actor: sender, url: "/inbox")
+
+    workspace = last_message_received_for(@staff)
+    personal = last_personal_for(@customer)
+    assert_notice_body(workspace, "message_received", line)
+    assert_notice_body(personal, "message_received_personal", line)
+    refute_includes workspace.body, display
+    refute_includes personal.body, ":"
+  end
+
   private
 
   def notify_send(**kwargs)
     RecordingStudioMessages.send_message(**kwargs).tap { perform_notify_jobs }
+  end
+
+  def person(name:, email_label: "sender")
+    User.create!(
+      email: "#{email_label}-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!",
+      name: name
+    )
+  end
+
+  def record_name!(actor, first_name:, last_name:)
+    RecordingStudioUser.record_profile!(
+      actor,
+      actor: actor,
+      first_name: first_name,
+      last_name: last_name,
+      time_zone: "UTC"
+    )
+  end
+
+  def assert_notice_body(note, type, body)
+    assert_equal type, note.notification_type
+    assert_equal %w[body conversation], note.params.keys.map(&:to_s).sort
+    assert_equal "recording_studio.messages.notices.body", note.body_key
+    assert_equal body, note.params["body"]
+    assert_equal body, note.body
   end
 
   def staff_outside_workspace
