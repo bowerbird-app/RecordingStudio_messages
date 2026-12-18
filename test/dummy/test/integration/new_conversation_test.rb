@@ -114,7 +114,8 @@ class NewConversationTest < ActionDispatch::IntegrationTest
     assert_redirected_to recording_studio_messages.message_group_path(group)
     follow_redirect!
     assert_includes response.body, "Can you send the quieter still?"
-    assert_select "h1", text: staff_named
+    assert_select "h1", count: 0
+    assert_select "h2", text: staff_named
     assert_select ".fp-inline-edit[title=?]", staff_named
     assert_select "a[title=?]", staff_named
 

@@ -31,7 +31,8 @@ class GroupTitleInboxTest < ActionDispatch::IntegrationTest
 
     get recording_studio_messages.message_group_path(group)
     assert_response :success
-    assert_select "h1", text: "Casey Patron x Ada Staff"
+    assert_select "h1", count: 0
+    assert_select "h2", text: "Casey Patron x Ada Staff"
     assert_select ".fp-inline-edit[title=?]", "Casey Patron x Ada Staff"
 
     get "/staff/message_center", params: { group_id: group.id }
