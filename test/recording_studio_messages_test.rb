@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.58.0", ::RecordingStudioMessages::VERSION
+    assert_equal "0.58.1", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -465,8 +465,9 @@ class RecordingStudioMessagesTest < Minitest::Test
     centers_list = File.read(
       File.expand_path("../app/views/recording_studio_messages/message_centers/_list.html.erb", __dir__)
     )
+    assert_includes centers_list, "FlatPack::Card::Component.new(border: :default, padding: :md)"
+    assert_includes centers_list, "divider: true"
     refute_includes centers_list, "padding: :lg"
-    refute_includes centers_list, "FlatPack::Card::Component"
     assert_includes message_center, "layout.sidebar"
     assert_includes message_center, "layout.panel"
     assert_includes message_center, "messages_inbox_rows"

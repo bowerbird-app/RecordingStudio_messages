@@ -219,12 +219,21 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     refute_select "div.grid.md\\:grid-cols-2 .flat-pack--chat-panel"
   end
 
-  test "centers list does not wrap in Card padding lg" do
+  test "the centers list is a bordered card with padding and row dividers" do
     sign_in @owner
+    modal = "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}"
+
+    get root_path
+
+    assert_response :success
+    assert_centers_list_card(modal)
+
     get recording_studio_messages.message_centers_path
 
     assert_response :success
-    refute_select "div.grid.md\\:grid-cols-2 [data-fp-card-padding]"
+    assert_centers_list_card("div.grid.md\\:grid-cols-2 > .fp-grid__item:first-child")
+    assert_select "div.grid.md\\:grid-cols-2 > .fp-grid__item:nth-child(2) .fp-card", count: 0
+    assert_centers_list_card(modal)
   end
 
   test "the centers page is a two-column Grid with an empty second item" do
@@ -616,6 +625,19 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
 
     medium.each { |token| assert_includes classes, token }
     small.each { |token| refute_includes classes, token }
+  end
+
+  def assert_centers_list_card(scope)
+    cards = css_select("#{scope} .fp-card[data-fp-card-padding=md]")
+    assert_equal 1, cards.size
+    classes = cards.first["class"].to_s.split
+    assert_includes classes, "border"
+    assert_includes classes, "border-[var(--card-border-color)]"
+    assert_includes classes, "p-[var(--card-padding-md)]"
+    refute_includes classes, "p-[var(--card-padding-lg)]"
+    refute_includes classes, "border-0"
+    assert_equal 1, css_select("#{scope} ul.flat-pack-list.flat-pack-list-divided").size
+    assert_operator css_select("#{scope} ul.flat-pack-list.flat-pack-list-divided > li").size, :>=, 2
   end
 
   def assert_two_column_centers_grid
