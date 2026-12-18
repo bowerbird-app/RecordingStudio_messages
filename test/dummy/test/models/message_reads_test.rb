@@ -207,6 +207,41 @@ class MessageReadsTest < ActiveSupport::TestCase
     refute RecordingStudioMessages.unread?(group_recording: group, actor: @viewer)
   end
 
+  test "record_cursor! is private" do
+    reader = RecordingStudioMessages::Services::MessageReads.new(actor: @viewer)
+
+    refute_includes reader.public_methods, :record_cursor!
+    assert_includes reader.private_methods, :record_cursor!
+  end
+
+  test "mark_read advances when two lines share a time and the cursor points at the other line" do
+    group = seed_unread("Same time")
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Same moment",
+      actor: @owner,
+      notify: false
+    )
+    lines = RecordingStudio::Recording.unscoped.kept.where(
+      parent_recording_id: group.id,
+      recordable_type: RecordingStudioMessages::MESSAGE_TYPE
+    ).to_a
+    stamp = lines.first.created_at
+    lines.each { |line| line.update_columns(created_at: stamp) }
+    latest = lines.max_by { |line| [line.reload.created_at, line.id] }
+    earlier = (lines - [latest]).first
+    RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
+    read = RecordingStudioMessages::MessageRead.find_by!(
+      actor_id: @viewer.id,
+      message_group_recording_id: group.id
+    )
+    read.update!(last_read_message_recording_id: earlier.id, last_read_at: stamp)
+
+    RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
+
+    assert_equal latest.id, read.reload.last_read_message_recording_id
+  end
+
   test "mark_read clears that conversation's message_received notices only" do
     kept = open_conversation("Keep bell")
     cleared = open_conversation("Clear bell")

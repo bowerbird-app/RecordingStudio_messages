@@ -58,10 +58,10 @@ class ConversationSwitchTest < ActionDispatch::IntegrationTest
   def assert_instant_switch_markup
     assert_select "[data-controller~='recording-studio-messages--conversation-switch'] a.flat-pack-list-item-link"
     assert_select "[data-controller~='recording-studio-messages--conversation-switch'] turbo-frame#messages-message-center-panel"
-    assert_select "#messages-message-center-panel .messages-panel-loading"
-    assert_includes response.body, "#messages-message-center-panel[busy]"
-    assert_includes response.body, '#messages-message-center-panel[aria-busy="true"]'
-    assert_includes response.body, "var(--surface-content-color)"
-    refute_match(/#[0-9a-fA-F]{3,8}/, css_select("style").map(&:text).join)
+    assert_select "#messages-message-center-panel .messages-panel-loading.hidden"
+    assert_select "[data-flat-pack--chat-layout-target='sidebar'] a.flat-pack-list-item-link"
+    refute_includes response.body, "#messages-message-center-panel[busy]"
+    refute_includes response.body, "#messages-message-center-panel[aria-busy=\"true\"]"
+    refute_includes response.body, "messages-panel-loading { display"
   end
 end

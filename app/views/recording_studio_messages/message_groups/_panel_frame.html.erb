@@ -1,5 +1,6 @@
 <%= turbo_frame_tag messages_message_center_panel_id, class: "relative block h-full min-h-0" do %>
-  <div class="messages-panel-loading pointer-events-none absolute inset-0 z-10 items-center justify-center" aria-hidden="true">
+  <%# conversation-switch toggles hidden, flex, and opacity-45 %>
+  <div class="messages-panel-loading pointer-events-none absolute inset-0 z-10 hidden items-center justify-center" aria-hidden="true">
     <%= render FlatPack::Spinner::Component.new(size: :sm, label: messages_t("panel.loading")) %>
   </div>
   <% if local_assigns[:empty_center] %>

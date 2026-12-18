@@ -57,18 +57,6 @@ module RecordingStudioMessages
         record_cursor!(group_recording, latest)
       end
 
-      def record_cursor!(group_recording, latest)
-        now = Time.current
-        stamp = latest&.created_at || group_recording.recordable&.last_message_at || now
-        upsert_cursor(
-          group_recording: group_recording,
-          last_read_at: stamp,
-          last_read_message_recording_id: latest&.id,
-          at: now
-        )
-        clear_message_received_notices!(group_recording, at: now)
-      end
-
       def upsert_cursor(group_recording:, last_read_at:, last_read_message_recording_id:, at: Time.current)
         RecordingStudioMessages::MessageRead.upsert(
           {
@@ -153,6 +141,18 @@ module RecordingStudioMessages
 
       private
 
+      def record_cursor!(group_recording, latest)
+        now = Time.current
+        stamp = latest&.created_at || group_recording.recordable&.last_message_at || now
+        upsert_cursor(
+          group_recording: group_recording,
+          last_read_at: stamp,
+          last_read_message_recording_id: latest&.id,
+          at: now
+        )
+        clear_message_received_notices!(group_recording, at: now)
+      end
+
       def cursor_at_latest?(group_recording, latest)
         read = RecordingStudioMessages::MessageRead.find_by(
           actor_type: actor_type,
@@ -162,7 +162,7 @@ module RecordingStudioMessages
         return false if read.blank? || read.last_read_at.blank?
 
         if latest
-          return true if read.last_read_message_recording_id == latest.id
+          return read.last_read_message_recording_id == latest.id if read.last_read_message_recording_id.present?
 
           return latest.created_at.present? && read.last_read_at >= latest.created_at
         end
