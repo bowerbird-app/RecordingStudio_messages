@@ -22,7 +22,9 @@ class GroupListTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='flat-pack--chat-layout']"
     assert_select "[data-controller='flat-pack--list-selectable']"
     assert_includes response.body, "Staff message center"
-    assert_select "[data-flat-pack--chat-layout-target='sidebar'] h2", text: ""
+    assert_select "[data-flat-pack--chat-layout-target='sidebar'] h2 span.truncate[title=?]",
+                  "Staff message center", text: "Staff message center"
+    assert_includes response.body, 'document.title = "Staff message center"'
     refute_select "[data-flat-pack--chat-layout-target='sidebar'] h2",
                   text: DummyCatalog.studio_workspace.name
     refute_select "[data-flat-pack--chat-layout-target='panel'] h2",
@@ -39,7 +41,8 @@ class GroupListTest < ActionDispatch::IntegrationTest
                   "messages-message-center-panel"
     assert_select "turbo-frame#messages-message-center-panel"
     assert_includes response.body, "flat-pack-page-nav"
-    assert_includes response.body, "h-[calc(100dvh-15.5rem)]"
+    assert_includes response.body, "h-[calc(100dvh-11rem)]"
+    assert_select "h1", count: 0
     assert_includes response.body, "w-full min-w-0"
     refute_includes response.body, "min-h-[70vh]"
     assert_includes response.body, "Back to conversations"
@@ -147,7 +150,8 @@ class GroupListTest < ActionDispatch::IntegrationTest
                   "messages-message-center-panel"
     assert_select "turbo-frame#messages-message-center-panel"
     assert_includes response.body, "flat-pack-page-nav"
-    assert_includes response.body, "h-[calc(100dvh-15.5rem)]"
+    assert_includes response.body, "h-[calc(100dvh-11rem)]"
+    assert_select "h1", count: 0
     assert_includes response.body, "w-full min-w-0"
     assert_includes response.body, "Back to conversations"
     assert_includes response.body, "sm:grid"

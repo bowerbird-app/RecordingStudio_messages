@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.2] - 2026-12-18
+
+The message center title sits in the conversation list header. The page heading above the card is gone.
+
+### Changed
+
+- `messages_list_header_title` defaults to the message center name: `messages_inbox_title` on a mount, and `inbox.my_title` ("My messages") when `mount` is nil. A host string still replaces it. A nil return leaves the title blank. The title is one truncated line, and the full string is a `title` tooltip.
+- Message center screens no longer set `content_for :title`, so the layout does not draw a page heading above the card. `messages_center_document_title` sets the browser tab with `json_escape` and a CSP nonce, so a conversation title cannot close the script tag.
+- The message center wrapper default is `h-[calc(100dvh-11rem)]` so the card still fills the viewport without that heading. Hosts that pass `message_center_height_class` keep their own value.
+- The dummy app no longer renders a second New button from `messages_list_toolbar`. The round New message control stays. The dummy titles the support and inbox list headers "Staff message center" and "Inbox".
+
+### Upgrade notes
+
+Bump to **0.58.2**. The list header shows the message center name, and the heading above the chat card is gone. A host that already returns a string from `messages_list_header_title` is unchanged. Return nil from that hook to keep the title blank. `messages_list_toolbar` is unchanged. Hosts that sized the card with the old `15.5rem` offset can pass `message_center_height_class` if their own chrome still needs it. There is no Messages migration. No new ENV.
+
 ## [0.58.1] - 2026-12-17
 
 The message centers list sits in a bordered Flatpack card. Rows have a horizontal line between them. An unread count uses the danger badge.

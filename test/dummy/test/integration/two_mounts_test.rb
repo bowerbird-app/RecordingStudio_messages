@@ -52,7 +52,9 @@ class TwoMountsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "html[data-theme='rounded']", count: 1
     assert_includes response.body, "Site inbox"
-    assert_select "[data-flat-pack--chat-layout-target='sidebar'] h2", text: ""
+    assert_select "h1", count: 0
+    assert_select "[data-flat-pack--chat-layout-target='sidebar'] h2 span.truncate[title=?]",
+                  "Inbox", text: "Inbox"
     refute_select "[data-flat-pack--chat-layout-target='sidebar'] h2", text: DummyCatalog.mailbox.name
     assert_select "[data-flat-pack--chat-layout-target='panel'] h2", text: "Site inbox"
     assert_includes response.body, "They are in. I attached the first frame."

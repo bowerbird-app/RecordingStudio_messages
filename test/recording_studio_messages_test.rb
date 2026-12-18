@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.58.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.58.2", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -348,6 +348,14 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, "messages_unread_filter_href"
     assert_includes helper, "def messages_list_toolbar(mount:, actor:)"
     assert_includes helper, "def messages_list_header_title(mount:, actor:)"
+    assert_includes helper, "def messages_default_list_header_title(mount)"
+    assert_includes helper, 'messages_t("inbox.my_title")'
+    assert_includes helper, "messages_inbox_title(mount)"
+    assert_includes helper, "def messages_center_document_title(text)"
+    assert_includes helper, "ERB::Util.json_escape(text.to_json)"
+    assert_includes helper, "javascript_tag("
+    assert_includes helper, "nonce: true"
+    refute_includes helper, "tag.script(\"document.title"
     assert_includes helper, "messages_unread_filter_index_path"
     assert_includes helper, "pressed: on"
     assert_includes helper, "turbo_frame: MessageCenterHelper::FRAME_ID"
@@ -543,7 +551,8 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/views/recording_studio_messages/message_groups/index.html.erb", __dir__)
     )
     refute_includes index, "show_access"
-    assert_includes index, "content_for :title"
+    refute_includes index, "content_for :title"
+    assert_includes index, "messages_center_document_title("
     assert_includes index, "flat_pack_page_nav("
     assert_includes index, "back_href: messages_back_href"
     assert_includes index, 'back_tooltip: messages_t("page_nav.back")'
@@ -567,6 +576,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes message_center, 'inbox == :my_messages ? messages_t("inbox.my_title")'
     assert_includes message_center, "list_toolbar"
     assert_includes message_center, "title: list_title"
+    assert_includes message_center, "messages_truncated_title(list_title)"
     assert_includes list_toolbar, "messages_unread_filter_button"
     assert_includes list_toolbar, "messages_unread_filter_label(on)"
     assert_includes list_toolbar, "unread_filter"
@@ -575,7 +585,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     refute_includes message_center, "inbox.filter_all"
     refute_includes message_center, "filter_unread"
     assert_includes message_center, '<div class="w-full min-w-0 <%= message_center_height_class %>">'
-    assert_includes message_center, "h-[calc(100dvh-15.5rem)]"
+    assert_includes message_center, "h-[calc(100dvh-11rem)]"
     assert_includes message_center, "local_assigns[:message_center_height_class]"
     refute_includes message_center, "min-h-[70vh]"
     refute_match(/class="[^"]*md:grid-cols-\[280px/, message_center)
