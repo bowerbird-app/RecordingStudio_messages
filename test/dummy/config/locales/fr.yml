@@ -98,6 +98,7 @@ fr:
         back: Retour
         home: Accueil
       panel:
+        loading: Chargement
         someone: Quelqu’un
         seen_by:
           one: "Vu par %{names}"

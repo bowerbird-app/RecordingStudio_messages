@@ -33,6 +33,14 @@ module RecordingStudioMessages
       recording
     end
 
+    def mark_open_conversation_read
+      RecordingStudioMessages.mark_read(
+        group_recording: @group_recording,
+        actor: current_messages_actor,
+        authorized: true
+      )
+    end
+
     def authorize_group!(role, recording = @group_recording)
       return if RecordingStudioAccessible.authorized?(
         actor: current_messages_actor,

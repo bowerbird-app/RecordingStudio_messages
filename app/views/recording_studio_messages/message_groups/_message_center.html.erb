@@ -22,7 +22,8 @@
     Do not fork Layout's split CSS. Layout's stacked Back to conversations stays
     visible so a stacked window can return to the list without leaving the message center.
     An empty list uses :single so Layout does not keep a vacant sidebar track. %>
-<div class="w-full min-w-0 <%= message_center_height_class %>">
+<div class="w-full min-w-0 <%= message_center_height_class %>" data-controller="recording-studio-messages--conversation-switch">
+  <%= render "recording_studio_messages/message_groups/conversation_switch_style" %>
   <%= render FlatPack::Chat::Layout::Component.new(variant: layout_variant) do |layout| %>
     <% unless list_empty %>
       <% layout.sidebar do %>

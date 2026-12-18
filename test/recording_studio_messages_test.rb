@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.58.1", ::RecordingStudioMessages::VERSION
+    assert_equal "0.58.2", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -323,7 +323,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes rename_actions, "role: :edit"
     refute_includes rename_actions, "update_column"
     refute_includes controller, "update_column"
-    assert_includes controller, "mark_read"
+    assert_includes controller, "mark_open_conversation_read"
     assert_includes api, "def rename_group"
     assert_includes api, "def viewable_group_recordings"
     assert_includes api, "unread: false"
@@ -368,7 +368,7 @@ class RecordingStudioMessagesTest < Minitest::Test
       File.expand_path("../app/controllers/recording_studio_messages/my_messages_controller.rb", __dir__)
     )
     assert_includes my_messages_controller, "my_group_recordings"
-    assert_includes my_messages_controller, "mark_read"
+    assert_includes my_messages_controller, "mark_open_conversation_read"
     refute_includes my_messages_controller, "viewable_group_recordings"
     refute_includes my_messages_controller, "authorize_mount_parent!"
     assert_includes my_messages_controller, "unless turbo_frame_request?"
@@ -574,7 +574,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_center, "FlatPack::Chat::Header::Component"
     refute_includes message_center, "inbox.filter_all"
     refute_includes message_center, "filter_unread"
-    assert_includes message_center, '<div class="w-full min-w-0 <%= message_center_height_class %>">'
+    assert_includes message_center, '<div class="w-full min-w-0 <%= message_center_height_class %>" data-controller="recording-studio-messages--conversation-switch">'
     assert_includes message_center, "h-[calc(100dvh-15.5rem)]"
     assert_includes message_center, "local_assigns[:message_center_height_class]"
     refute_includes message_center, "min-h-[70vh]"

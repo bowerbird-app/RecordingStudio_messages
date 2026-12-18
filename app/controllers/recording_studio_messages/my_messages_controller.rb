@@ -16,7 +16,7 @@ module RecordingStudioMessages
     def show
       @group_recording = find_group_recording
       authorize_group!(:view)
-      RecordingStudioMessages.mark_read(group_recording: @group_recording, actor: current_messages_actor)
+      mark_open_conversation_read
       @message_recordings = RecordingStudioMessages.message_recordings(@group_recording)
       load_viewable_roots
       respond_after_show

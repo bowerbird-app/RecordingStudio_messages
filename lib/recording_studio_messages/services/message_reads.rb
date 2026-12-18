@@ -14,8 +14,8 @@ module RecordingStudioMessages
         )
       SQL
 
-      def self.mark_read(group_recording:, actor:)
-        new(actor: actor).mark_read(group_recording)
+      def self.mark_read(group_recording:, actor:, authorized: false)
+        new(actor: actor).mark_read(group_recording, authorized: authorized)
       end
 
       def self.unread?(group_recording:, actor:)
@@ -42,17 +42,23 @@ module RecordingStudioMessages
         @actor = actor
       end
 
-      def mark_read(group_recording)
+      def mark_read(group_recording, authorized: false)
         raise ArgumentError, "group recording is required" if group_recording.blank?
         raise ArgumentError, "actor is required" if @actor.blank?
         unless group_recording.recordable_type == RecordingStudioMessages::MESSAGE_GROUP_TYPE
           raise RecordingStudioMessages::Error, Copy.t("errors.not_a_conversation")
         end
 
-        authorize_view!(group_recording)
+        authorize_view!(group_recording) unless authorized
 
-        now = Time.current
         latest = RecordingStudioMessages.latest_message_recording(group_recording)
+        return if cursor_at_latest?(group_recording, latest)
+
+        record_cursor!(group_recording, latest)
+      end
+
+      def record_cursor!(group_recording, latest)
+        now = Time.current
         stamp = latest&.created_at || group_recording.recordable&.last_message_at || now
         upsert_cursor(
           group_recording: group_recording,
@@ -146,6 +152,24 @@ module RecordingStudioMessages
       end
 
       private
+
+      def cursor_at_latest?(group_recording, latest)
+        read = RecordingStudioMessages::MessageRead.find_by(
+          actor_type: actor_type,
+          actor_id: @actor.id,
+          message_group_recording_id: group_recording.id
+        )
+        return false if read.blank? || read.last_read_at.blank?
+
+        if latest
+          return true if read.last_read_message_recording_id == latest.id
+
+          return latest.created_at.present? && read.last_read_at >= latest.created_at
+        end
+
+        last_message_at = group_recording.recordable&.last_message_at
+        last_message_at.present? && read.last_read_at >= last_message_at
+      end
 
       def authorize_view!(group_recording)
         return if viewable?(group_recording)

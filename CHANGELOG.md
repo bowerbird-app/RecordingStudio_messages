@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.2] - 2026-12-18
+
+Switching conversations highlights the clicked row immediately, and an open thread loads attachments once.
+
+### Changed
+
+- The split-view wrapper uses `recording-studio-messages--conversation-switch`. A sidebar row click moves the active row and marks `#messages-message-center-panel` busy before the thread response arrives. Turbo's own `busy` attribute uses the same dimmed panel and spinner. The busy state clears when the frame or My Messages stream lands, and on a fetch or frame error.
+- The message list loads kept attachment recordings for the open lines in one query and passes that map into each line. A single-line render still uses `message_attachments_for`.
+- `mark_read` accepts `authorized: true` when the caller already checked `:view`. HTML show actions pass it. A cursor already on the latest line skips the read-row write and the notice update.
+
+### Upgrade notes
+
+Bump to **0.58.2**. Hosts that override `_message_list` or `_message` should pass `attachments:` from `message_attachments_by_parent` when they render a whole thread. Omitting `attachments:` still loads that one line. `mark_read` still checks `:view` unless `authorized: true`. Opening a conversation that is already read no longer rewrites the read row or clears notices again. There is no Messages migration. No new ENV.
+
 ## [0.58.1] - 2026-12-17
 
 The message centers list sits in a bordered Flatpack card. Rows have a horizontal line between them. An unread count uses the danger badge.

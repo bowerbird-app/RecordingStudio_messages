@@ -57,6 +57,7 @@ en:
         back: Back
         home: Home
       panel:
+        loading: Loading
         someone: Someone
         seen_by:
           one: "Seen by %{names}"

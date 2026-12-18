@@ -1,0 +1,22 @@
+<style>
+  #messages-message-center-panel[busy],
+  #messages-message-center-panel[aria-busy="true"] {
+    position: relative;
+  }
+
+  #messages-message-center-panel > .messages-panel-loading {
+    display: none;
+  }
+
+  #messages-message-center-panel[busy] > :not(.messages-panel-loading),
+  #messages-message-center-panel[aria-busy="true"] > :not(.messages-panel-loading) {
+    opacity: 0.45;
+  }
+
+  #messages-message-center-panel[busy] > .messages-panel-loading,
+  #messages-message-center-panel[aria-busy="true"] > .messages-panel-loading {
+    display: flex;
+    color: var(--surface-content-color);
+    background: color-mix(in srgb, var(--surface-background-color) 35%, transparent);
+  }
+</style>

@@ -18,7 +18,7 @@ module RecordingStudioMessages
       @group_recording = find_group_recording
       authorize_group!(:view)
       @mount_recording = @group_recording.parent_recording
-      RecordingStudioMessages.mark_read(group_recording: @group_recording, actor: current_messages_actor)
+      mark_open_conversation_read
       @message_recordings = RecordingStudioMessages.message_recordings(@group_recording)
       load_inbox(selected: @group_recording) unless turbo_frame_request?
       render layout: false if turbo_frame_request?

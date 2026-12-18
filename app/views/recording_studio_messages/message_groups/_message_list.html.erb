@@ -8,6 +8,7 @@
      latest_message: latest_message
    ) %>
 <% visible_references = message_references_visible(message_recordings, actor: current_actor) %>
+<% attachments_by_parent = message_attachments_by_parent(message_recordings) %>
 
 <%= render FlatPack::Chat::MessageList::Component.new(
   stick_to_bottom: true,
@@ -34,7 +35,8 @@
                  current_actor: current_actor,
                  last_message: message_recording == latest_message,
                  readers: message_recording == latest_message ? seen_by : [],
-                 visible_references: visible_references[message_recording.id.to_s] %>
+                 visible_references: visible_references[message_recording.id.to_s],
+                 attachments: attachments_by_parent.fetch(message_recording.id, []) %>
       <% previous = message_recording %>
     <% end %>
   <% end %>
