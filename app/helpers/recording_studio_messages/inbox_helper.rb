@@ -217,7 +217,11 @@ module RecordingStudioMessages
       text = text.to_s
       return if text.blank?
 
-      content_for(:head, tag.script("document.title = #{text.to_json}".html_safe))
+      script = javascript_tag(
+        "document.title = #{ERB::Util.json_escape(text.to_json)}",
+        nonce: true
+      )
+      content_for(:head, script)
     end
 
     def messages_unread_filter_label(unread_filter)

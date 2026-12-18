@@ -352,6 +352,10 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes helper, 'messages_t("inbox.my_title")'
     assert_includes helper, "messages_inbox_title(mount)"
     assert_includes helper, "def messages_center_document_title(text)"
+    assert_includes helper, "ERB::Util.json_escape(text.to_json)"
+    assert_includes helper, "javascript_tag("
+    assert_includes helper, "nonce: true"
+    refute_includes helper, "tag.script(\"document.title"
     assert_includes helper, "messages_unread_filter_index_path"
     assert_includes helper, "pressed: on"
     assert_includes helper, "turbo_frame: MessageCenterHelper::FRAME_ID"

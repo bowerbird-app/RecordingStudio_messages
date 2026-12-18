@@ -40,4 +40,23 @@ class GroupTitleInboxTest < ActionDispatch::IntegrationTest
     assert_select ".fp-inline-edit[title=?]", "Casey Patron x Ada Staff"
     assert_select "a[title=?]", "Casey Patron x Ada Staff"
   end
+
+  test "a conversation title cannot break out of the document title script" do
+    sign_in @staff
+    attack = "</script><script>alert(1)</script>"
+    group = RecordingStudioMessages.create_group(
+      @mount,
+      actor: @staff,
+      recipients: [ @customer ],
+      title: attack,
+      body: "Still here."
+    )
+
+    get recording_studio_messages.message_group_path(group)
+
+    assert_response :success
+    refute_includes response.body, attack
+    assert_includes response.body, "document.title = #{ERB::Util.json_escape(attack.to_json)}"
+    assert_select "h2", text: attack
+  end
 end

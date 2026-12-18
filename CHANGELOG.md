@@ -14,7 +14,7 @@ The message center title sits in the conversation list header. The page heading 
 ### Changed
 
 - `messages_list_header_title` defaults to the message center name: `messages_inbox_title` on a mount, and `inbox.my_title` ("My messages") when `mount` is nil. A host string still replaces it. A nil return leaves the title blank. The title is one truncated line, and the full string is a `title` tooltip.
-- Message center screens no longer set `content_for :title`, so the layout does not draw a page heading above the card. `messages_center_document_title` sets the browser tab.
+- Message center screens no longer set `content_for :title`, so the layout does not draw a page heading above the card. `messages_center_document_title` sets the browser tab with `json_escape` and a CSP nonce, so a conversation title cannot close the script tag.
 - The message center wrapper default is `h-[calc(100dvh-11rem)]` so the card still fills the viewport without that heading. Hosts that pass `message_center_height_class` keep their own value.
 - The dummy app no longer renders a second New button from `messages_list_toolbar`. The round New message control stays. The dummy titles the support and inbox list headers "Staff message center" and "Inbox".
 
