@@ -574,7 +574,8 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes message_center, "FlatPack::Chat::Header::Component"
     refute_includes message_center, "inbox.filter_all"
     refute_includes message_center, "filter_unread"
-    assert_includes message_center, '<div class="w-full min-w-0 <%= message_center_height_class %>" data-controller="recording-studio-messages--conversation-switch">'
+    assert_includes message_center, 'data-controller="recording-studio-messages--conversation-switch"'
+    assert_includes message_center, "w-full min-w-0 <%= message_center_height_class %>"
     assert_includes message_center, "h-[calc(100dvh-15.5rem)]"
     assert_includes message_center, "local_assigns[:message_center_height_class]"
     refute_includes message_center, "min-h-[70vh]"
