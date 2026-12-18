@@ -301,6 +301,19 @@ module RecordingStudioMessages
       Copy.l(date, format: "%-d %b %Y")
     end
 
+    def message_attachments_by_parent(message_recordings)
+      ids = Array(message_recordings).filter_map { |recording| recording.id if recording.respond_to?(:id) }
+      return {} if ids.empty?
+
+      message_attachment_rows(ids).each_with_object({}) do |row, grouped|
+        grouped[row.parent_recording_id] ||= []
+        grouped[row.parent_recording_id] << row
+      end
+    rescue StandardError => e
+      log_message_attachments_error(e)
+      {}
+    end
+
     def message_attachments_for(message_recording)
       return [] unless message_recording.respond_to?(:attachments)
 
@@ -311,6 +324,13 @@ module RecordingStudioMessages
     rescue StandardError => e
       log_message_attachments_error(e)
       []
+    end
+
+    def message_attachment_rows(parent_ids)
+      RecordingStudio::Recording.unscoped.kept.where(
+        recordable_type: "RecordingStudioAttachable::Attachment",
+        parent_recording_id: parent_ids
+      ).includes(recordable: { file_attachment: :blob }).order(created_at: :desc, id: :desc)
     end
 
     def log_message_attachments_error(error)

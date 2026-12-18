@@ -169,6 +169,79 @@ class MessageReadsTest < ActiveSupport::TestCase
     assert_equal expected.created_at.to_i, loaded.created_at.to_i
   end
 
+  test "mark_read skips the write when the cursor is already on the latest line" do
+    group = seed_unread("Caught up")
+    RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
+    read = RecordingStudioMessages::MessageRead.find_by!(
+      actor_id: @viewer.id,
+      message_group_recording_id: group.id
+    )
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Notice after the cursor",
+      actor: @owner,
+      url: "/caught-up"
+    )
+    perform_notify_jobs
+    RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
+    notice = notice_for(group, @viewer)
+    notice.update!(read_at: nil)
+    updated_at = read.reload.updated_at
+
+    sql = capture_sql { RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer) }
+
+    assert_equal updated_at.to_i, read.reload.updated_at.to_i
+    assert_nil notice.reload.read_at
+    refute sql.any? { |statement| statement.match?(/recording_studio_message_reads/i) && statement.match?(/\A\s*(INSERT|UPDATE)/i) }
+    refute sql.any? { |statement| statement.match?(/recording_studio_notifications/i) && statement.match?(/\A\s*UPDATE/i) }
+  end
+
+  test "authorized mark_read does not repeat the view check" do
+    group = seed_unread("Already allowed")
+
+    sql = capture_sql do
+      RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer, authorized: true)
+    end
+
+    refute sql.any? { |statement| statement.include?("recording_studio_accesses") }
+    refute RecordingStudioMessages.unread?(group_recording: group, actor: @viewer)
+  end
+
+  test "record_cursor! is private" do
+    reader = RecordingStudioMessages::Services::MessageReads.new(actor: @viewer)
+
+    refute_includes reader.public_methods, :record_cursor!
+    assert_includes reader.private_methods, :record_cursor!
+  end
+
+  test "mark_read advances when two lines share a time and the cursor points at the other line" do
+    group = seed_unread("Same time")
+    RecordingStudioMessages.send_message(
+      group_recording: group,
+      body: "Same moment",
+      actor: @owner,
+      notify: false
+    )
+    lines = RecordingStudio::Recording.unscoped.kept.where(
+      parent_recording_id: group.id,
+      recordable_type: RecordingStudioMessages::MESSAGE_TYPE
+    ).to_a
+    stamp = lines.first.created_at
+    lines.each { |line| line.update_columns(created_at: stamp) }
+    latest = lines.max_by { |line| [line.reload.created_at, line.id] }
+    earlier = (lines - [latest]).first
+    RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
+    read = RecordingStudioMessages::MessageRead.find_by!(
+      actor_id: @viewer.id,
+      message_group_recording_id: group.id
+    )
+    read.update!(last_read_message_recording_id: earlier.id, last_read_at: stamp)
+
+    RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
+
+    assert_equal latest.id, read.reload.last_read_message_recording_id
+  end
+
   test "mark_read clears that conversation's message_received notices only" do
     kept = open_conversation("Keep bell")
     cleared = open_conversation("Clear bell")
@@ -275,6 +348,20 @@ class MessageReadsTest < ActiveSupport::TestCase
       notification_type: %w[message_received message_received_personal],
       recipient: recipient
     ).find { |note| note.metadata["message_group_id"] == group.id }
+  end
+
+  def capture_sql
+    statements = []
+    callback = lambda do |*_args, payload|
+      sql = payload[:sql].to_s
+      name = payload[:name].to_s
+      next if name.include?("SCHEMA") || name == "CACHE"
+      next if sql.match?(/\A(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/i)
+
+      statements << sql
+    end
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    statements
   end
 
   def query_names

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.3] - 2026-12-18
+
+Switching conversations highlights the clicked row immediately, and an open thread loads attachments once.
+
+### Changed
+
+- The split-view wrapper uses `recording-studio-messages--conversation-switch`. A plain left click on a sidebar row that targets `#messages-message-center-panel` moves the active row and shows the panel spinner before the thread response arrives. Modified clicks, a new tab, and downloads leave the row alone. A Turbo Stream click still tracks the visit after Turbo has already called `preventDefault`. The spinner sits beside the frame, so a My Messages stream does not remove it. A stream older than the latest click is not rendered, even after that click has already landed. Loading clears when that visit lands, on a matching fetch or frame error, and before Turbo caches the page.
+- The message list loads kept attachment recordings for the open lines in one query and passes that map into each line. A single-line render still uses `message_attachments_for`.
+- `mark_read` accepts `authorized: true` when the caller already checked `:view`. HTML show actions pass it. A cursor already on the latest line skips the read-row write and the notice update.
+
+### Upgrade notes
+
+Bump to **0.58.3**. Hosts that override `_message_list` or `_message` should pass `attachments:` from `message_attachments_by_parent` when they render a whole thread. Omitting `attachments:` still loads that one line. `mark_read` still checks `:view` unless `authorized: true`. Opening a conversation that is already read no longer rewrites the read row or clears notices again. There is no Messages migration. No new ENV.
+
 ## [0.58.2] - 2026-12-18
 
 The message center title sits in the conversation list header. The page heading above the card is gone.

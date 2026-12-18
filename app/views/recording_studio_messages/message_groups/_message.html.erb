@@ -9,7 +9,7 @@
 <% direction = outgoing ? :outgoing : :incoming %>
 <% sender_name = message_sender_name(sender) %>
 <% bubble = outgoing ? FlatPack::Chat::SentMessage::Component : FlatPack::Chat::ReceivedMessage::Component %>
-<% attachments = message_attachments_for(message_recording) %>
+<% attachments = local_assigns.key?(:attachments) ? Array(local_assigns[:attachments]) : message_attachments_for(message_recording) %>
 <% sent_at = message_timestamp(message_recording) %>
 <% body_text = message_recording.recordable&.body.to_s %>
 <% show_bubble = body_text.present? || attachments.any? %>

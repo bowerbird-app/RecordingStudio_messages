@@ -1,4 +1,9 @@
-<%= turbo_frame_tag messages_message_center_panel_id, class: "block h-full min-h-0" do %>
+<div class="relative block h-full min-h-0">
+  <%# conversation-switch toggles hidden, flex, and opacity-45. The overlay is a sibling of the frame so a My Messages stream update cannot remove it. %>
+  <div class="messages-panel-loading pointer-events-none absolute inset-0 z-10 hidden items-center justify-center" aria-hidden="true">
+    <%= render FlatPack::Spinner::Component.new(size: :sm, label: messages_t("panel.loading")) %>
+  </div>
+  <%= turbo_frame_tag messages_message_center_panel_id, class: "block h-full min-h-0" do %>
   <% if local_assigns[:empty_center] %>
     <%= render "recording_studio_messages/message_groups/empty_inbox",
                inbox: local_assigns[:inbox],
@@ -22,4 +27,5 @@
                unread_filter: local_assigns[:unread_filter],
                mount_recording: local_assigns[:mount_recording] %>
   <% end %>
-<% end %>
+  <% end %>
+</div>
