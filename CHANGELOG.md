@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.5] - 2026-12-20
+
+The Messages picker modal shows two shimmer rows while the list loads.
+
+### Changed
+
+- The picker modal keeps the Messages title and close control, and loads the center list in `turbo-frame#messages-message-centers-picker`. Until that frame arrives, the modal body is the same bordered card with two placeholder rows: a 24px icon block, a title bar, and a shorter subtitle bar, with a divider between the rows. There is no unread-badge placeholder. The placeholders use `FlatPack::Skeleton::Component`. One `role="status"` names the wait as Loading messages. The full-page `/message_centers` list still renders on the first response. The conversation panel spinner is unchanged.
+- `message_center_picker(root:)` puts `root_id` on that frame URL, so the loaded modal follows the current root. A host that renders `message_centers/modal` with `rows:` still draws that list immediately.
+
+### Upgrade notes
+
+Bump to **0.58.5**. Opening Messages shows two shimmer rows, then the same list. A plain GET of `/message_centers` is unchanged. Translate `recording_studio.messages.message_centers.loading` if you ship extra locales. Hosts that override the picker modal and load it through their own Turbo Frame should use the same two-row placeholder, or keep rendering `rows:`. There is no Messages migration. No new ENV.
+
 ## [0.58.4] - 2026-12-18
 
 New message notices lead with the sender's first name.

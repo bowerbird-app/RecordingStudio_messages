@@ -21,7 +21,7 @@ Two message centers are two mounts of this gem, not two gems.
 
 The picker lists message centers that already exist and that the current person can open. It does not invent a row for a mount that was never created. The default check matches the inbox. The person can view the parent.
 
-`message_center_picker` renders a Messages button and a small modal together. The button is a link to `/message_centers`. With JavaScript, the click opens the modal instead of leaving the page. The page and the modal use the same list.
+`message_center_picker` renders a Messages button and a small modal together. The button is a link to `/message_centers`. With JavaScript, the click opens the modal instead of leaving the page. The modal keeps the Messages title and close control, then loads the same list in a Turbo Frame. While that frame is in flight, the modal shows two shimmer rows in the same card. The full page still draws the list on the first response.
 
 My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list. An empty list uses Flatpack Empty State: "No messages", or "No unread messages right now" when the unread-only filter is on. One sentence under the title explains that conversations appear when you contact a site, when someone contacts you, or when someone starts a conversation with you.
 

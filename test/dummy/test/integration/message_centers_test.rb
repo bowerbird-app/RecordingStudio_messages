@@ -45,13 +45,18 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_danger_unread_badge "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}", @mount.id.to_s
-    modal = center_rows
+    assert_picker_loading_state
+    refute_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID} a[data-message-center]"
     assert_select "a[href=?][data-modal-id=?][data-message-center-picker=true]",
                   recording_studio_messages.message_centers_path,
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID
     assert_includes response.body, "preventDefault"
     assert_rendered_heroicon "chat-bubble-left-right", selector: "a[data-message-center-picker]"
+
+    get_picker_frame
+    modal = center_rows
+    assert_danger_unread_badge "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID}",
+                               @mount.id.to_s
 
     get recording_studio_messages.message_centers_path
 
@@ -71,7 +76,9 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_danger_unread_badge "div.grid.md\\:grid-cols-2", @mount.id.to_s
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=?] span.fp-type-pill", @inbox.id.to_s, count: 0
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center=my_messages] span.fp-type-pill", count: 0
-    assert_danger_unread_badge "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}", @mount.id.to_s
+    get_picker_frame
+    assert_danger_unread_badge "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID}",
+                               @mount.id.to_s
     assert_rendered_heroicon "lifebuoy"
     assert_rendered_heroicon "inbox"
     assert_rendered_heroicon "user"
@@ -86,6 +93,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
                   recording_studio_messages.message_centers_path
     assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
+    assert_picker_loading_state
     assert_includes response.body, "preventDefault"
 
     get recording_studio_messages.message_centers_path
@@ -97,6 +105,8 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
                   RecordingStudioMessages::MessageCenterHelper::MODAL_ID,
                   recording_studio_messages.message_centers_path
     assert_select "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}[data-controller*='flat-pack--modal']"
+    assert_picker_loading_state
+    refute_select "div.grid.md\\:grid-cols-2 [data-message-centers-loading]"
   end
 
   test "the picker back control uses history back with the host root as fallback" do
@@ -190,6 +200,7 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     refute_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::FRAME_ID}"
     refute_select "turbo-frame#messages-message-centers"
+    refute_select "div.grid.md\\:grid-cols-2 turbo-frame##{RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID}"
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center][href]"
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center][data-turbo-frame]", count: 0
     assert_select "div.grid.md\\:grid-cols-2 a[data-message-center][data-turbo-action]", count: 0
@@ -637,6 +648,70 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_includes classes, "bg-[var(--badge-danger-background-color)]"
     assert_includes classes, "text-[var(--badge-danger-text-color)]"
     refute_includes classes, "bg-[var(--badge-primary-background-color)]"
+  end
+
+  test "the picker modal loads two shimmer rows, then the same list" do
+    sign_in @owner
+    get root_path
+
+    assert_response :success
+    assert_picker_loading_state
+    modal = "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}"
+    assert_select "#{modal} h2", text: "Messages"
+    assert_select "#{modal} [aria-label=Close], #{modal} button[aria-label='Close']"
+    assert_select "#{modal} [data-message-centers-loading][role=status][aria-label=?]",
+                  "Loading messages",
+                  count: 1
+    assert_select "#{modal} [data-message-centers-loading] [aria-hidden=true]"
+    assert_select "#{modal} [data-message-centers-loading] [class*='--skeleton-background-color']",
+                  count: 6
+    refute_select "#{modal} span.fp-type-pill"
+    refute_select "#{modal} a[data-message-center]"
+
+    get_picker_frame
+
+    assert_response :success
+    assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID}[target=_top]"
+    assert_select "turbo-frame##{RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID} a[data-message-center=my_messages]"
+    assert_select "a[data-message-center=?]", @mount.id.to_s
+    refute_select "[data-message-centers-loading]"
+    refute_select "div.grid.md\\:grid-cols-2"
+  end
+
+  test "a picker frame request with root_id lists that root" do
+    sign_in @owner
+    other = Workspace.create!(name: "Other #{SecureRandom.hex(3)}")
+    other_root = owned_root(other)
+    other_root.ensure_message_mount("support", actor: @owner)
+
+    get_picker_frame(root_id: @root.id)
+
+    assert_response :success
+    assert_select "a[data-message-center=?]", @mount.id.to_s
+    refute_includes response.body, other.name
+  end
+
+  def get_picker_frame(root_id: nil)
+    path = recording_studio_messages.message_centers_path
+    path = recording_studio_messages.message_centers_path(root_id: root_id) if root_id.present?
+    get path, headers: { "Turbo-Frame" => RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID }
+  end
+
+  def assert_picker_loading_state
+    modal = "##{RecordingStudioMessages::MessageCenterHelper::MODAL_ID}"
+    frame = "#{modal} turbo-frame##{RecordingStudioMessages::MessageCenterHelper::PICKER_FRAME_ID}"
+    assert_select "#{modal} h2", text: "Messages"
+    assert_select frame
+    assert_select "#{frame}[src=?]", recording_studio_messages.message_centers_path
+    assert_select "#{frame}[loading=lazy]"
+    assert_select "#{frame}[target=_top]"
+    assert_centers_list_card("#{modal} [data-message-centers-loading]")
+    assert_select "#{modal} [data-message-centers-loading] ul.flat-pack-list.flat-pack-list-divided > li",
+                  count: RecordingStudioMessages::MessageCenterHelper::PICKER_LOADING_ROWS
+    assert_select "#{modal} [data-message-centers-loading][role=status][aria-label=?]",
+                  "Loading messages",
+                  count: 1
+    refute_select "#{modal} [data-flat-pack-spinner], #{modal} svg[role=status]"
   end
 
   def assert_centers_list_card(scope)

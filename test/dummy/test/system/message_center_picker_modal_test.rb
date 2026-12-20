@@ -25,6 +25,8 @@ class MessageCenterPickerModalTest < ApplicationSystemTestCase
     find("a[data-message-center-picker]", visible: :all).click
 
     assert_selector "##{modal_id}:not(.hidden)"
+    assert_selector "##{modal_id} a[data-message-center=my_messages]"
+    assert_no_selector "##{modal_id} [data-message-centers-loading]"
     assert_current_path root_path
 
     visit recording_studio_messages.message_centers_path
@@ -46,6 +48,7 @@ class MessageCenterPickerModalTest < ApplicationSystemTestCase
     find("a.fp-menu-row[data-message-center-picker=true]", visible: :visible).click
 
     assert_selector "##{modal_id}:not(.hidden)"
+    assert_selector "##{modal_id} a[data-message-center=my_messages]"
     assert_current_path dummy_host_picker_nav_path
 
     visit recording_studio_messages.message_centers_path

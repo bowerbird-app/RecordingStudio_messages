@@ -53,6 +53,7 @@ en:
         mine_hint: Personal messages
         empty: Nothing here yet.
         default_label: Messages
+        loading: Loading messages
       page_nav:
         back: Back
         home: Home
