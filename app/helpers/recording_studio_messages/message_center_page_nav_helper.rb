@@ -49,7 +49,6 @@ module RecordingStudioMessages
 
       request.env[MessageCenterHelper::PICKER_MODAL_KEY] = true
       render "recording_studio_messages/message_centers/modal",
-             rows: message_center_rows,
              title: RecordingStudioMessages.message_center_title
     end
 

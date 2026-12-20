@@ -1,0 +1,37 @@
+<% loading_label = messages_t("message_centers.loading") %>
+<% title_widths = %w[46% 38%] %>
+<% subtitle_widths = %w[62% 54%] %>
+<div role="status" aria-live="polite" aria-busy="true" aria-label="<%= loading_label %>" data-message-centers-loading="true">
+  <div aria-hidden="true">
+    <%= render FlatPack::Card::Component.new(border: :default, padding: :md) do %>
+      <%= render FlatPack::List::Component.new(spacing: :dense, divider: true) do %>
+        <% RecordingStudioMessages::MessageCenterHelper::PICKER_LOADING_ROWS.times do |index| %>
+          <%= render FlatPack::List::Item.new(
+            leading: render(FlatPack::Skeleton::Component.new(
+              variant: :text,
+              width: "24px",
+              height: "24px",
+              size: :sm
+            )),
+            align: :center
+          ) do |item| %>
+            <% item.with_title do %>
+              <%= render FlatPack::Skeleton::Component.new(
+                variant: :text,
+                size: :md,
+                width: title_widths[index]
+              ) %>
+            <% end %>
+            <% item.with_subtitle do %>
+              <%= render FlatPack::Skeleton::Component.new(
+                variant: :text,
+                size: :sm,
+                width: subtitle_widths[index]
+              ) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

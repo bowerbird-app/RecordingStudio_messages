@@ -6,15 +6,19 @@ module RecordingStudioMessages
 
     MODAL_ID = "recording-studio-messages-message-centers"
     FRAME_ID = "messages-message-centers"
+    PICKER_FRAME_ID = "messages-message-centers-picker"
+    PICKER_LOADING_ROWS = 2
     CENTER_PARAM = :center
     THREAD_PARAM = :thread
     PICKER_MODAL_KEY = "recording_studio_messages.picker_modal"
+    PICKER_ROOT_KEY = "recording_studio_messages.picker_root"
 
-    def message_center_picker(label: nil, root: nil, actor: nil)
+    # actor: stays on the helper so existing calls keep working. The frame lists
+    # centers for the signed-in person.
+    def message_center_picker(label: nil, root: nil, actor: nil) # rubocop:disable Lint/UnusedMethodArgument
+      remember_message_center_picker_root(root)
       render "recording_studio_messages/message_centers/picker",
-             label: label.presence || RecordingStudioMessages.message_center_trigger,
-             title: RecordingStudioMessages.message_center_title,
-             rows: message_center_rows(actor: actor, root: root)
+             label: label.presence || RecordingStudioMessages.message_center_trigger
     end
 
     def message_center_rows(actor: nil, root: nil)
@@ -36,6 +40,17 @@ module RecordingStudioMessages
 
     def message_center_routes
       respond_to?(:message_centers_path) ? self : recording_studio_messages
+    end
+
+    def messages_picker_frame_src(root: message_center_picker_root)
+      root_id = message_center_picker_root_id(root)
+      return message_center_routes.message_centers_path if root_id.blank?
+
+      message_center_routes.message_centers_path(root_id: root_id)
+    end
+
+    def message_center_picker_root
+      request.env[PICKER_ROOT_KEY]
     end
 
     def messages_return_to_path(raw = params[:return_to])
@@ -80,6 +95,19 @@ module RecordingStudioMessages
 
     def messages_back_to_here?(path)
       path == request.fullpath || path == request.path
+    end
+
+    def remember_message_center_picker_root(root)
+      return if root.blank?
+
+      request.env[PICKER_ROOT_KEY] = root
+    end
+
+    def message_center_picker_root_id(root)
+      return if root.blank?
+      return root.id if root.respond_to?(:id)
+
+      root
     end
 
     def messages_register_other_center_page_nav(current_key: nil)

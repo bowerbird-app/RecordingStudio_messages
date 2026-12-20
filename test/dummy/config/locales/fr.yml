@@ -94,6 +94,7 @@ fr:
         mine_hint: Messages personnels
         empty: Rien ici pour l’instant.
         default_label: Messages
+        loading: Chargement des messages
       page_nav:
         back: Retour
         home: Accueil
