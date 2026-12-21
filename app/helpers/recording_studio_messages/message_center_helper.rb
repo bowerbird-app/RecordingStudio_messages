@@ -21,6 +21,15 @@ module RecordingStudioMessages
              label: label.presence || RecordingStudioMessages.message_center_trigger
     end
 
+    def message_center_picker_modal(title: nil, root: nil)
+      remember_message_center_picker_root(root)
+      return if request.env[PICKER_MODAL_KEY]
+
+      request.env[PICKER_MODAL_KEY] = true
+      render "recording_studio_messages/message_centers/modal",
+             title: title.presence || RecordingStudioMessages.message_center_title
+    end
+
     def message_center_rows(actor: nil, root: nil)
       RecordingStudioMessages.message_centers(
         actor: actor || message_center_actor,
@@ -88,7 +97,7 @@ module RecordingStudioMessages
 
       registered = messages_register_other_center_page_nav(current_key: current_key)
       messages_register_centers_way_in if !registered && !messages_page_nav_picker?
-      messages_picker_modal_markup
+      message_center_picker_modal
     end
 
     private

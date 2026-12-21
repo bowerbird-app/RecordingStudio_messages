@@ -31,6 +31,12 @@ Rails.application.routes.draw do
     get "messages_overview_empty", to: "inbox_cards#overview_empty", as: :messages_overview_empty
     get "empty_message_centers", to: "empty_message_centers#show", as: :empty_message_centers
     get "host_picker_nav", to: "host_picker_nav#show", as: :host_picker_nav
+    get "picker_modal", to: "picker_modal#show", as: :picker_modal
+    get "picker_modal_twice", to: "picker_modal#twice", as: :picker_modal_twice
+    get "picker_modal_with_picker", to: "picker_modal#with_picker", as: :picker_modal_with_picker
+    get "picker_then_modal", to: "picker_modal#picker_then_modal", as: :picker_then_modal
+    get "picker_modal_with_nav", to: "picker_modal#with_nav", as: :picker_modal_with_nav
+    get "nav_then_modal", to: "picker_modal#nav_then_modal", as: :nav_then_modal
   end
   get "/inbox", to: "customer/inboxes#show", as: :inbox
 
