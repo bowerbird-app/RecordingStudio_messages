@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.7] - 2026-12-21
+
+My Messages MCP display titles no longer collide with Press Center.
+
+### Changed
+
+- `preset: :my_messages` titles `send_my_message` **Reply in my messages** and `count_unread_my_messages` **Count unread my messages**. Tool names, routes, descriptions, and schemas stay the same. Press Center still titles send **Reply to message** and unread count **Count unread conversations**.
+
+### Upgrade notes
+
+Bump to **0.58.7**. MCP and OpenAPI clients that keyed off the old display titles should use the new strings. Hosts that pass `titles:` for those actions keep their overrides. There is no Messages migration. No new ENV.
+
 ## [0.58.6] - 2026-12-21
 
 Hosts can render the Messages picker modal without the trigger button.

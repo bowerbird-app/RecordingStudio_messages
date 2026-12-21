@@ -19,9 +19,9 @@ module RecordingStudioMessages
         titles: {
           list_my_messages: "List my messages",
           read_my_messages: "Read my messages",
-          send_my_message: "Reply to message",
+          send_my_message: "Reply in my messages",
           mark_my_message_read: "Mark my message read",
-          count_unread_my_messages: "Count unread messages"
+          count_unread_my_messages: "Count unread my messages"
         },
         descriptions: {
           list_my_messages: "List your conversations across every message center. This is not one press center. " \
