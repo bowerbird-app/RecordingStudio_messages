@@ -7,11 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Message center loading rows keep a gap between the title shimmer and the shorter subtitle shimmer. Both bars sit in a Flatpack stack (`gap: :sm`). The 24px icon block and the row divider stay as they are.
-
-## [0.58.8] - 2026-12-21
+## [0.58.9] - 2026-12-22
 
 Inbox rows, the combined messages card, and the message-center list do less repeated work.
 
@@ -23,7 +19,19 @@ Inbox rows, the combined messages card, and the message-center list do less repe
 
 ### Upgrade notes
 
-Bump to **0.58.8**. Hosts that render Dashboard `:messages_overview` pick up fragment caching from the new `cache_key`. Hosts that call `message_center_rows` more than once in one request reuse the first list. There is no Messages migration. No new ENV.
+Bump to **0.58.9**. Hosts that render Dashboard `:messages_overview` pick up fragment caching from the new `cache_key`. Hosts that call `message_center_rows` more than once in one request reuse the first list. There is no Messages migration. No new ENV.
+
+## [0.58.8] - 2026-12-22
+
+Message center loading rows keep a gap between the title and subtitle shimmers.
+
+### Changed
+
+- Message center loading rows keep a gap between the title shimmer and the shorter subtitle shimmer. Both bars sit in a Flatpack stack (`gap: :sm`). The 24px icon block and the row divider stay as they are.
+
+### Upgrade notes
+
+Bump to **0.58.8**. The picker loading rows show a gap between the two shimmer bars. Hosts that override `message_centers/loading` should keep that gap. There is no Messages migration. No new ENV.
 
 ## [0.58.7] - 2026-12-21
 
