@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.58.6] - 2026-12-21
+## [0.58.7] - 2026-12-21
 
 My Messages MCP display titles no longer collide with Press Center.
 
@@ -17,7 +17,23 @@ My Messages MCP display titles no longer collide with Press Center.
 
 ### Upgrade notes
 
-Bump to **0.58.6**. MCP and OpenAPI clients that keyed off the old display titles should use the new strings. Hosts that pass `titles:` for those actions keep their overrides. There is no Messages migration. No new ENV.
+Bump to **0.58.7**. MCP and OpenAPI clients that keyed off the old display titles should use the new strings. Hosts that pass `titles:` for those actions keep their overrides. There is no Messages migration. No new ENV.
+
+## [0.58.6] - 2026-12-21
+
+Hosts can render the Messages picker modal without the trigger button.
+
+### Added
+
+- `message_center_picker_modal(title: nil, root: nil)` draws the same Flatpack modal as `message_center_picker`, without the Messages button. `title:` sets the modal heading; a blank value uses `RecordingStudioMessages.message_center_title`. `root:` puts `root_id` on the Turbo Frame URL. The modal still renders at most once per request, including when `message_center_picker` or `messages_register_center_page_nav` also run on that page.
+
+### Changed
+
+- `message_center_picker` and `messages_register_center_page_nav` call `message_center_picker_modal`. The private `messages_picker_modal_markup` helper is gone.
+
+### Upgrade notes
+
+Bump to **0.58.6**. Call `message_center_picker_modal` when the page already has its own Messages way-in and only needs the modal. `message_center_picker` still renders the button and the modal. Replace any host call of `messages_picker_modal_markup` with `message_center_picker_modal`. There is no Messages migration. No new ENV.
 
 ## [0.58.5] - 2026-12-20
 

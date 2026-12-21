@@ -23,6 +23,8 @@ The picker lists message centers that already exist and that the current person 
 
 `message_center_picker` renders a Messages button and a small modal together. The button is a link to `/message_centers`. With JavaScript, the click opens the modal instead of leaving the page. The modal keeps the Messages title and close control, then loads the same list in a Turbo Frame. While that frame is in flight, the modal shows two shimmer rows in the same card. The full page still draws the list on the first response.
 
+`message_center_picker_modal` draws that same modal without the button. Pass `title:` to replace the heading, or leave it blank for `RecordingStudioMessages.message_center_title`. Pass `root:` when the loaded list should follow the current root. The modal still appears at most once on a page, including when `message_center_picker` or `messages_register_center_page_nav` also run.
+
 My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list. An empty list uses Flatpack Empty State: "No messages", or "No unread messages right now" when the unread-only filter is on. One sentence under the title explains that conversations appear when you contact a site, when someone contacts you, or when someone starts a conversation with you.
 
 Register a mount key when you want a name, icon, hint, link, order, access check, or a group title rule. `parent_type:` is optional. A more specific parent type wins over a key-only entry. A hint or link can be a string or a proc. The hint proc receives the parent recording. The link proc receives the mount recording. An access proc receives the actor and the mount recording. `group_title:` is a proc that receives the group recording and the viewer. See Group names.
@@ -42,6 +44,8 @@ RecordingStudioMessages.register_message_center(
 
 <%= message_center_picker %>
 <%= message_center_picker(root: current_root_recording, label: "Inbox") %>
+<%= message_center_picker_modal %>
+<%= message_center_picker_modal(title: "Inbox", root: current_root_recording) %>
 ```
 
 `RecordingStudioMessages.message_centers(actor:, root: nil, inbox_path:, mine_path:)` returns the rows. The picker passes the gem inbox and My Messages paths. Pass those when you call the query yourself, so an unregistered mount and My Messages have links. `RecordingStudioMessages.unread_count(actor:, mount_recording:)` counts unread conversations on one mount. `unread_count(actor:)` is still the My Messages total, before the picker removes double counts.
