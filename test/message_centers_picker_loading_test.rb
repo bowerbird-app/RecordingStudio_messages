@@ -24,6 +24,10 @@ class MessageCentersPickerLoadingTest < Minitest::Test
     assert_includes modal, "message_centers/loading"
     assert_includes modal, "local_assigns.key?(:rows)"
     assert_includes loading, "FlatPack::Skeleton::Component"
+    assert_includes loading, "FlatPack::Stack::Component.new(gap: :sm, align: :start)"
+    stack = loading[/FlatPack::Stack::Component\.new\(gap: :sm, align: :start\) do.*?<% end %>/m]
+    assert_includes stack, "width: title_widths[index]"
+    assert_includes stack, "width: subtitle_widths[index]"
     assert_includes loading, "PICKER_LOADING_ROWS"
     assert_includes loading, 'role="status"'
     assert_includes loading, 'aria-hidden="true"'

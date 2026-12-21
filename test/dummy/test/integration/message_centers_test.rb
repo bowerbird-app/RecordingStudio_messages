@@ -711,7 +711,23 @@ class MessageCentersPageTest < ActionDispatch::IntegrationTest
     assert_select "#{modal} [data-message-centers-loading][role=status][aria-label=?]",
                   "Loading messages",
                   count: 1
+    assert_loading_skeleton_bars_are_separated(modal)
     refute_select "#{modal} [data-flat-pack-spinner], #{modal} svg[role=status]"
+  end
+
+  def assert_loading_skeleton_bars_are_separated(modal)
+    scope = "#{modal} [data-message-centers-loading]"
+    stack = "#{scope} li > .min-w-0.flex-1 > .flex.flex-col.gap-\\[var\\(--stack-gap-sm\\)\\].items-start"
+    assert_select stack, count: RecordingStudioMessages::MessageCenterHelper::PICKER_LOADING_ROWS
+    assert_select "#{stack} > [role=status].h-4", count: 2
+    assert_select "#{stack} > [role=status].h-3", count: 2
+    assert_select "#{stack} > [role=status][style*='width: 46%']", count: 1
+    assert_select "#{stack} > [role=status][style*='width: 38%']", count: 1
+    assert_select "#{stack} > [role=status][style*='width: 62%']", count: 1
+    assert_select "#{stack} > [role=status][style*='width: 54%']", count: 1
+    assert_select "#{scope} li > .min-w-0.flex-1 > [role=status]", count: 0
+    assert_select "#{scope} li > span.mr-2 > [role=status][style*='width: 24px'][style*='height: 24px']",
+                  count: RecordingStudioMessages::MessageCenterHelper::PICKER_LOADING_ROWS
   end
 
   def assert_centers_list_card(scope)

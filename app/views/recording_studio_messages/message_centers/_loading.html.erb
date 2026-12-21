@@ -16,18 +16,18 @@
             align: :center
           ) do |item| %>
             <% item.with_title do %>
-              <%= render FlatPack::Skeleton::Component.new(
-                variant: :text,
-                size: :md,
-                width: title_widths[index]
-              ) %>
-            <% end %>
-            <% item.with_subtitle do %>
-              <%= render FlatPack::Skeleton::Component.new(
-                variant: :text,
-                size: :sm,
-                width: subtitle_widths[index]
-              ) %>
+              <%= render FlatPack::Stack::Component.new(gap: :sm, align: :start) do %>
+                <%= render FlatPack::Skeleton::Component.new(
+                  variant: :text,
+                  size: :md,
+                  width: title_widths[index]
+                ) %>
+                <%= render FlatPack::Skeleton::Component.new(
+                  variant: :text,
+                  size: :sm,
+                  width: subtitle_widths[index]
+                ) %>
+              <% end %>
             <% end %>
           <% end %>
         <% end %>
