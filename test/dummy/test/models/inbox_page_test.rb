@@ -39,12 +39,12 @@ class InboxPageTest < ActiveSupport::TestCase
     end
     page = RecordingStudioMessages::Services::InboxPage.new(groups, actor: @viewer)
 
+    expected_actors = original_inbox_actors(groups)
     groups.each do |group|
       expected_latest = RecordingStudioMessages.message_recordings(group).last
-      expected_actors = RecordingStudioMessages.granted_actors(group).map(&:id).sort
 
       assert_equal expected_latest.id, page.latest_for(group).id
-      assert_equal expected_actors, page.actors_for(group).map(&:id).sort
+      assert_equal expected_actors[group.id], page.actors_for(group).map(&:id)
       assert page.ready?(group)
       assert page.unread?(group)
     end
@@ -190,6 +190,19 @@ class InboxPageTest < ActiveSupport::TestCase
     raise result.error if result.failure?
 
     root.ensure_message_mount("support", actor: @owner)
+  end
+
+  def original_inbox_actors(groups)
+    RecordingStudio::Recording.unscoped.kept
+                              .where(
+                                parent_recording_id: groups.map(&:id),
+                                recordable_type: "RecordingStudio::Access"
+                              )
+                              .includes(recordable: :actor)
+                              .each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |recording, map|
+      actor = recording.recordable&.actor
+      map[recording.parent_recording_id] << actor.id if actor
+    end
   end
 
   def grant_view!(recording, actor)

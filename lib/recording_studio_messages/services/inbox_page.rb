@@ -99,6 +99,19 @@ module RecordingStudioMessages
         )
       end
 
+      def load_actors_by_id
+        return {} if group_ids.empty?
+        return {} unless defined?(RecordingStudioAccessible)
+
+        recordings = kept_recordings
+                     .where(parent_recording_id: group_ids, recordable_type: ACCESS_TYPE)
+                     .includes(recordable: :actor)
+        recordings.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |recording, map|
+          actor = recording.recordable&.actor
+          map[recording.parent_recording_id] << actor if actor
+        end
+      end
+
       def kept_recordings
         RecordingStudio::Recording.unscoped.kept
       end

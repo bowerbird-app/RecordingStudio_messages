@@ -22,10 +22,6 @@ module RecordingStudioMessages
         @mount_owners_by_id ||= load_mount_owners_by_id
       end
 
-      def load_actors_by_id
-        granted_people_by_id
-      end
-
       def load_granted_people_by_id
         return {} if group_ids.empty?
         return {} unless defined?(RecordingStudioAccessible)
