@@ -44,14 +44,6 @@ module RecordingStudioMessages
       false
     end
 
-    def messages_picker_modal_markup
-      return if request.env[MessageCenterHelper::PICKER_MODAL_KEY]
-
-      request.env[MessageCenterHelper::PICKER_MODAL_KEY] = true
-      render "recording_studio_messages/message_centers/modal",
-             title: RecordingStudioMessages.message_center_title
-    end
-
     def messages_centers_nav_dropdown(current_key: nil)
       return unless defined?(FlatPack::Button::Dropdown::Component)
 
