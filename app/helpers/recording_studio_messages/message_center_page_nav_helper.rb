@@ -96,5 +96,19 @@ module RecordingStudioMessages
 
       { text: row.label, href: href, icon: row.icon }
     end
+
+    def message_center_rows_cache
+      return (@message_center_rows_cache ||= {}) unless respond_to?(:request) && request
+
+      request.env[MessageCenterHelper::ROWS_KEY] ||= {}
+    end
+
+    def message_center_actor_key(actor)
+      actor.respond_to?(:id) ? "#{actor.class.name}/#{actor.id}" : actor.presence || "none"
+    end
+
+    def message_center_root_key(root)
+      root.respond_to?(:id) ? root.id.to_s : root.presence || "none"
+    end
   end
 end

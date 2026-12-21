@@ -120,6 +120,47 @@ class InboxPageTest < ActiveSupport::TestCase
     groups.each { |group| assert_equal ruby_latest_id(group), latest_id(group) }
   end
 
+  test "batched titles match the per-group name" do
+    groups = Array.new(3) do |index|
+      group = RecordingStudioMessages.create_group(@mount, title: nil, actor: @owner)
+      grant_view!(group, @viewer)
+      RecordingStudioMessages.send_message(
+        group_recording: group,
+        body: "Untitled #{index}",
+        actor: @owner,
+        notify: false
+      )
+      group
+    end
+    page = RecordingStudioMessages::Services::InboxPage.new(groups, actor: @viewer)
+
+    groups.each do |group|
+      expected = RecordingStudioMessages::GroupTitle.for(group, viewer: @viewer)
+      assert_equal expected, page.title_for(group)
+      assert_equal group.parent_recording.id, page.parent_for(group).id
+    end
+  end
+
+  test "untitled rows keep a flat query count as the page grows" do
+    groups = Array.new(4) do |index|
+      group = RecordingStudioMessages.create_group(@mount, title: nil, actor: @owner)
+      grant_view!(group, @viewer)
+      RecordingStudioMessages.send_message(
+        group_recording: group,
+        body: "Untitled #{index}",
+        actor: @owner,
+        notify: false
+      )
+      group
+    end
+
+    snapshot_query_count(groups.take(2))
+    small = snapshot_query_count(groups.take(2))
+    large = snapshot_query_count(groups)
+
+    assert_equal small, large
+  end
+
   test "query count stays flat as the page grows" do
     groups = Array.new(4) do |index|
       group = RecordingStudioMessages.create_group(@mount, title: "Q#{index}", actor: @owner)
@@ -227,6 +268,8 @@ class InboxPageTest < ActiveSupport::TestCase
         page.actors_for(group)
         page.ready?(group)
         page.unread?(group)
+        page.title_for(group)
+        page.parent_for(group)
       end
     end
     count

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.8] - 2026-12-21
+
+Inbox rows, the combined messages card, and the message-center list do less repeated work.
+
+### Changed
+
+- `MessagesOverview.cache_key` versions the Dashboard fragment from the actor, widget options, listed mounts, the latest visible `last_message_at`, that actor's latest read time, and grant stamps. A blank actor still skips the fragment. Cached HTML does not store ActiveStorage signed URLs.
+- `InboxPage` batch-loads grants, first senders, parents, and mount owners, then computes each conversation title once. Inbox rows, the overview card, and the message-center list reuse that page.
+- `message_center_rows` is memoized per request for one actor and root. Mount visibility uses Accessible `roles_for`. Unread badges use a grouped SQL count. `unread_count(actor:, mount_recording:)` counts in SQL instead of loading unread groups. `ListGroups` applies the unread filter with the same unread predicate.
+
+### Upgrade notes
+
+Bump to **0.58.8**. Hosts that render Dashboard `:messages_overview` pick up fragment caching from the new `cache_key`. Hosts that call `message_center_rows` more than once in one request reuse the first list. There is no Messages migration. No new ENV.
+
 ## [0.58.7] - 2026-12-21
 
 My Messages MCP display titles no longer collide with Press Center.

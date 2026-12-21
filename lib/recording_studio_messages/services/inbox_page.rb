@@ -3,10 +3,16 @@
 module RecordingStudioMessages
   module Services
     class InboxPage
+      include InboxPageTitleLoads
+      include InboxPageTitles
+
       ACCESS_TYPE = "RecordingStudio::Access"
       LATEST_MESSAGE_ORDER = "recording_studio_recordings.parent_recording_id, " \
                              "recording_studio_recordings.created_at DESC, " \
                              "recording_studio_recordings.id DESC"
+      FIRST_MESSAGE_ORDER = "recording_studio_recordings.parent_recording_id, " \
+                            "recording_studio_recordings.created_at ASC, " \
+                            "recording_studio_recordings.id ASC"
 
       def initialize(group_recordings, actor: nil)
         @group_recordings = Array(group_recordings)
@@ -91,19 +97,6 @@ module RecordingStudioMessages
         Arel.sql(
           "DISTINCT ON (recording_studio_recordings.parent_recording_id) recording_studio_recordings.*"
         )
-      end
-
-      def load_actors_by_id
-        return {} if group_ids.empty?
-        return {} unless defined?(RecordingStudioAccessible)
-
-        recordings = kept_recordings
-                     .where(parent_recording_id: group_ids, recordable_type: ACCESS_TYPE)
-                     .includes(recordable: :actor)
-        recordings.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |recording, map|
-          actor = recording.recordable&.actor
-          map[recording.parent_recording_id] << actor if actor
-        end
       end
 
       def kept_recordings

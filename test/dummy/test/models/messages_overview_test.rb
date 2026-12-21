@@ -161,6 +161,18 @@ class MessagesOverviewTest < ActiveSupport::TestCase
     assert_nil RecordingStudioMessages::MessagesOverview.register_dashboard_widget!
   end
 
+  test "untitled overview rows keep a flat query count as the list grows" do
+    2.times { |index| untitled_conversation(@mount, "Short #{index}") }
+    render_overview(actor: @viewer, mounts: [@mount], mine: false, limit: 10)
+    small = query_count { render_overview(actor: @viewer, mounts: [@mount], mine: false, limit: 10) }
+
+    4.times { |index| untitled_conversation(@mount, "Long #{index}") }
+    large = query_count { render_overview(actor: @viewer, mounts: [@mount], mine: false, limit: 10) }
+
+    assert_equal small, large
+    assert_operator small, :>, 0
+  end
+
   test "visible rows and the unread total each use one query" do
     open_conversation(@mount, "Desk notes", "The quieter crop is in.")
     open_conversation(empty_inbox_mount, "Personal note", "Only in my messages.")
@@ -246,6 +258,14 @@ class MessagesOverviewTest < ActiveSupport::TestCase
     group
   end
 
+  def untitled_conversation(mount, body)
+    Current.actor = @owner
+    group = RecordingStudioMessages.create_group(mount, title: nil, actor: @owner)
+    grant_view!(group, @viewer)
+    RecordingStudioMessages.send_message(group_recording: group, body:, actor: @owner, notify: false)
+    group
+  end
+
   def hidden_conversation(mount, title, body)
     Current.actor = @owner
     group = RecordingStudioMessages.create_group(mount, title: title, actor: @owner)
@@ -273,6 +293,22 @@ class MessagesOverviewTest < ActiveSupport::TestCase
 
   def row_href(fragment, name)
     fragment.css("a").find { |link| link.text.include?(name) }["href"]
+  end
+
+  def query_count
+    count = 0
+    callback = lambda do |*_args, payload|
+      name = payload[:name].to_s
+      next unless name.end_with?(" Load")
+      next if name.include?("SCHEMA")
+      next if name == "CACHE"
+
+      count += 1
+    end
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    end
+    count
   end
 
   def capture_sql
