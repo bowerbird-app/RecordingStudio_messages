@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Message center loading rows keep a gap between the title shimmer and the shorter subtitle shimmer. Both bars sit in a Flatpack stack (`gap: :sm`). The 24px icon block and the row divider stay as they are.
+
 ## [0.58.8] - 2026-12-21
 
 Inbox rows, the combined messages card, and the message-center list do less repeated work.
