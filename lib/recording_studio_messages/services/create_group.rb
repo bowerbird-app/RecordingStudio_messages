@@ -63,9 +63,9 @@ module RecordingStudioMessages
         @notification_type = RecordingStudioMessages.checked_notification_type(@notification_type)
 
         validate_start! if @recipients
-        return if mount_recordable?
+        raise RecordingStudioMessages::Error, "Groups must be created under a message mount" unless mount_recordable?
 
-        raise RecordingStudioMessages::Error, "Groups must be created under a message mount"
+        RecordingStudioMessages.check_center_notification_type!(@mount_recording, explicit: @notification_type)
       end
 
       def validate_start!

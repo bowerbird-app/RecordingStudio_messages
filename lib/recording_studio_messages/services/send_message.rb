@@ -53,6 +53,10 @@ module RecordingStudioMessages
         raise RecordingStudioMessages::Error, Copy.t("errors.not_a_conversation") unless group_recordable?
 
         @notification_type = RecordingStudioMessages.checked_notification_type(@notification_type)
+        RecordingStudioMessages.check_center_notification_type!(
+          @group_recording.parent_recording,
+          explicit: @notification_type
+        )
       end
 
       def validate_content!

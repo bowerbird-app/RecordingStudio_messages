@@ -115,6 +115,24 @@ module RecordingStudioMessages
       raise ArgumentError, "notification type #{normalized.inspect} must declare params conversation and body"
     end
 
+    def workspace_notification_type(group_recording, explicit: nil)
+      return checked_notification_type(explicit) if explicit.present?
+
+      center_type = message_center_notification_type(group_recording)
+      checked_notification_type(center_type) if center_type
+    end
+
+    def message_center_notification_type(group_recording)
+      mount = group_recording&.parent_recording
+      Services::MessageCenters.entry_for(mount)&.notification_type
+    end
+
+    def check_center_notification_type!(mount_recording, explicit: nil)
+      return if explicit.present?
+
+      checked_notification_type(Services::MessageCenters.entry_for(mount_recording)&.notification_type)
+    end
+
     def rename_group(group_recording:, title:, actor:)
       Services::RenameGroup.call(group_recording: group_recording, title: title, actor: actor)
     end
@@ -208,8 +226,10 @@ module RecordingStudioMessages
     end
 
     def register_message_center(key, parent_type: nil, **attrs)
-      configuration.message_centers[[key.to_s, parent_type.to_s.presence]] =
-        Services::MessageCenters.entry(**attrs)
+      entry = Services::MessageCenters.entry(**attrs)
+      configuration.message_centers[[key.to_s, parent_type.to_s.presence]] = entry
+      register_center_reply_handler!(entry.notification_type)
+      entry
     end
 
     def message_center_title
@@ -335,13 +355,31 @@ module RecordingStudioMessages
       register_message_received_personal_type!
       return unless RecordingStudioNotifications.respond_to?(:register_reply_handler)
 
-      handler = lambda { |notification:, recipient:, body:, attachments:|
+      handler = inbound_reply_handler
+      RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_TYPE, &handler)
+      if personal_notices_supported?
+        RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_PERSONAL_TYPE, &handler)
+      end
+      register_center_reply_handlers!
+    end
+
+    def inbound_reply_handler
+      lambda { |notification:, recipient:, body:, attachments:|
         Services::InboundReply.call(notification:, recipient:, body:, attachments:)
       }
-      RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_TYPE, &handler)
-      return unless personal_notices_supported?
+    end
 
-      RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_PERSONAL_TYPE, &handler)
+    def register_center_reply_handlers!
+      configuration.message_centers.each_value do |entry|
+        register_center_reply_handler!(entry.notification_type)
+      end
+    end
+
+    def register_center_reply_handler!(notification_type)
+      return if notification_type.blank?
+      return unless RecordingStudioNotifications.respond_to?(:register_reply_handler)
+
+      RecordingStudioNotifications.register_reply_handler(notification_type, &inbound_reply_handler)
     end
 
     def personal_notices_supported?
