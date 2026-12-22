@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-22
+
 Message notices now group under Messages. Staff filing on an Admin root is gone.
 
 ### Changed
@@ -20,7 +22,7 @@ Message notices now group under Messages. Staff filing on an Admin root is gone.
 
 ### Upgrade notes
 
-This is a breaking change. Remove any host assignment of `config.admin_notification_root`. Stop registering or listening for `:message_received_staff`. Drop `notices.staff_body` and `notifications.message_received_staff` from host locales. There is no Messages migration. No new ENV.
+Bump to **0.59.0**. This is a breaking change. Remove any host assignment of `config.admin_notification_root`. Stop registering or listening for `:message_received_staff`. Drop `notices.staff_body` and `notifications.message_received_staff` from host locales. There is no Messages migration. No new ENV.
 
 ## [0.58.9] - 2026-12-22
 
@@ -2278,7 +2280,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.59.0...HEAD
+[0.59.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.58.9...v0.59.0
 [0.57.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.2...v0.57.3
 [0.57.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.1...v0.57.2
 [0.57.1]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.0...v0.57.1

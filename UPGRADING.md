@@ -1,5 +1,9 @@
 # Upgrading Recording Studio Messages
 
+## 0.59.0
+
+Bump to **0.59.0**. This is a breaking change. Remove any host assignment of `config.admin_notification_root`. Stop registering or listening for `:message_received_staff`. Drop `notices.staff_body` and `notifications.message_received_staff` from host locales. There is no Messages migration. No new ENV.
+
 ## 0.58.9
 
 Bump to **0.58.9**. Hosts that render Dashboard `:messages_overview` pick up fragment caching from the new `cache_key`. Hosts that call `message_center_rows` more than once in one request reuse the first list. There is no Messages migration. No new ENV.
