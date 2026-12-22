@@ -69,9 +69,10 @@ module RecordingStudioMessages
     def messages_inbox_row_arguments(group_recording, latest, selected: nil, inbox: nil, page: nil)
       unread = inbox_unread?(group_recording, page) == true
       active = selected_inbox_row?(group_recording, selected)
+      name = messages_inbox_group_name(group_recording, page: page)
       {
-        chat_group_name: messages_inbox_group_name(group_recording),
-        latest_sender: messages_inbox_row_sender(group_recording, latest, inbox: inbox),
+        chat_group_name: name,
+        latest_sender: messages_inbox_row_sender(group_recording, latest, inbox: inbox, page: page),
         latest_preview: inbox_latest_preview(group_recording, latest, page),
         latest_at: latest && message_timestamp(latest),
         avatar_items: messages_inbox_avatar_items(group_recording, page: page, unread: unread),
@@ -79,7 +80,7 @@ module RecordingStudioMessages
         active: active,
         data: { unread: unread },
         title_frame_id: messages_inbox_title_id(group_recording)
-      }.merge(messages_inbox_row_link(group_recording, inbox: inbox, active: active))
+      }.merge(messages_inbox_row_link(group_recording, inbox: inbox, active: active, name: name))
     end
 
     def messages_can_start_conversation?(mount, actor: nil)
@@ -229,15 +230,15 @@ module RecordingStudioMessages
       messages_t(key)
     end
 
-    def messages_inbox_row_sender(group_recording, latest, inbox: nil)
-      return messages_inbox_mount_name(group_recording) if inbox == :my_messages
+    def messages_inbox_row_sender(group_recording, latest, inbox: nil, page: nil)
+      return messages_inbox_mount_name(group_recording, page: page) if inbox == :my_messages
 
       messages_inbox_latest_sender(latest)
     end
 
-    def messages_inbox_row_link(group_recording, inbox: nil, active: false)
+    def messages_inbox_row_link(group_recording, inbox: nil, active: false, name: nil)
       href = messages_inbox_href(group_recording, inbox: inbox)
-      name = messages_inbox_group_name(group_recording)
+      name ||= messages_inbox_group_name(group_recording)
       data = inbox == :my_messages ? { turbo_stream: true } : { turbo_frame: messages_message_center_panel_id }
 
       {
@@ -263,7 +264,9 @@ module RecordingStudioMessages
       selected.present? && selected.id.to_s == group_recording.id.to_s
     end
 
-    def messages_inbox_group_name(group_recording)
+    def messages_inbox_group_name(group_recording, page: nil)
+      return page.title_for(group_recording) if page.respond_to?(:title_for)
+
       RecordingStudioMessages::GroupTitle.for(group_recording, viewer: inbox_actor)
     end
 
@@ -300,8 +303,9 @@ module RecordingStudioMessages
       end
     end
 
-    def messages_inbox_mount_name(group_recording)
-      messages_inbox_title(group_recording&.parent_recording)
+    def messages_inbox_mount_name(group_recording, page: nil)
+      parent = page.parent_for(group_recording) if page.respond_to?(:parent_for)
+      messages_inbox_title(parent || group_recording&.parent_recording)
     end
 
     def messages_inbox_avatar_items(group_recording, page: nil, unread: false)

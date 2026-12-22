@@ -37,9 +37,18 @@ module RecordingStudioMessages
       def apply_unread(scope)
         return scope unless @unread
 
-        ids = scope.except(:includes).unscope(:order).pluck("recording_studio_recordings.id")
-        unread_ids = MessageReads.unread_ids_among(ids, actor: @actor)
-        scope.where(id: unread_ids)
+        filtered = scope.except(:includes, :preload, :eager_load).unscope(:order)
+        unread = MessageReads.unread_relation(filtered.joins(group_join), actor: @actor)
+        scope.where(id: unread.reselect("recording_studio_recordings.id"))
+      end
+
+      def group_join
+        quoted = RecordingStudio::Recording.connection.quote(RecordingStudioMessages::MESSAGE_GROUP_TYPE)
+        <<~SQL.squish
+          INNER JOIN recording_studio_message_groups
+            ON recording_studio_message_groups.id = recording_studio_recordings.recordable_id
+            AND recording_studio_recordings.recordable_type = #{quoted}
+        SQL
       end
 
       def accessible_group_recordings

@@ -3,10 +3,16 @@
 module RecordingStudioMessages
   module Services
     class InboxPage
+      include InboxPageTitleLoads
+      include InboxPageTitles
+
       ACCESS_TYPE = "RecordingStudio::Access"
       LATEST_MESSAGE_ORDER = "recording_studio_recordings.parent_recording_id, " \
                              "recording_studio_recordings.created_at DESC, " \
                              "recording_studio_recordings.id DESC"
+      FIRST_MESSAGE_ORDER = "recording_studio_recordings.parent_recording_id, " \
+                            "recording_studio_recordings.created_at ASC, " \
+                            "recording_studio_recordings.id ASC"
 
       def initialize(group_recordings, actor: nil)
         @group_recordings = Array(group_recordings)

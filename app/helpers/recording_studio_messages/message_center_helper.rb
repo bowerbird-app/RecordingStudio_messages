@@ -12,6 +12,7 @@ module RecordingStudioMessages
     THREAD_PARAM = :thread
     PICKER_MODAL_KEY = "recording_studio_messages.picker_modal"
     PICKER_ROOT_KEY = "recording_studio_messages.picker_root"
+    ROWS_KEY = "recording_studio_messages.message_center_rows"
 
     # actor: stays on the helper so existing calls keep working. The frame lists
     # centers for the signed-in person.
@@ -31,8 +32,11 @@ module RecordingStudioMessages
     end
 
     def message_center_rows(actor: nil, root: nil)
-      RecordingStudioMessages.message_centers(
-        actor: actor || message_center_actor,
+      actor ||= message_center_actor
+      cache = message_center_rows_cache
+      key = [message_center_actor_key(actor), message_center_root_key(root)]
+      cache[key] ||= RecordingStudioMessages.message_centers(
+        actor: actor,
         root: root,
         inbox_path: ->(mount) { message_center_routes.message_groups_path(mount_id: mount.id) },
         mine_path: -> { message_center_routes.my_messages_path }

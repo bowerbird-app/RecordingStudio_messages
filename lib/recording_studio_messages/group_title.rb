@@ -4,13 +4,18 @@ module RecordingStudioMessages
   # The name a person sees for a conversation.
   # A stored title wins. Then the message center's group_title rule. Then a name built for this viewer.
   class GroupTitle
-    def self.for(group, viewer:)
-      new(group, viewer).to_s
+    Snapshot = Data.define(
+      :granted_people, :first_sender, :parent, :parent_parent, :inherited, :receivers, :mount_owner
+    )
+
+    def self.for(group, viewer:, snapshot: nil)
+      new(group, viewer, snapshot:).to_s
     end
 
-    def initialize(group, viewer)
+    def initialize(group, viewer, snapshot: nil)
       @group = group
       @viewer = viewer
+      @snapshot = snapshot
     end
 
     def to_s
@@ -34,7 +39,7 @@ module RecordingStudioMessages
     end
 
     def center_entry
-      mount = @group&.parent_recording
+      mount = parent_recording
       return if mount.blank? || mount.recordable_type != MESSAGE_MOUNT_TYPE
 
       centers = RecordingStudioMessages.configuration.message_centers
@@ -42,12 +47,12 @@ module RecordingStudioMessages
     end
 
     def center_key(mount)
-      parent_type = mount.parent_recording&.recordable_type.to_s.presence
+      parent_type = parent_parent_recording&.recordable_type.to_s.presence
       [mount.recordable&.key.to_s, parent_type]
     end
 
     def computed
-      names = GroupTitlePeople.new(@group, @viewer).names
+      names = GroupTitlePeople.new(@group, @viewer, snapshot: @snapshot).names
       text = format_names(names)
       text.to_s.truncate(MessageGroup::TITLE_MAX)
     end
@@ -64,13 +69,26 @@ module RecordingStudioMessages
         Copy.t("group.title_more", a: list[0], b: list[1], count: list.length - 2)
       end
     end
+
+    def parent_recording
+      return @snapshot.parent if @snapshot
+
+      @group&.parent_recording
+    end
+
+    def parent_parent_recording
+      return @snapshot.parent_parent if @snapshot
+
+      parent_recording&.parent_recording
+    end
   end
 
   # People in the computed name, in the order the copy expects.
   class GroupTitlePeople
-    def initialize(group, viewer)
+    def initialize(group, viewer, snapshot: nil)
       @group = group
       @viewer = viewer
+      @snapshot = snapshot
     end
 
     def names
@@ -91,16 +109,29 @@ module RecordingStudioMessages
 
     def roster
       people = unique(granted_people)
-      return people unless MountAccess.inherited?(@group&.parent_recording)
+      return people unless inherited?
 
       people = unique(people + [first_sender])
       return people if people.size >= 2
 
-      unique(people + GroupTitleReceivers.new(@group, first_sender).people)
+      unique(people + receivers)
+    end
+
+    def inherited?
+      return @snapshot.inherited if @snapshot
+
+      MountAccess.inherited?(@group&.parent_recording)
+    end
+
+    def receivers
+      return Array(@snapshot.receivers) if @snapshot
+
+      GroupTitleReceivers.new(@group, first_sender).people
     end
 
     # Grant time, then id. The owner is written first and recipients follow pick order.
     def granted_people
+      return Array(@snapshot.granted_people) if @snapshot
       return [] unless defined?(RecordingStudioAccessible)
       return [] if @group.blank?
 
@@ -109,6 +140,7 @@ module RecordingStudioMessages
     end
 
     def first_sender
+      return @snapshot.first_sender if @snapshot
       return @first_sender if defined?(@first_sender)
 
       message = RecordingStudioMessages.message_recordings(@group).first
@@ -116,10 +148,25 @@ module RecordingStudioMessages
     end
 
     def sender_of(message)
+      event = created_event(message)
+      return if event.blank?
+      return event.association(:actor).target if event.association(:actor).loaded?
+
+      event.actor
+    end
+
+    def created_event(message)
       return if message.blank?
 
-      created = message.events.select { |event| event.action == "created" }
-      created.min_by { |event| [event.occurred_at || event.created_at, event.created_at] }&.actor
+      created = event_list(message).select { |event| event.action == "created" }
+      created.min_by { |event| [event.occurred_at || event.created_at, event.created_at] }
+    end
+
+    def event_list(message)
+      association = message.association(:events)
+      return association.target if association.loaded?
+
+      association.scope.to_a
     end
 
     def unique(people)
@@ -143,16 +190,18 @@ module RecordingStudioMessages
 
   # The receiving side of an inherited conversation when the grants are only the contact.
   class GroupTitleReceivers
-    def initialize(group, sender)
+    def initialize(group, sender, parent: nil, mount_owner: :unset)
       @group = group
       @sender = sender
+      @parent = parent
+      @mount_owner = mount_owner
     end
 
     def people
       resolved = resolver_people
       return resolved if resolved.any?
 
-      [mount_owner].compact
+      [owner].compact
     end
 
     private
@@ -161,7 +210,7 @@ module RecordingStudioMessages
       resolver = RecordingStudioMessages.configuration.public_contact_recipient_resolver
       return [] unless resolver.respond_to?(:call)
 
-      mount = @group.parent_recording
+      mount = parent_recording
       return [] if mount.blank?
 
       Array(call_resolver(resolver, mount)).compact
@@ -180,9 +229,14 @@ module RecordingStudioMessages
       parameters.any? { |kind, name| kind == :keyrest || (%i[key keyreq].include?(kind) && name == :tags) }
     end
 
-    def mount_owner
-      mount = @group.parent_recording
-      created_actor(mount) || created_actor(mount&.parent_recording)
+    def owner
+      return @mount_owner unless @mount_owner == :unset
+
+      created_actor(parent_recording) || created_actor(parent_recording&.parent_recording)
+    end
+
+    def parent_recording
+      @parent || @group.parent_recording
     end
 
     def created_actor(recording)

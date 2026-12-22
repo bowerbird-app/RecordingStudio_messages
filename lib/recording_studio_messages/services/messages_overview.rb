@@ -33,7 +33,7 @@ module RecordingStudioMessages
         text.presence || Copy.t("message_centers.title")
       end
 
-      private_class_method :loaded, :checked_limit, :checked_title
+      private_class_method :loaded, :checked_title
 
       def initialize(actor:, title:, entries:, unread_count:, limit:)
         @actor = actor
@@ -55,3 +55,7 @@ end
 require_relative "messages_overview/sources"
 require_relative "messages_overview/labels"
 require_relative "messages_overview/query"
+require_relative "messages_overview/cache_key_sql"
+require_relative "messages_overview/cache_key_grants"
+require_relative "messages_overview/cache_key_names"
+require_relative "messages_overview/cache_key"

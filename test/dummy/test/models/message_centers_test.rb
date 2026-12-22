@@ -182,6 +182,47 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
     assert_equal "/m/#{@mount.id}", row.href
   end
 
+  test "listing more mounts does not add one access check per mount" do
+    grant!(@root, @viewer)
+    2.times do |index|
+      extra = owned_root(Workspace.create!(name: "More #{index} #{SecureRandom.hex(3)}"))
+      extra.ensure_message_mount("support", actor: @owner)
+      grant!(extra, @viewer)
+    end
+    listed(actor: @viewer)
+    small = ancestor_query_count { listed(actor: @viewer) }
+
+    4.times do |index|
+      extra = owned_root(Workspace.create!(name: "Even more #{index} #{SecureRandom.hex(3)}"))
+      extra.ensure_message_mount("support", actor: @owner)
+      grant!(extra, @viewer)
+    end
+    large = ancestor_query_count { listed(actor: @viewer) }
+
+    assert_equal small + 4, large
+  end
+
+  test "unread counts stay a sql count as conversations grow" do
+    grant!(@root, @viewer)
+    grant!(@group, @viewer)
+    listed(actor: @viewer)
+    small_sql = unread_sql { listed(actor: @viewer) }
+    small_count = listed(actor: @viewer).find { |row| row.key == @mount.id.to_s }.unread_count
+
+    3.times do |index|
+      group = conversation(@mount, "More #{index}")
+      grant!(group, @viewer)
+    end
+    large_sql = unread_sql { listed(actor: @viewer) }
+    large_count = listed(actor: @viewer).find { |row| row.key == @mount.id.to_s }.unread_count
+
+    assert_equal 1, small_count
+    assert_equal 4, large_count
+    assert_equal small_sql.size, large_sql.size
+    assert large_sql.any? { |query| query.match?(/COUNT\(/i) }
+    refute large_sql.any? { |query| query.match?(/FROM ["']?recording_studio_message_groups["']?/i) && query.match?(/SELECT ["']?recording_studio_message_groups["']?\.\*/i) }
+  end
+
   test "root scope keeps my messages and drops other roots" do
     other = owned_root(Workspace.create!(name: "Other #{SecureRandom.hex(3)}"))
     other_mount = other.ensure_message_mount("support", actor: @owner)
@@ -199,6 +240,23 @@ class MessageCentersQueryTest < ActiveSupport::TestCase
   end
 
   private
+
+  def ancestor_query_count
+    unread_sql { yield }.count { |query| query.include?("WITH RECURSIVE ancestors") }
+  end
+
+  def unread_sql
+    sql = []
+    callback = lambda do |*_args, payload|
+      next if payload[:name].to_s.include?("SCHEMA") || payload[:name].to_s == "CACHE"
+
+      sql << payload[:sql].to_s
+    end
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    end
+    sql
+  end
 
   def center_query_names
     names = []

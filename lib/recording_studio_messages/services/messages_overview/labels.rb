@@ -32,8 +32,12 @@ module RecordingStudioMessages
         def center_label(recording)
           preload_recordable(recording)
           preload_recordable(recording.parent_recording)
-          entry = MessageCenterQuery.new(actor: @actor, root: nil).entry_for(recording)
+          entry = center_query.entry_for(recording)
           MessageCenterPresenter.new(inbox_path: nil).fields(recording, entry).fetch(:label)
+        end
+
+        def center_query
+          @center_query ||= MessageCenterQuery.new(actor: @actor, root: nil)
         end
 
         def preload_recordable(recording)

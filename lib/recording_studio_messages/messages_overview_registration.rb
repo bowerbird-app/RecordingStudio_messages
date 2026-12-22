@@ -2,6 +2,10 @@
 
 module RecordingStudioMessages
   module MessagesOverviewRegistration
+    def cache_key(context, config)
+      Services::MessagesOverview::CacheKey.for(context, config)
+    end
+
     def prepare(context, config)
       ::RecordingStudioDashboard::Preparation.content(
         Services::MessagesOverview.build(**options_from(context, config))

@@ -17,7 +17,14 @@ module RecordingStudioMessages
           return @groups if defined?(@groups)
 
           scope = ranked_scope
-          @groups = scope.nil? ? [] : scope.limit(@limit).preload(:recordable).to_a
+          @groups = if scope.nil?
+                      []
+                    else
+                      scope.limit(@limit).preload(
+                        :recordable,
+                        parent_recording: [:recordable, { parent_recording: :recordable }]
+                      ).to_a
+                    end
         end
 
         def unread_count
@@ -29,14 +36,14 @@ module RecordingStudioMessages
                       .count("DISTINCT recording_studio_recordings.id")
         end
 
-        private
-
         def ranked_scope
           return @ranked_scope if defined?(@ranked_scope)
 
           relations = allowed_relations
           @ranked_scope = relations.empty? ? nil : ordered_scope(relations)
         end
+
+        private
 
         def preview_order
           Arel.sql(InboxCard::MOUNT_PREVIEW_ORDER)

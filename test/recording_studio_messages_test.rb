@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioMessagesTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.58.8", ::RecordingStudioMessages::VERSION
+    assert_equal "0.58.9", ::RecordingStudioMessages::VERSION
   end
 
   def test_latest_message_helper_skips_thread_preloads
@@ -339,7 +339,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes list_groups, "minimum_role: :view"
     assert_includes list_groups, "RecordingStudioMessages::MESSAGE_GROUP_TYPE"
     assert_includes list_groups, "unread: false"
-    assert_includes list_groups, "unread_ids_among"
+    assert_includes list_groups, "unread_relation"
     refute_includes list_groups, "authorized?"
     refute_includes list_groups, "WITH RECURSIVE"
     assert_includes helper, "def messages_inbox_rows"

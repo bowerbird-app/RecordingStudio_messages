@@ -20,8 +20,10 @@ module RecordingStudioMessages
         new(...).call
       end
 
-      def self.unread_count(...)
-        unread_recordings(...).size
+      def self.unread_count(actor:, mount_recording:)
+        return 0 if actor.blank? || mount_recording.blank?
+
+        MessageCenterUnread.count_for(actor:, mount: mount_recording)
       end
 
       def self.unread_recordings(actor:, mount_recording:)
@@ -45,25 +47,33 @@ module RecordingStudioMessages
         [mine_row, *sorted_rows]
       end
 
+      def unread_count_for(actor:, mount_recording:)
+        self.class.unread_count(actor:, mount_recording:)
+      end
+
       private
 
       def counted
-        @counted ||= @query.visible.index_with { |mount| unread_for(mount) }
+        @counted ||= unread.counts_by_mount
       end
 
-      def unread_for(mount)
-        self.class.unread_recordings(actor: @actor, mount_recording: mount)
+      def unread
+        @unread ||= MessageCenterUnread.new(actor: @actor, mounts: visible_mounts)
+      end
+
+      def visible_mounts
+        @visible_mounts ||= @query.visible
       end
 
       def sorted_rows
-        counted.map { |mount, groups| mount_fields(mount, groups) }
+        counted.map { |mount, unread_count| mount_fields(mount, unread_count) }
                .sort_by { |fields| sort_key(fields) }
                .map { |fields| to_row(fields) }
       end
 
-      def mount_fields(mount, groups)
+      def mount_fields(mount, unread_count)
         entry = @query.entry_for(mount)
-        @presenter.fields(mount, entry).merge(unread_count: groups.size, position: entry&.position || 0)
+        @presenter.fields(mount, entry).merge(unread_count:, position: entry&.position || 0)
       end
 
       def mine_row
@@ -78,10 +88,7 @@ module RecordingStudioMessages
       end
 
       def mine_unread
-        skip = counted.values.flatten.to_set(&:id)
-        RecordingStudioMessages.my_group_recordings(actor: @actor, unread: true).count do |group|
-          skip.exclude?(group.id)
-        end
+        unread.mine_count
       end
 
       def sort_key(fields)
@@ -100,9 +107,10 @@ module RecordingStudioMessages
       end
 
       def visible
-        mounts = mount_scope.includes(:recordable, :parent_recording).select { |mount| show?(mount) }
+        mounts = mount_scope.includes(:recordable, :parent_recording).to_a
         preload_parent_recordables(mounts)
-        mounts
+        visible_ids = visible_parent_ids(mounts)
+        mounts.select { |mount| show?(mount, visible_ids) }
       end
 
       def entry_for(mount)
@@ -120,6 +128,20 @@ module RecordingStudioMessages
         ActiveRecord::Associations::Preloader.new(records: parents, associations: :recordable).call
       end
 
+      def visible_parent_ids(mounts)
+        parents = mounts.filter_map(&:parent_recording).uniq
+        return Set.new if parents.empty? || @actor.blank? || !defined?(RecordingStudioAccessible)
+
+        roles = RecordingStudioAccessible.roles_for(actor: @actor, recordings: parents)
+        parents.filter_map { |parent| parent.id if view_role?(roles[parent], parent) }.to_set
+      end
+
+      def view_role?(role, _parent)
+        return false if role.blank?
+
+        RecordingStudio::AccessRoles.satisfies?(role:, minimum_role: :view)
+      end
+
       def mount_scope
         scope = RecordingStudio::Recording.unscoped.kept.where(recordable_type: MESSAGE_MOUNT_TYPE)
         return scope if @root.blank?
@@ -133,20 +155,20 @@ module RecordingStudioMessages
         @root
       end
 
-      def show?(mount)
+      def show?(mount, visible_ids)
         return false if mount.recordable.blank?
 
         entry = entry_for(mount)
         return entry.access.call(@actor, mount) if entry&.access
 
-        parent_visible?(mount)
+        parent_visible?(mount, visible_ids)
       end
 
-      def parent_visible?(mount)
+      def parent_visible?(mount, visible_ids)
         parent = mount.parent_recording
-        return false if parent.blank? || !defined?(RecordingStudioAccessible)
+        return false if parent.blank?
 
-        RecordingStudioAccessible.authorized?(actor: @actor, recording: parent, role: :view)
+        visible_ids.include?(parent.id)
       end
 
       def registry
