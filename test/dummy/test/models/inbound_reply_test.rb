@@ -177,17 +177,19 @@ class InboundReplyTest < ActiveSupport::TestCase
   test "message_received offers email and push and keeps in-app as the default" do
     received = RecordingStudioNotifications.notification_types[:message_received]
     personal = RecordingStudioNotifications.notification_types[:message_received_personal]
-    staff = RecordingStudioNotifications.notification_types[:message_received_staff]
 
     assert_equal [:in_app], received.default_channels
     assert_equal %i[in_app email push], received.available_channels
+    assert_equal :messages, received.category
     assert_equal %i[in_app email], personal.default_channels
     assert_equal %i[in_app email push], personal.available_channels
-    assert_equal [:in_app], staff.default_channels
-    assert_equal %i[in_app email push], staff.available_channels
+    assert_equal :messages, personal.category
     assert RecordingStudioNotifications.replyable?(:message_received)
     assert RecordingStudioNotifications.replyable?(:message_received_personal)
-    assert RecordingStudioNotifications.replyable?(:message_received_staff)
+    message_types = RecordingStudioNotifications.notification_types.values.map(&:key).select do |key|
+      key.to_s.start_with?("message_received")
+    end
+    assert_equal %i[message_received message_received_personal], message_types.sort
   end
 
   test "a host that registers the type keeps its channels and the reply handler" do

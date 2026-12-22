@@ -17,12 +17,11 @@ module RecordingStudioMessages
         recipients.partition { |recipient| viewers.any? { |viewer| same?(viewer, recipient) } }
       end
 
-      def self.workspace(recipients:, root_recording:, ticket_root:, notification_type: nil, **notice)
+      def self.workspace(recipients:, root_recording:, notification_type: nil, **notice)
         return if recipients.empty? || root_recording.blank?
 
-        on_ticket = same_root?(root_recording, ticket_root)
         NoticeTitles.each(recipients, notice) do |batch, titled|
-          notify(workspace_fields(titled, batch, root_recording, on_ticket, notification_type))
+          notify(workspace_fields(titled, batch, root_recording, notification_type))
         end
       end
 
@@ -38,14 +37,13 @@ module RecordingStudioMessages
         left.instance_of?(right.class) && left.id.to_s == right.id.to_s
       end
 
-      def self.workspace_fields(notice, recipients, root_recording, on_ticket, notification_type)
-        preview = on_ticket ? truncated_preview(notice[:body], notice[:actor]) : nil
+      def self.workspace_fields(notice, recipients, root_recording, notification_type)
         notice.merge(
-          params: params_for(notice, preview),
+          params: params_for(notice, truncated_preview(notice[:body], notice[:actor])),
           recipients: recipients,
-          type: type_for(notification_type, on_ticket),
+          type: notification_type || RecordingStudioMessages::MESSAGE_RECEIVED_TYPE,
           root_recording: root_recording,
-          recording: on_ticket
+          recording: true
         )
       end
       private_class_method :workspace_fields
@@ -62,18 +60,8 @@ module RecordingStudioMessages
       end
       private_class_method :personal_fields
 
-      def self.type_for(notification_type, on_ticket)
-        return RecordingStudioMessages::MESSAGE_RECEIVED_STAFF_TYPE unless on_ticket
-
-        notification_type || RecordingStudioMessages::MESSAGE_RECEIVED_TYPE
-      end
-      private_class_method :type_for
-
       def self.params_for(notice, preview)
-        conversation = NoticeTitles.name(notice)
-        return { conversation: conversation } if preview.nil?
-
-        { conversation: conversation, body: preview }
+        { conversation: NoticeTitles.name(notice), body: preview }
       end
       private_class_method :params_for
 
@@ -115,11 +103,6 @@ module RecordingStudioMessages
         { message_group_id: group_recording.id, message_id: message_recording.id }
       end
       private_class_method :metadata
-
-      def self.same_root?(left, right)
-        left.present? && right.present? && left.instance_of?(right.class) && left.id.to_s == right.id.to_s
-      end
-      private_class_method :same_root?
 
       def self.truncated_preview(body, actor)
         ActorName.notice_line(body, actor).truncate(NOTICE_PREVIEW_LENGTH)
