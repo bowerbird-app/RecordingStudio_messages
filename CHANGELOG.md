@@ -13,7 +13,7 @@ Inbox rows, the combined messages card, and the message-center list do less repe
 
 ### Changed
 
-- `MessagesOverview.cache_key` versions the Dashboard fragment from the actor, widget options, listed mounts, the latest visible `last_message_at`, that actor's latest read time, and grant stamps. A blank actor still skips the fragment. Cached HTML does not store ActiveStorage signed URLs.
+- `MessagesOverview.cache_key` versions the Dashboard fragment from the actor, widget options, listed mounts, the latest visible `last_message_at`, every read cursor for that actor, grants on the mount ancestor chain, dependent-grant manager recordings, and the names the card shows. A blank actor still skips the fragment. Cached HTML does not store ActiveStorage signed URLs.
 - `InboxPage` batch-loads grants, first senders, parents, and mount owners, then computes each conversation title once. Inbox rows, the overview card, and the message-center list reuse that page.
 - `message_center_rows` is memoized per request for one actor and root. Mount visibility uses Accessible `roles_for`. Unread badges use a grouped SQL count. `unread_count(actor:, mount_recording:)` counts in SQL instead of loading unread groups. `ListGroups` applies the unread filter with the same unread predicate.
 

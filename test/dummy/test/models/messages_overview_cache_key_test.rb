@@ -29,7 +29,7 @@ class MessagesOverviewCacheKeyTest < ActiveSupport::TestCase
     second = cache_key(actor: @viewer, mounts: [@mount])
 
     assert_equal first, second
-    assert_includes first, "messages-overview-v1"
+    assert_includes first, "messages-overview-v2"
     assert_includes first, "User/#{@viewer.id}"
   end
 
@@ -58,6 +58,81 @@ class MessagesOverviewCacheKeyTest < ActiveSupport::TestCase
     RecordingStudioMessages.mark_read(group_recording: group, actor: @viewer)
 
     refute_equal before, cache_key(actor: @viewer, mounts: [@mount])
+  end
+
+  test "marking an older conversation read changes the key when a newer read exists" do
+    older = open_conversation(@mount, "Older desk", "First line.", actor: @viewer)
+    RecordingStudioMessages.mark_read(group_recording: older, actor: @viewer)
+    newer = open_conversation(@mount, "Newer desk", "Later line.", actor: @viewer)
+    RecordingStudioMessages.mark_read(group_recording: newer, actor: @viewer)
+    RecordingStudioMessages.send_message(
+      group_recording: older, body: "Older again.", actor: @owner, notify: false
+    )
+    before = cache_key(actor: @viewer, mounts: [@mount])
+
+    RecordingStudioMessages.mark_read(group_recording: older, actor: @viewer)
+
+    refute_equal before, cache_key(actor: @viewer, mounts: [@mount])
+  end
+
+  test "trashing a dependent grant manager changes the key" do
+    group = hidden_conversation(@mount, "Dependent desk", "Needs the manager grant.")
+    manager = RecordingStudioAccessible.access_recordings_for_actor(
+      recording: group, actor: @owner
+    ).first
+    result = RecordingStudioAccessible.grant_access(
+      recording: group, actor: @viewer, role: :view, manager_actor: @owner, depends_on: manager
+    )
+    raise result.error if result.failure?
+    before = cache_key(actor: @viewer, mounts: [@mount])
+
+    manager.update!(trashed_at: Time.current)
+
+    refute_equal before, cache_key(actor: @viewer, mounts: [@mount])
+  end
+
+  test "revoking the root grant changes the key" do
+    open_conversation(@mount, "Desk notes", "The quieter crop is in.", actor: @viewer)
+    before = cache_key(actor: @viewer, mounts: [@mount])
+
+    access_recording = RecordingStudioAccessible.access_recordings_for_actor(
+      recording: @root, actor: @viewer
+    ).first
+    result = RecordingStudioAccessible.revoke_access(
+      recording: @root, access_recording:, manager_actor: @owner
+    )
+    raise result.error if result.failure?
+
+    refute_equal before, cache_key(actor: @viewer, mounts: [@mount])
+  end
+
+  test "renaming a person changes the key" do
+    open_conversation(@mount, "Desk notes", "The quieter crop is in.", actor: @viewer)
+    before = cache_key(actor: @viewer, mounts: [@mount])
+
+    @viewer.update!(name: "Renamed viewer")
+
+    refute_equal before, cache_key(actor: @viewer, mounts: [@mount])
+  end
+
+  test "renaming a workspace changes the key" do
+    open_conversation(@mount, "Desk notes", "The quieter crop is in.", actor: @viewer)
+    before = cache_key(actor: @viewer, mounts: [@mount])
+
+    @root.revise(@root, actor: @owner) { |workspace| workspace.name = "Renamed workspace" }
+
+    refute_equal before, cache_key(actor: @viewer, mounts: [@mount])
+  end
+
+  test "renaming a mailbox changes the key" do
+    mailbox_mount = empty_inbox_mount
+    open_conversation(mailbox_mount, "Mailbox desk", "On the mailbox.", actor: @viewer)
+    before = cache_key(actor: @viewer, mounts: [mailbox_mount])
+
+    mailbox = mailbox_mount.parent_recording
+    @root.revise(mailbox, actor: @owner) { |record| record.name = "Renamed mailbox" }
+
+    refute_equal before, cache_key(actor: @viewer, mounts: [mailbox_mount])
   end
 
   test "a new grant changes the key" do

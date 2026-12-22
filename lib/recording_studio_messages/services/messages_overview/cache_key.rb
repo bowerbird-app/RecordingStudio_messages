@@ -7,12 +7,14 @@ module RecordingStudioMessages
     class MessagesOverview
       # Dashboard fragment version for the combined messages card.
       # Dashboard already stores the actor and the root beside this value.
-      # The stamp still names the actor, the latest visible last_message_at,
-      # that actor's latest read time, grant changes, and mount visibility.
+      # The stamp still names the actor, each read cursor, grant changes,
+      # ancestor grants, manager recordings, and the names the card shows.
       class CacheKey
         include Sql
+        include Grants
+        include Names
 
-        FRAGMENT = "messages-overview-v1"
+        FRAGMENT = "messages-overview-v2"
         ACCESS_TYPE = "RecordingStudio::Access"
 
         def self.for(context, config)
@@ -35,7 +37,7 @@ module RecordingStudioMessages
         def cache_tokens
           [
             FRAGMENT, actor_token, mine_token, limit_token, title_token,
-            mount_token, locale_token, visible_stamp, read_stamp, grant_stamp
+            mount_token, locale_token, visible_stamp, read_stamp, grant_stamp, name_stamp
           ]
         end
 
@@ -93,27 +95,13 @@ module RecordingStudioMessages
         end
 
         def read_stamp
-          stamp_row(read_row, "count", "latest_read_at", "latest_read_updated_at")
+          rows = connection.select_all(read_sql).to_a
+          pairs = rows.map { |row| read_pair(row) }
+          "#{pairs.size}/#{digest_token(pairs)}"
         end
 
-        def read_row
-          connection.select_one(read_sql) || {}
-        end
-
-        def grant_stamp
-          [actor_grant_sql, visible_group_grant_sql, mount_grant_sql].map { |sql| grant_row(sql) }.join("/")
-        end
-
-        def grant_row(sql)
-          row = connection.select_one(sql) || {}
-          "#{row['count'].to_i}/#{time_token(row['latest_grant_at'])}"
-        end
-
-        def mount_and_parent_ids
-          mounts.flat_map do |mount|
-            recording = mount.recording
-            [recording.id, recording.parent_recording_id, recording.root_recording_id]
-          end.compact.uniq
+        def read_pair(row)
+          "#{row['message_group_recording_id']}:#{time_token(row['last_read_at'])}"
         end
 
         def stamp_row(row, count_key, *time_keys)
@@ -125,6 +113,10 @@ module RecordingStudioMessages
           RecordingStudioAccessible::ActorType.for(actor)
         end
 
+        def digest_token(parts)
+          Digest::SHA256.hexdigest(Array(parts).join("\n"))[0, 16]
+        end
+
         def time_token(time)
           return "none" if time.blank?
 
@@ -134,6 +126,10 @@ module RecordingStudioMessages
 
         def quoted(value)
           connection.quote(value)
+        end
+
+        def quoted_ids(ids)
+          ids.map { |id| quoted(id) }.join(", ")
         end
 
         def connection

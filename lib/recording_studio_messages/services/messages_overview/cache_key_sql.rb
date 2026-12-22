@@ -33,10 +33,66 @@ module RecordingStudioMessages
             recording = mount.recording
             [
               recording.id,
-              time_token(recording.updated_at),
-              recording.kept? ? "kept" : "trashed",
+              *mount_times(recording),
+              recording.kept? ? "kept" : "gone",
               Digest::SHA256.hexdigest(mount.label.to_s)[0, 8]
             ].join(":")
+          end
+
+          def mount_times(recording)
+            parent = parent_row(recording.parent_recording_id)
+            grandparent = parent_row(parent["parent_recording_id"])
+            [
+              time_token(recording.updated_at),
+              time_token(parent["updated_at"]),
+              time_token(grandparent["updated_at"])
+            ]
+          end
+
+          def parent_row(recording_id)
+            return {} if recording_id.blank?
+
+            parent_rows[recording_id.to_s] || {}
+          end
+
+          def parent_rows
+            @parent_rows ||= load_parent_rows
+          end
+
+          def load_parent_rows
+            ids = mount_parent_ids
+            return {} if ids.empty?
+
+            connection.select_all(parent_rows_sql(ids)).to_a.index_by { |row| row["id"].to_s }
+          end
+
+          def mount_parent_ids
+            parents = mounts.filter_map { |mount| mount.recording.parent_recording_id }
+            grandparents = parent_ids_for(parents)
+            (parents + grandparents).uniq
+          end
+
+          def parent_ids_for(ids)
+            return [] if ids.empty?
+
+            connection.select_values(parent_ids_sql(ids))
+          end
+
+          def parent_rows_sql(ids)
+            <<~SQL.squish
+              SELECT id, parent_recording_id, updated_at
+              FROM recording_studio_recordings
+              WHERE id IN (#{quoted_ids(ids)})
+            SQL
+          end
+
+          def parent_ids_sql(ids)
+            <<~SQL.squish
+              SELECT parent_recording_id
+              FROM recording_studio_recordings
+              WHERE id IN (#{quoted_ids(ids)})
+                AND parent_recording_id IS NOT NULL
+            SQL
           end
 
           def visible_sql(scope)
@@ -61,68 +117,12 @@ module RecordingStudioMessages
 
           def read_sql
             <<~SQL.squish
-              SELECT COUNT(*) AS count,
-                     MAX(last_read_at) AS latest_read_at,
-                     MAX(updated_at) AS latest_read_updated_at
+              SELECT message_group_recording_id, last_read_at
               FROM recording_studio_message_reads
               WHERE actor_type = #{quoted(actor_type)}
                 AND actor_id = #{quoted(actor.id)}
+              ORDER BY message_group_recording_id
             SQL
-          end
-
-          def actor_grant_sql
-            grant_count_sql(actor_grant_where)
-          end
-
-          def actor_grant_where
-            <<~SQL.squish
-              INNER JOIN recording_studio_accesses
-                ON recording_studio_accesses.id = access_recordings.recordable_id
-              WHERE access_recordings.recordable_type = #{quoted(ACCESS_TYPE)}
-                AND #{RecordingStudio.kept_sql('access_recordings')}
-                AND recording_studio_accesses.actor_type = #{quoted(actor_type)}
-                AND recording_studio_accesses.actor_id = #{quoted(actor.id)}
-            SQL
-          end
-
-          def visible_group_grant_sql
-            scope = query.ranked_scope
-            return empty_grant_sql if scope.nil?
-
-            parent_grant_sql("access_recordings.parent_recording_id IN (#{ranked_ids_sql(scope)})")
-          end
-
-          def mount_grant_sql
-            ids = mount_and_parent_ids
-            return empty_grant_sql if ids.empty?
-
-            quoted_ids = ids.map { |id| quoted(id) }.join(", ")
-            parent_grant_sql("access_recordings.parent_recording_id IN (#{quoted_ids})")
-          end
-
-          def parent_grant_sql(parent_sql)
-            grant_count_sql(parent_grant_where(parent_sql))
-          end
-
-          def grant_count_sql(where_sql)
-            <<~SQL.squish
-              SELECT COUNT(*) AS count,
-                     MAX(access_recordings.updated_at) AS latest_grant_at
-              FROM recording_studio_recordings access_recordings
-              #{where_sql}
-            SQL
-          end
-
-          def parent_grant_where(parent_sql)
-            <<~SQL.squish
-              WHERE access_recordings.recordable_type = #{quoted(ACCESS_TYPE)}
-                AND #{RecordingStudio.kept_sql('access_recordings')}
-                AND #{parent_sql}
-            SQL
-          end
-
-          def empty_grant_sql
-            "SELECT 0 AS count, NULL AS latest_grant_at"
           end
 
           def ranked_ids_sql(scope)
