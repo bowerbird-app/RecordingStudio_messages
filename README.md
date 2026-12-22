@@ -193,15 +193,15 @@ The dummy staff message center proves the + item, a lazy picker with **Find a pa
 Messages `0.57.3` lists `:push` on the message notice types so people can turn on Push in Notification preferences.
 
 1. Install Messages `0.57.3`. There is no Messages migration.
-2. `:message_received`, `:message_received_personal`, and `:message_received_staff` include `:push` in `available_channels`. Defaults stay the same, so Push is off until someone opts in.
+2. `:message_received` and `:message_received_personal` include `:push` in `available_channels`. Defaults stay the same, so Push is off until someone opts in.
 3. There is no new ENV. No host call change.
 
 ### Upgrading to 0.57.1
 
-Messages `0.57.1` keeps a workspace member's new-message notice on the conversation root when `admin_notification_root` is set.
+Messages `0.57.1` keeps a workspace member's new-message notice on the conversation root.
 
 1. Install Messages `0.57.1`. There is no Messages migration.
-2. `:message_received_staff` is filed on the admin root only for recipients who cannot `:view` the conversation root. Workspace members and workspace admins keep the workspace bell.
+2. Workspace members and workspace admins keep the workspace bell.
 3. There is no new ENV. No host call change.
 
 ### Upgrading to 0.57.0
@@ -502,10 +502,10 @@ Messages `0.47.0` registers notice copy on the notification type. Notifications 
 
 1. Drain queued notify and fan-out jobs before you deploy. A queued job that still sends `title_key:` raises.
 2. Install Messages `0.47.0` and Notifications `0.25.0` together. If the host loads Users, install Users `0.47.0` in the same deploy. Users `0.47.0` needs Notifications `0.25.0` for lockout notices. Set `config.mail_from` or the host mailer default. Move the host `rack` pin to `3.2.9` or newer. There is no Messages migration and no data migration.
-3. In every translated locale, add `notices.title`, `notices.staff_body`, and `notifications.message_received.trigger`, `notifications.message_received_personal.trigger`, and `notifications.message_received_staff.*`. Delete `notices.personal_title`, `notices.personal_title_named`, `notices.workspace_title`, and `notices.workspace_title_named`. The title is now the fixed sentence "New message".
+3. In every translated locale, add `notices.title`, `notifications.message_received.trigger`, and `notifications.message_received_personal.trigger`. Delete `notices.personal_title`, `notices.personal_title_named`, `notices.workspace_title`, and `notices.workspace_title_named`. The title is now the fixed sentence "New message".
 4. A host that registers `:message_received` itself must pass `title_key:`, `body_key:`, `trigger_key:`, `params:`, and `sample_params:`.
 
-`send_message` and `create_group` take an optional `notification_type:`. Register that type with Notifications first. Declare `params: [:conversation, :body]` and a covering `sample_params`. Messages notifies with those params and does not pass `title_key:` or `body_key:`. Omit the argument and each audience keeps the Messages type. A type filed on `admin_notification_root` stays `:message_received_staff` and still omits the line. Use `scope: :optional_root` when the same type must cover people who can open the workspace and people who only have the conversation. A `:global` type drops the workspace root for both. A `:root` type raises for people who are not filed on the conversation root.
+`send_message` and `create_group` take an optional `notification_type:`. Register that type with Notifications first. Declare `params: [:conversation, :body]` and a covering `sample_params`. Messages notifies with those params and does not pass `title_key:` or `body_key:`. Omit the argument and each audience keeps the Messages type. Use `scope: :optional_root` when the same type must cover people who can open the workspace and people who only have the conversation. A `:global` type drops the workspace root for both. A `:root` type raises for people who are not filed on the conversation root.
 
 ### Upgrading to 0.46.0
 
@@ -1390,23 +1390,11 @@ Pass `recipients:` and `body:` to start a conversation with people. The actor ne
 
 Sending checks Accessible `:edit` on the conversation, writes a Message, stores files through Attachable, stamps `last_message_at`, upserts the sender's read cursor, and notifies the other people in the conversation. On a `:members` mount that is every other direct grant. On an `:inherited` mount that is everyone with effective access of at least `:view`, including access inherited from the mount or root. The sender is left out. Inherited people still get no grant. Pass `recipients:` on `send_message` to name the people who should be notified. That list is intersected with Accessible `:view` on the conversation. `nil` (omitted) uses the mount `recipients:` resolver when one is configured, otherwise the default set. `[]` notifies nobody and does not enqueue the job. After the send commits, `NotifyGrantedActorsJob` runs that fan-out. The request does not wait on notices. A rolled-back send does not enqueue. The job re-checks `:view` before filing. Enqueue failures are logged and do not fail the send. The composer posts to `MessagesController#create`, which calls this same `send_message` path.
 
-When Notifications can accept a reply from someone who can view the conversation and not the workspace (`NotificationAuthorization.visible_for_reply?`), one batched Accessible check splits those recipients. That check runs first. People who can `:view` the workspace root get `:message_received` on that root, including people who can also open `admin_notification_root`. The URL is the one the sender passed, so it should open the workspace panel. Everyone else gets `:message_received_personal`, unless they are filed on `admin_notification_root`. That personal notice has no root, so it shows in their inbox everywhere. Its link is `my_message_path` for that conversation. If that method is missing, people who can `:view` the workspace root still get `:message_received` there. People who cannot, and who can `:view` `admin_notification_root`, get the staff notice on that root. Everyone else still gets `:message_received` on the workspace root. This gem requires Notifications `0.25.0`, which has the method. Title and body come from the registered type. Both audience types use `notices.title` ("New message") and `notices.body`. The `body` param is the sender's first name, a colon, and the line, truncated to 120 characters. A sender with no name keeps the line alone. Params stay `conversation` and `body`.
+When Notifications can accept a reply from someone who can view the conversation and not the workspace (`NotificationAuthorization.visible_for_reply?`), one batched Accessible check splits those recipients. People who can `:view` the workspace root get `:message_received` on that root. The URL is the one the sender passed, so it should open the workspace panel. Everyone else gets `:message_received_personal`. That personal notice has no root, so it shows in their inbox everywhere. Its link is `my_message_path` for that conversation. If that method is missing, every remaining recipient gets `:message_received` on the workspace root. This gem requires Notifications `0.25.0`, which has the method. Title and body come from the registered type. Both audience types use `notices.title` ("New message") and `notices.body`. The `body` param is the sender's first name, a colon, and the line, truncated to 120 characters. A sender with no name keeps the line alone. Params stay `conversation` and `body`. Both types register `category: :messages`. Notification preferences group them under Messages. Notifications looks up `categories.messages` and falls back to the titleized symbol when that key is missing.
 
 A reply to either notice is another message. When Notifications provides `register_reply_handler`, Messages registers the same handler for both types. It reads `metadata["message_group_id"]` (a string key), requires the conversation to still be kept, and calls `send_message` as the recipient. `send_message` checks `:edit` again. Files on the reply are `ActiveStorage::Blob` records. A missing or trashed conversation is `rejected(:group_missing)`. A recipient without `:edit` is `rejected(:not_authorized)`. A blank body with no files is `rejected(:empty)`. The reply's own notices use `message_group_path` for that conversation, which does not need a request. Fan-out then points a guest's copy at My Messages. Each notice stores `thread_key` as the conversation id when Notifications accepts it. A workspace notice filed on the conversation root also stores that conversation as `recording` when Notifications accepts `recording:`. The personal notice passes the same conversation. Notifications stores a global notice without a root, and the guest can still reply because they can view the conversation. `:message_received` keeps email available and in-app as the default. A host that registers that type first keeps its channel list. The personal type always offers in-app and email, and includes email in the default only when an email channel is registered. Messages does not read mail.
 
-`:message_received` stays root-scoped. By default a member's copy is filed under the conversation's root, so they see it when that workspace is selected. Staff who should see the same notice in the Admin inbox need a host opt-in:
-
-```ruby
-RecordingStudioMessages.configure do |config|
-  config.admin_notification_root = -> {
-    RecordingStudioMessages::Api::Access.admin_root_recording
-  }
-end
-```
-
-Set `admin_notification_root` to an Admin root `Recording`, or a callable that returns one. Workspace membership is checked first, with one batched `:view` lookup on the conversation root. Anyone who can `:view` that root keeps `:message_received` on it, so a site admin who belongs to the workspace still sees the notice on the workspace bell. Recipients who cannot `:view` the conversation root, and who have Accessible `:view` on the admin recording (the same staff check as operations metrics), get `:message_received_staff` filed there when that root is not the conversation root. Everyone else gets the personal notice. Tickets, mounts, and groups do not move. Leave it `nil` to keep filing on the conversation root. This gem does not add an Admin dependency. Hosts that already resolve an Admin root pass that recording in.
-
-Notifications requires `root_recording` to match the attached `recording` when both are set. Staff copies that file under another root omit `recording` and the line. They keep the URL plus `message_group_id` and `message_id` in metadata. The title is `notices.title`. The body is the conversation name under `notices.staff_body`. That is a separate registered type because the line must not be stored on a notice filed outside the conversation root. `send_message(..., notification_type:)` does not replace it.
+`:message_received` stays root-scoped. A member's copy is filed under the conversation's root, so they see it when that workspace is selected. People who can open the conversation and cannot view that root get `:message_received_personal`.
 
 ```ruby
 RecordingStudioMessages.send_message(
@@ -1801,7 +1789,7 @@ t("recording_studio.messages.notices.body", body: text)
 
 Hosts own other languages. Copy `recording_studio.messages.*` into `config/locales/<locale>.yml` and list that locale in `config.i18n.available_locales`. Do not add `RecordingStudio_Internationalization` as a dependency of this gem — it is optional on the host (the dummy uses it to switch English/French).
 
-`inbox_card.unread`, `panel.seen_by`, and `errors.unknown_recipient` have `one` and `other`. Seen-by and unknown recipients join names with `to_sentence`, which reads `support.array` connectors for the current locale. Rails supplies the English connectors. A host locale supplies its own. Notification preference labels (`notifications.message_received`, `notifications.message_received_personal`, and `notifications.message_received_staff`) and the notice title (`notices.title`) use the same files. Each type also has a `trigger` sentence.
+`inbox_card.unread`, `panel.seen_by`, and `errors.unknown_recipient` have `one` and `other`. Seen-by and unknown recipients join names with `to_sentence`, which reads `support.array` connectors for the current locale. Rails supplies the English connectors. A host locale supplies its own. Notification preference labels (`notifications.message_received` and `notifications.message_received_personal`) and the notice title (`notices.title`) use the same files. Each type also has a `trigger` sentence. Both types use `category: :messages`.
 
 `config.message_center_*` strings are locale-insensitive. A value set there replaces the YAML for every language. Leave those settings unset and translate `recording_studio.messages.message_centers.*` in YAML.
 

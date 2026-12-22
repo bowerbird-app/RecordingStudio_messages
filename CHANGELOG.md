@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Message notices now group under Messages. Staff filing on an Admin root is gone.
+
+### Changed
+
+- `:message_received` and `:message_received_personal` register with `category: :messages`. Notifications looks up `categories.messages` and falls back to the titleized symbol, so the preferences group reads Messages.
+
+### Removed
+
+- `:message_received_staff` is no longer registered. Recipients who cannot `:view` the conversation root get `:message_received_personal`, or `:message_received` on that root when personal notices are unavailable.
+- `config.admin_notification_root` and `resolved_admin_notification_root` are gone. Fan-out no longer files a copy on an Admin root.
+
+### Upgrade notes
+
+This is a breaking change. Remove any host assignment of `config.admin_notification_root`. Stop registering or listening for `:message_received_staff`. Drop `notices.staff_body` and `notifications.message_received_staff` from host locales. There is no Messages migration. No new ENV.
+
 ## [0.58.9] - 2026-12-22
 
 Inbox rows, the combined messages card, and the message-center list do less repeated work.

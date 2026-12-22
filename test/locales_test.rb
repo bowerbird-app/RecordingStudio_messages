@@ -73,7 +73,6 @@ class LocalesTest < Minitest::Test
                    Copy.t("errors.unknown_recipient", count: 2, names: "Ada and Casey")
       assert_equal "New message", Copy.t("notices.title")
       assert_equal "Hello there", Copy.t("notices.body", body: "Hello there")
-      assert_equal "Root filing", Copy.t("notices.staff_body", conversation: "Root filing")
       assert_equal "Message received", Copy.t("notifications.message_received.label")
       assert_equal "A new message arrived in a conversation you can see.",
                    Copy.t("notifications.message_received.description")
@@ -82,7 +81,6 @@ class LocalesTest < Minitest::Test
       assert_equal "Your messages", Copy.t("notifications.message_received_personal.label")
       assert_equal "A new message in a conversation you're in.",
                    Copy.t("notifications.message_received_personal.description")
-      assert_equal "Team inbox", Copy.t("notifications.message_received_staff.label")
     end
   end
 
@@ -170,28 +168,29 @@ class LocalesTest < Minitest::Test
   def test_notification_types_resolve_in_english
     received = RecordingStudioMessages.message_received_type_options
     personal = RecordingStudioMessages.personal_type_options
-    staff = RecordingStudioMessages.staff_type_options
     assert_equal %i[in_app email push], received[:available_channels]
     assert_equal [:in_app], received[:default_channels]
     assert_equal %i[in_app email push], personal[:available_channels]
     assert_equal RecordingStudioMessages.personal_default_channels, personal[:default_channels]
-    assert_equal %i[in_app email push], staff[:available_channels]
-    assert_equal [:in_app], staff[:default_channels]
+    assert_equal :messages, received[:category]
+    assert_equal :messages, personal[:category]
     assert_equal "recording_studio.messages.notices.title", received[:title_key]
     assert_equal "recording_studio.messages.notices.body", received[:body_key]
     assert_equal %i[conversation body], received[:params]
     assert_equal "recording_studio.messages.notices.title", personal[:title_key]
-    assert_equal "recording_studio.messages.notices.staff_body", staff[:body_key]
-    assert_equal %i[conversation], staff[:params]
     refute received.key?(:label)
     refute personal.key?(:description)
 
     RecordingStudioMessages.register_message_received_type!
-    RecordingStudioMessages.register_message_received_staff_type!
     RecordingStudioMessages.register_message_received_personal_type!
 
+    assert_equal :messages, RecordingStudioNotifications.notification_types[:message_received].category
+    assert_equal :messages, RecordingStudioNotifications.notification_types[:message_received_personal].category
+    assert_equal "Messages", :messages.to_s.titleize
+    refute I18n.exists?("recording_studio.notifications.categories.messages")
+
     assert_notification_types_valid(
-      types: %i[message_received message_received_personal message_received_staff],
+      types: %i[message_received message_received_personal],
       locales: [:en]
     )
   end

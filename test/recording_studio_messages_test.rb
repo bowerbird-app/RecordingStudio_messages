@@ -735,7 +735,7 @@ class RecordingStudioMessagesTest < Minitest::Test
     assert_includes readme, "https://flatpack.bowerbird.io/"
     assert_includes readme, "ensure_message_mount"
     assert_includes readme, "notify_each"
-    assert_includes readme, "admin_notification_root"
+    assert_includes readme, "message_received_personal"
     assert_includes readme, "two mounts"
     assert_includes readme, "Do not add a Notifications → Messages dependency"
     assert_includes readme, "docs/cursor-skills.md"

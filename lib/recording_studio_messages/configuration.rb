@@ -13,7 +13,6 @@ module RecordingStudioMessages
     DEFAULT_PUBLIC_CONTACT_IP_RATE_WINDOW = 1.hour
 
     attr_accessor :api_key, :enable_feature_x, :timeout,
-                  :admin_notification_root,
                   :public_contact_recipient_resolver, :public_contact_sent_icon,
                   :public_contact_sign_in_after_verification,
                   :public_contact_success_redirect_url, :public_contact_success_redirect_label,
@@ -48,14 +47,6 @@ module RecordingStudioMessages
       }
     end
 
-    def resolved_admin_notification_root
-      value = admin_notification_root
-      value = value.call if value.respond_to?(:call)
-      return value if defined?(RecordingStudio::Recording) && value.instance_of?(RecordingStudio::Recording)
-
-      nil
-    end
-
     def merge!(hash)
       return unless hash.respond_to?(:each)
 
@@ -84,7 +75,7 @@ module RecordingStudioMessages
       @api_key = ENV.fetch("RECORDING_STUDIO_MESSAGES_API_KEY", nil)
       @enable_feature_x = false
       @timeout = 5
-      @admin_notification_root = @layout = nil
+      @layout = nil
       @public_contact_recipient_resolver = nil
       @public_contact_sent_icon = "rocket-launch"
       # Deprecated no-op. A verified public contact code always signs the visitor in.

@@ -109,7 +109,6 @@ fr:
       notices:
         title: Nouveau message
         body: "%{body}"
-        staff_body: "%{conversation}"
       notifications:
         message_received:
           label: Message reçu
@@ -119,10 +118,6 @@ fr:
           label: Vos messages
           description: Un nouveau message dans une conversation où vous êtes.
           trigger: Envoyé quand quelqu’un envoie un message dans une conversation où vous êtes.
-        message_received_staff:
-          label: Boîte d’équipe
-          description: Un nouveau message pour l’équipe. La ligne reste dans la conversation.
-          trigger: Envoyé quand un message arrive pour la boîte d’équipe. La ligne reste dans la conversation.
       flashes:
         sent: Envoyé.
         cannot_open: Vous ne pouvez pas ouvrir cette conversation

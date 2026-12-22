@@ -72,7 +72,6 @@ module RecordingStudioMessages
   MESSAGE_TYPE = "RecordingStudioMessages::Message"
   MESSAGE_RECEIVED_TYPE = :message_received
   MESSAGE_RECEIVED_PERSONAL_TYPE = :message_received_personal
-  MESSAGE_RECEIVED_STAFF_TYPE = :message_received_staff
   NOTICE_PARAMS = %i[conversation body].freeze
   NOTICE_SAMPLE = { conversation: "Brand notes", body: "The proof is ready." }.freeze
 
@@ -253,7 +252,6 @@ module RecordingStudioMessages
     def register_integration!
       register_messages_capability!
       register_message_received_type!
-      register_message_received_staff_type!
       register_message_received_personal_type!
       register_message_received_reply_handler!
       MembershipLock.install_authorizer_wrap!
@@ -324,13 +322,6 @@ module RecordingStudioMessages
       )
     end
 
-    def register_message_received_staff_type!
-      RecordingStudioNotifications.register_notification_type(
-        MESSAGE_RECEIVED_STAFF_TYPE,
-        **staff_type_options
-      )
-    end
-
     def register_message_received_personal_type!
       return unless personal_notices_supported?
 
@@ -341,7 +332,6 @@ module RecordingStudioMessages
     end
 
     def register_message_received_reply_handler!
-      register_message_received_staff_type!
       register_message_received_personal_type!
       return unless RecordingStudioNotifications.respond_to?(:register_reply_handler)
 
@@ -349,7 +339,6 @@ module RecordingStudioMessages
         Services::InboundReply.call(notification:, recipient:, body:, attachments:)
       }
       RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_TYPE, &handler)
-      RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_STAFF_TYPE, &handler)
       return unless personal_notices_supported?
 
       RecordingStudioNotifications.register_reply_handler(MESSAGE_RECEIVED_PERSONAL_TYPE, &handler)
@@ -415,16 +404,6 @@ module RecordingStudioMessages
       )
     end
 
-    def staff_type_options
-      catalog("message_received_staff").merge(
-        body_key: "#{Copy::PREFIX}.notices.staff_body",
-        params: %i[conversation],
-        sample_params: { conversation: "Brand notes" },
-        default_channels: [:in_app],
-        scope: :root
-      )
-    end
-
     def audience_type_options(name)
       catalog(name).merge(
         body_key: "#{Copy::PREFIX}.notices.body",
@@ -440,7 +419,7 @@ module RecordingStudioMessages
         title_key: "#{Copy::PREFIX}.notices.title",
         trigger_key: "#{Copy::PREFIX}.notifications.#{name}.trigger",
         icon: :chat_bubble_left,
-        category: :general,
+        category: :messages,
         available_channels: %i[in_app email push]
       }
     end
