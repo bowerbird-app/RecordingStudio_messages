@@ -3,7 +3,7 @@
 module RecordingStudioMessages
   module Services
     class MessageCenters
-      Entry = Data.define(:label, :hint, :icon, :href, :position, :access, :group_title)
+      Entry = Data.define(:label, :hint, :icon, :href, :position, :access, :group_title, :notification_type)
       Row = Data.define(:key, :label, :hint, :icon, :href, :unread_count)
       MINE_KEY = "my_messages"
       DEFAULT_ICON = "inbox"
@@ -12,8 +12,18 @@ module RecordingStudioMessages
         Entry.new(
           label: attrs[:label], hint: attrs[:hint], icon: attrs[:icon],
           href: attrs[:href], position: attrs[:position].to_i, access: attrs[:access],
-          group_title: attrs[:group_title]
+          group_title: attrs[:group_title],
+          notification_type: attrs[:notification_type].presence&.to_sym
         )
+      end
+
+      def self.entry_for(mount)
+        return if mount.blank? || mount.recordable.blank?
+
+        key = mount.recordable.key.to_s
+        parent_type = mount.parent_recording&.recordable_type.to_s.presence
+        registry = RecordingStudioMessages.configuration.message_centers
+        registry[[key, parent_type]] || registry[[key, nil]]
       end
 
       def self.call(...)
@@ -114,9 +124,7 @@ module RecordingStudioMessages
       end
 
       def entry_for(mount)
-        key = mount.recordable.key.to_s
-        parent_type = mount.parent_recording&.recordable_type.to_s.presence
-        registry[[key, parent_type]] || registry[[key, nil]]
+        MessageCenters.entry_for(mount)
       end
 
       private
@@ -169,10 +177,6 @@ module RecordingStudioMessages
         return false if parent.blank?
 
         visible_ids.include?(parent.id)
-      end
-
-      def registry
-        RecordingStudioMessages.configuration.message_centers
       end
     end
 

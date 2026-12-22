@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `notification_type:` on `RecordingStudioMessages.register_message_center`. People who can view the conversation root get that type, unless `send_message` or `create_group` pass their own `notification_type:`. People who cannot view that root still get `:message_received_personal`. Register the custom type with Notifications under `category: :messages` and `params: %i[conversation body]`. Messages registers the inbound reply handler for that type. Hosts may register the message center and the notification type in either order.
+
 ## [0.59.0] - 2026-12-22
 
 Message notices now group under Messages. Staff filing on an Admin root is gone.

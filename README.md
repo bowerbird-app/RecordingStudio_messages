@@ -27,11 +27,23 @@ The picker lists message centers that already exist and that the current person 
 
 My Messages is the first row when someone is signed in. It links to `my_messages_path`. Its unread count skips conversations already counted on the centers in the list. An empty list uses Flatpack Empty State: "No messages", or "No unread messages right now" when the unread-only filter is on. One sentence under the title explains that conversations appear when you contact a site, when someone contacts you, or when someone starts a conversation with you.
 
-Register a mount key when you want a name, icon, hint, link, order, access check, or a group title rule. `parent_type:` is optional. A more specific parent type wins over a key-only entry. A hint or link can be a string or a proc. The hint proc receives the parent recording. The link proc receives the mount recording. An access proc receives the actor and the mount recording. `group_title:` is a proc that receives the group recording and the viewer. See Group names.
+Register a mount key when you want a name, icon, hint, link, order, access check, a group title rule, or a notification type. `parent_type:` is optional. A more specific parent type wins over a key-only entry. A hint or link can be a string or a proc. The hint proc receives the parent recording. The link proc receives the mount recording. An access proc receives the actor and the mount recording. `group_title:` is a proc that receives the group recording and the viewer. See Group names. `notification_type:` is the preference type for people who can open the conversation root. Register that type with Notifications under `category: :messages` and `params: %i[conversation body]`. Hosts may register the message center and the notification type in either initializer order. Messages checks the type when a line is sent. Omit `notification_type:` and those people keep `:message_received`. People who cannot view the conversation root still get `:message_received_personal`, unless a call passes its own `notification_type:`.
 
 An unregistered mount still appears. The label is the parent name or title, or "Messages". The icon is `inbox`. The link is the gem inbox for that mount.
 
 ```ruby
+RecordingStudioNotifications.register_notification_type(
+  :support_message,
+  label_key: "host.messages.support_message.label",
+  title_key: "host.messages.support_message.title",
+  body_key: "host.messages.support_message.body",
+  trigger_key: "host.messages.support_message.trigger",
+  category: :messages,
+  params: %i[conversation body],
+  sample_params: { conversation: "Brand notes", body: "The proof is ready." },
+  scope: :root
+)
+
 RecordingStudioMessages.register_message_center(
   :support,
   parent_type: "Workspace",
@@ -39,7 +51,8 @@ RecordingStudioMessages.register_message_center(
   hint: ->(parent) { parent.recordable.name },
   icon: "lifebuoy",
   href: ->(mount) { staff_message_center_path(mount_id: mount.id) },
-  position: 20
+  position: 20,
+  notification_type: :support_message
 )
 
 <%= message_center_picker %>
@@ -505,7 +518,7 @@ Messages `0.47.0` registers notice copy on the notification type. Notifications 
 3. In every translated locale, add `notices.title`, `notifications.message_received.trigger`, and `notifications.message_received_personal.trigger`. Delete `notices.personal_title`, `notices.personal_title_named`, `notices.workspace_title`, and `notices.workspace_title_named`. The title is now the fixed sentence "New message".
 4. A host that registers `:message_received` itself must pass `title_key:`, `body_key:`, `trigger_key:`, `params:`, and `sample_params:`.
 
-`send_message` and `create_group` take an optional `notification_type:`. Register that type with Notifications first. Declare `params: [:conversation, :body]` and a covering `sample_params`. Messages notifies with those params and does not pass `title_key:` or `body_key:`. Omit the argument and each audience keeps the Messages type. Use `scope: :optional_root` when the same type must cover people who can open the workspace and people who only have the conversation. A `:global` type drops the workspace root for both. A `:root` type raises for people who are not filed on the conversation root.
+`send_message` and `create_group` take an optional `notification_type:`. Register that type with Notifications first. Declare `params: [:conversation, :body]` and a covering `sample_params`. Messages notifies with those params and does not pass `title_key:` or `body_key:`. Omit the argument and people who can view the conversation root use the message center `notification_type:`, or `:message_received` when that center has none. People who cannot view that root keep `:message_received_personal`. Use `scope: :optional_root` when the same type must cover people who can open the workspace and people who only have the conversation. A `:global` type drops the workspace root for both. A `:root` type raises for people who are not filed on the conversation root.
 
 ### Upgrading to 0.46.0
 
@@ -1405,7 +1418,7 @@ RecordingStudioMessages.send_message(
 )
 ```
 
-Register `:host_message` with Notifications before you pass it. `params` must be `[:conversation, :body]`. Messages does not name the caller's product. An unregistered key raises `ArgumentError` and does not write the line.
+Register `:host_message` with Notifications before you pass it. `params` must be `[:conversation, :body]`. Messages does not name the caller's product. An unregistered key raises `ArgumentError` and does not write the line. A call-level `notification_type:` wins over the type declared on `register_message_center`.
 
 ## Inbox cards
 

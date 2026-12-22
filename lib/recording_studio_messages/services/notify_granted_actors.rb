@@ -45,7 +45,7 @@ module RecordingStudioMessages
           url: @url,
           recipients: recipients,
           root_recording: ticket_root,
-          notification_type: @notification_type
+          notification_type: workspace_notification_type
         )
       end
 
@@ -64,6 +64,13 @@ module RecordingStudioMessages
           actor: @actor,
           body: @body
         }
+      end
+
+      def workspace_notification_type
+        RecordingStudioMessages.workspace_notification_type(
+          @group_recording,
+          explicit: @notification_type
+        )
       end
 
       def ticket_root
