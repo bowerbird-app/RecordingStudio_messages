@@ -1,5 +1,9 @@
 # Upgrading Recording Studio Messages
 
+## 0.60.0
+
+Bump to **0.60.0**. Hosts that want a center-specific preference type pass `notification_type:` on `register_message_center` and register that type with Notifications. Existing sends keep `:message_received` and `:message_received_personal` when the center omits the option. There is no Messages migration. No new ENV.
+
 ## 0.59.0
 
 Bump to **0.59.0**. This is a breaking change. Remove any host assignment of `config.admin_notification_root`. Stop registering or listening for `:message_received_staff`. Drop `notices.staff_body` and `notifications.message_received_staff` from host locales. There is no Messages migration. No new ENV.

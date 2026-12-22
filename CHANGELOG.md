@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-23
+
+Message centers can declare their own notification preference type.
+
 ### Added
 
 - `notification_type:` on `RecordingStudioMessages.register_message_center`. People who can view the conversation root get that type, unless `send_message` or `create_group` pass their own `notification_type:`. People who cannot view that root still get `:message_received_personal`. Register the custom type with Notifications under `category: :messages` and `params: %i[conversation body]`. Messages registers the inbound reply handler for that type. Hosts may register the message center and the notification type in either order.
+
+### Upgrade notes
+
+Bump to **0.60.0**. Hosts that want a center-specific preference type pass `notification_type:` on `register_message_center` and register that type with Notifications. Existing sends keep `:message_received` and `:message_received_personal` when the center omits the option. There is no Messages migration. No new ENV.
 
 ## [0.59.0] - 2026-12-22
 
@@ -2284,7 +2292,8 @@ First version of Recording Studio Messages. The engine is renamed from the addon
 - Do not add a Notifications → Messages edge
 - Do not enable Message types in this slice
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.59.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.60.0...HEAD
+[0.60.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.59.0...v0.60.0
 [0.59.0]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.58.9...v0.59.0
 [0.57.3]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.2...v0.57.3
 [0.57.2]: https://github.com/bowerbird-app/RecordingStudio_messages/compare/v0.57.1...v0.57.2
